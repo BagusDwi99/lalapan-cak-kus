@@ -29,6 +29,7 @@ class DetailTransaksiSeeder extends Seeder
     //               supaya stok tidak pernah minus. Stok akhir kira-kira = batas - pemakaian hari terakhir.
     //   kelipatan = satuan pembelian (misalnya daging dibeli per 0,5 kg).
     //   harga     = harga beli dasar per satuan, naik-turun -5% s.d. +5% setiap belanja.
+    //   tetap     = true jika harga beli tidak naik-turun (dipakai untuk data sementara).
     private const POLA_BELANJA = [
         'Ayam Potong'   => ['batas' => 58,  'kelipatan' => 1,   'harga' => 9000],
         'Lele'          => ['batas' => 42,  'kelipatan' => 1,   'harga' => 3500],
@@ -38,6 +39,14 @@ class DetailTransaksiSeeder extends Seeder
         'Beras'         => ['batas' => 31,  'kelipatan' => 1,   'harga' => 13000],
         'Minyak Goreng' => ['batas' => 10,  'kelipatan' => 1,   'harga' => 17000],
         'Sayuran'       => ['batas' => 10,  'kelipatan' => 0.5, 'harga' => 12000],
+
+        // Bahan menu tambahan (topping).
+        // DATA SEMENTARA: batas belanja dan harga beli ini perkiraan, akan diganti data asli
+        // dari pemilik warung. Harganya dibuat tetap (tidak diacak) supaya urutan angka acak
+        // harga beli bahan lain di atas tidak ikut berubah.
+        'Pentol Bakso Telur' => ['batas' => 40, 'kelipatan' => 1, 'harga' => 2500, 'tetap' => true],
+        'Tulang Sapi'        => ['batas' => 20, 'kelipatan' => 1, 'harga' => 3000, 'tetap' => true],
+        'Telur Ayam'         => ['batas' => 30, 'kelipatan' => 1, 'harga' => 2000, 'tetap' => true],
     ];
 
     public function run(): void
@@ -103,7 +112,10 @@ class DetailTransaksiSeeder extends Seeder
                 $jumlah = ceil($kurang / $pola['kelipatan']) * $pola['kelipatan'];
 
                 // Harga beli naik-turun -5% s.d. +5%, dibulatkan ke ratusan.
-                $hargaBeli = round($pola['harga'] * (1 + $acakHarga->getInt(-5, 5) / 100), -2);
+                // Bahan dengan harga tetap (data sementara) tidak diacak.
+                $hargaBeli = empty($pola['tetap'])
+                    ? round($pola['harga'] * (1 + $acakHarga->getInt(-5, 5) / 100), -2)
+                    : $pola['harga'];
 
                 // Harga rata-rata dihitung ulang lewat method model BahanBaku.
                 // Model sementara (tidak disimpan) dibuat dari kondisi stok dan harga saat ini.

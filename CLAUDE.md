@@ -27,7 +27,9 @@ Objek penelitian: Warung Lalapan Cak Kus, Ketewel, Sukawati, Gianyar.
 ## Sepuluh tabel
 1. users — owner dan admin/kasir, ada kolom peran
 2. bahan_baku — nama, satuan, stok, stok_minimum, harga_rata_rata
-3. menu — nama, harga_jual
+3. menu — nama, kategori, harga_jual
+   Kategori: utama atau tambahan. Menu berkategori tambahan adalah topping yang dijual
+   sebagai baris menu tersendiri supaya stok, HPP, dan data prediksi tetap terhitung otomatis.
 4. menu_bahan_baku — pivot menu dan bahan baku, jumlah pemakaian per porsi
 5. barang_masuk — bahan_baku_id, tanggal, jumlah, harga_beli
 6. transaksi — tanggal, total, user_id

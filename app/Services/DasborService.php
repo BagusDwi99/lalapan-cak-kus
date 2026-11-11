@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\BahanBaku;
 use App\Models\DetailTransaksi;
+use App\Models\Menu;
 use App\Models\Transaksi;
 use App\Models\TutupBuku;
 use Carbon\CarbonPeriod;
@@ -83,6 +84,10 @@ class DasborService
     /**
      * Menu terlaris bulan ini berdasarkan jumlah porsi terjual.
      * Memakai laporan penjualan bulan ini, lalu diambil $jumlah teratas yang pernah terjual.
+     *
+     * Hanya menu berkategori UTAMA. Menu tambahan (topping) terjual mengikuti menu induknya,
+     * jadi kalau ikut dihitung, daftar terlaris menjadi menyesatkan.
+     * Laporan penjualan dan laba rugi tetap menghitung menu tambahan seperti biasa.
      */
     private function menuTerlaris(int $jumlah): array
     {
@@ -91,8 +96,14 @@ class DasborService
             today()->endOfMonth()->toDateString()
         );
 
-        // Hanya menu yang terjual bulan ini.
-        $terjual = array_filter($penjualan['baris'], fn ($baris) => $baris['porsi'] > 0);
+        // Nama menu utama. Nama menu unik (divalidasi di MenuRequest), jadi aman dipakai sebagai penanda.
+        $namaMenuUtama = Menu::utama()->pluck('nama')->all();
+
+        // Hanya menu utama yang terjual bulan ini.
+        $terjual = array_filter(
+            $penjualan['baris'],
+            fn ($baris) => $baris['porsi'] > 0 && in_array($baris['nama'], $namaMenuUtama, true)
+        );
 
         // Urutkan dari porsi terbanyak; jika porsinya sama, dari penjualan terbesar.
         usort($terjual, fn ($a, $b) => [$b['porsi'], $b['penjualan']] <=> [$a['porsi'], $a['penjualan']]);

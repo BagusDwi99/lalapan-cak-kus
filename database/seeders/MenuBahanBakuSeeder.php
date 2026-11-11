@@ -34,6 +34,19 @@ class MenuBahanBakuSeeder extends Seeder
             'Nasi Goreng' => [
                 'Beras' => 0.2, 'Minyak Goreng' => 0.03, 'Sayuran' => 0.03,
             ],
+
+            // Menu tambahan (topping). Setiap topping wajib punya minimal satu bahan baku
+            // supaya stok, HPP, dan data prediksinya terhitung otomatis.
+            // DATA SEMENTARA: jumlah pemakaian ini perkiraan, akan diganti data asli dari pemilik warung.
+            'Bakso Telur' => [
+                'Pentol Bakso Telur' => 1,
+            ],
+            'Bakso Sapi Tulang' => [
+                'Tulang Sapi' => 1,
+            ],
+            'Telur' => [
+                'Telur Ayam' => 1,
+            ],
         ];
 
         // Ambil id bahan baku berdasarkan nama, contoh: ['Beras' => 6, ...]

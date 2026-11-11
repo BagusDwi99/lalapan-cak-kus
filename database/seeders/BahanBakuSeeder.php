@@ -22,6 +22,12 @@ class BahanBakuSeeder extends Seeder
             ['nama' => 'Beras',         'satuan' => 'kg',     'stok_minimum' => 25],
             ['nama' => 'Minyak Goreng', 'satuan' => 'liter',  'stok_minimum' => 5],
             ['nama' => 'Sayuran',       'satuan' => 'kg',     'stok_minimum' => 4],
+
+            // Bahan untuk menu tambahan (topping).
+            // DATA SEMENTARA: stok minimum ini perkiraan, akan diganti data asli dari pemilik warung.
+            ['nama' => 'Pentol Bakso Telur', 'satuan' => 'butir',  'stok_minimum' => 10],
+            ['nama' => 'Tulang Sapi',        'satuan' => 'potong', 'stok_minimum' => 5],
+            ['nama' => 'Telur Ayam',         'satuan' => 'butir',  'stok_minimum' => 10],
         ];
 
         foreach ($daftarBahan as $bahan) {
