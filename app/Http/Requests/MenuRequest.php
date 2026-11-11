@@ -21,6 +21,8 @@ class MenuRequest extends FormRequest
     {
         return [
             'nama' => ['required', 'string', 'max:255', Rule::unique('menu', 'nama')->ignore($this->route('menu'))],
+            // in: hanya boleh salah satu dari dua pilihan ini.
+            'kategori' => ['required', Rule::in(['utama', 'tambahan'])],
             'harga_jual' => ['required', 'numeric', 'gt:0', 'max:9999999999'],
 
             // Minimal satu baris komposisi.
@@ -43,6 +45,8 @@ class MenuRequest extends FormRequest
             'max.numeric' => ':attribute terlalu besar.',
             'max.string' => ':attribute maksimal :max karakter.',
             'nama.unique' => 'Menu dengan nama ini sudah ada.',
+            'kategori.required' => 'Kategori wajib dipilih.',
+            'kategori.in' => 'Kategori harus Menu Utama atau Tambahan.',
             'komposisi.required' => 'Komposisi wajib diisi minimal satu bahan baku.',
             'komposisi.min' => 'Komposisi wajib diisi minimal satu bahan baku.',
             'komposisi.*.bahan_baku_id.required' => 'Pilih bahan baku.',
@@ -56,6 +60,7 @@ class MenuRequest extends FormRequest
     {
         return [
             'nama' => 'Nama menu',
+            'kategori' => 'Kategori',
             'harga_jual' => 'Harga jual',
             'komposisi.*.jumlah' => 'Jumlah pemakaian',
         ];
@@ -64,7 +69,7 @@ class MenuRequest extends FormRequest
     // Data untuk tabel menu: hanya nama dan harga jual.
     public function dataMenu(): array
     {
-        return $this->safe()->only(['nama', 'harga_jual']);
+        return $this->safe()->only(['nama', 'kategori', 'harga_jual']);
     }
 
     // Data untuk tabel pivot menu_bahan_baku, dalam bentuk yang dipahami sync():

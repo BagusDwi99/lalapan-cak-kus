@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -13,12 +14,25 @@ class Menu extends Model
 
     protected $fillable = [
         'nama',
+        'kategori', // 'utama' atau 'tambahan' (topping)
         'harga_jual',
     ];
 
     protected $casts = [
         'harga_jual' => 'decimal:2',
     ];
+
+    // Scope: hanya menu utama. Cara pakai: Menu::utama()->get()
+    public function scopeUtama(Builder $query): void
+    {
+        $query->where('kategori', 'utama');
+    }
+
+    // Scope: hanya menu tambahan (topping). Cara pakai: Menu::tambahan()->get()
+    public function scopeTambahan(Builder $query): void
+    {
+        $query->where('kategori', 'tambahan');
+    }
 
     // Satu menu memakai banyak bahan baku (resep).
     // withPivot('jumlah') supaya jumlah pemakaian per porsi ikut terbaca,

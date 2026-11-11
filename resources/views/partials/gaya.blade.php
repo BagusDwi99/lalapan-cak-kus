@@ -245,6 +245,10 @@
             --bs-btn-focus-shadow-rgb: 31, 78, 121;
         }
 
+        /* Lencana kategori menu */
+        .lencana-utama    { background: var(--primary-tipis); color: var(--primary); font-weight: 600; }
+        .lencana-tambahan { background: #FBF2E8; color: #8A4B10; font-weight: 600; }
+
         /* Keterangan tabel kosong, di tengah */
         /* Selektor dibuat lebih kuat dari aturan warna sel tabel bawaan Bootstrap */
         .table > tbody > tr > td.sel-kosong {

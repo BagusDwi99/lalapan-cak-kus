@@ -21,6 +21,7 @@
                 <thead class="table-light">
                     <tr>
                         <th>Nama Menu</th>
+                        <th>Kategori</th>
                         <th class="text-end">Harga Jual</th>
                         <th class="text-end">Jumlah Bahan</th>
                         {{-- Hanya owner. @if dijalankan di server, jadi untuk kasir kolom ini tidak ada di HTML --}}
@@ -35,6 +36,14 @@
                     @forelse ($daftarMenu as $menu)
                         <tr>
                             <td>{{ $menu->nama }}</td>
+                            <td>
+                                {{-- Lencana kategori: Menu Utama atau Tambahan (topping) --}}
+                                @if ($menu->kategori === 'tambahan')
+                                    <span class="badge lencana-tambahan">Tambahan</span>
+                                @else
+                                    <span class="badge lencana-utama">Menu Utama</span>
+                                @endif
+                            </td>
                             <td class="text-end">{{ Number::currency($menu->harga_jual, in: 'IDR', locale: 'id') }}</td>
                             <td class="text-end">{{ $menu->bahanBaku->count() }} bahan</td>
                             @if ($tampilkanLaba)
@@ -57,7 +66,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="{{ $tampilkanLaba ? 6 : 4 }}" class="sel-kosong">
+                            <td colspan="{{ $tampilkanLaba ? 7 : 5 }}" class="sel-kosong">
                                 {{ $cari ? "Menu dengan nama \"{$cari}\" tidak ditemukan." : 'Belum ada data menu.' }}
                             </td>
                         </tr>

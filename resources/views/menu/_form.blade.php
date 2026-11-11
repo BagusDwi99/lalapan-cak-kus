@@ -19,6 +19,19 @@
     @enderror
 </div>
 
+<div class="mb-3">
+    <label for="kategori" class="form-label">Kategori</label>
+    {{-- Menu baru bawaannya "Menu Utama". Tambahan = topping berbayar, misalnya untuk bakso dan soto. --}}
+    @php $kategoriTerpilih = old('kategori', $menu->kategori ?? 'utama'); @endphp
+    <select id="kategori" name="kategori" class="form-select @error('kategori') is-invalid @enderror">
+        <option value="utama" @selected($kategoriTerpilih === 'utama')>Menu Utama</option>
+        <option value="tambahan" @selected($kategoriTerpilih === 'tambahan')>Tambahan</option>
+    </select>
+    @error('kategori')
+        <div class="invalid-feedback">{{ $message }}</div>
+    @enderror
+</div>
+
 <div class="mb-4">
     <label for="harga_jual" class="form-label">Harga Jual (Rp)</label>
     <input type="number" id="harga_jual" name="harga_jual" step="1" min="0"

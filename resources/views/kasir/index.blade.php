@@ -21,6 +21,13 @@
         .grid-menu { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
         @media (max-width: 767.98px) { .grid-menu { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
+        /* Kelompok menu: Menu Utama lalu Tambahan, berjarak 20px */
+        .kelompok-menu + .kelompok-menu { margin-top: 20px; }
+        .judul-kelompok {
+            margin-bottom: 10px; font-size: 12px; font-weight: 600; text-transform: uppercase;
+            letter-spacing: .06em; color: var(--teks-muted);
+        }
+
         /* Kartu menu berupa tombol: mengklik di mana saja pada kartu sama dengan menekan Tambah */
         .kartu-menu {
             display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 118px;
@@ -109,19 +116,37 @@
             <input type="search" id="cari-menu" class="form-control form-control-lg jarak-bagian"
                    placeholder="Cari menu..." aria-label="Cari menu" autocomplete="off" autofocus>
 
-            <div class="grid-menu" id="grid-menu">
-                @foreach ($daftarMenu as $menu)
-                    <button type="button" class="kartu-menu" data-id="{{ $menu['id'] }}"
-                            data-nama="{{ mb_strtolower($menu['nama']) }}" @disabled(! $menu['cukup'])
-                            aria-label="{{ $menu['cukup'] ? 'Tambah ' . $menu['nama'] : $menu['nama'] . ', stok tidak cukup' }}">
-                        <span class="kartu-menu-nama">{{ $menu['nama'] }}</span>
-                        <span class="kartu-menu-harga">{{ $rupiah($menu['harga']) }}</span>
-                        @if ($menu['cukup'])
-                            <span class="kartu-menu-tombol">Tambah</span>
-                        @else
-                            <span class="label-stok-kurang">Stok tidak cukup</span>
-                        @endif
-                    </button>
+            @php
+                // Dua kelompok kartu: menu utama dulu, lalu tambahan (topping).
+                // Kelompok yang belum punya menu tidak ditampilkan.
+                $kelompokMenu = [
+                    'Menu Utama' => $daftarMenu->where('kategori', 'utama'),
+                    'Tambahan' => $daftarMenu->where('kategori', 'tambahan'),
+                ];
+            @endphp
+
+            <div id="daftar-menu">
+                @foreach ($kelompokMenu as $judulKelompok => $menuKelompok)
+                    @continue($menuKelompok->isEmpty())
+
+                    <div class="kelompok-menu">
+                        <h2 class="judul-kelompok">{{ $judulKelompok }}</h2>
+                        <div class="grid-menu">
+                            @foreach ($menuKelompok as $menu)
+                                <button type="button" class="kartu-menu" data-id="{{ $menu['id'] }}"
+                                        data-nama="{{ mb_strtolower($menu['nama']) }}" @disabled(! $menu['cukup'])
+                                        aria-label="{{ $menu['cukup'] ? 'Tambah ' . $menu['nama'] : $menu['nama'] . ', stok tidak cukup' }}">
+                                    <span class="kartu-menu-nama">{{ $menu['nama'] }}</span>
+                                    <span class="kartu-menu-harga">{{ $rupiah($menu['harga']) }}</span>
+                                    @if ($menu['cukup'])
+                                        <span class="kartu-menu-tombol">Tambah</span>
+                                    @else
+                                        <span class="label-stok-kurang">Stok tidak cukup</span>
+                                    @endif
+                                </button>
+                            @endforeach
+                        </div>
+                    </div>
                 @endforeach
             </div>
 
@@ -293,8 +318,9 @@
                 ambil('tombol-kosongkan').disabled = keranjang.length === 0;
             }
 
-            // Klik kartu menu = tambah ke keranjang. Kartu yang stoknya tidak cukup nonaktif (disabled).
-            ambil('grid-menu').addEventListener('click', (event) => {
+            // Klik kartu menu (utama maupun tambahan) = tambah ke keranjang sebagai baris item biasa.
+            // Kartu yang stoknya tidak cukup nonaktif (disabled).
+            ambil('daftar-menu').addEventListener('click', (event) => {
                 const kartu = event.target.closest('.kartu-menu');
                 if (kartu && !kartu.disabled) {
                     tambahMenu(Number(kartu.dataset.id));
@@ -320,14 +346,20 @@
                 }
             });
 
-            // Pencarian menu: sembunyikan kartu yang namanya tidak cocok
+            // Pencarian menu: sembunyikan kartu yang namanya tidak cocok.
+            // Judul kelompok (Menu Utama / Tambahan) ikut disembunyikan jika semua kartunya tersembunyi.
             ambil('cari-menu').addEventListener('input', (event) => {
                 const kata = event.target.value.trim().toLowerCase();
                 let jumlahTampil = 0;
-                document.querySelectorAll('.kartu-menu').forEach((kartu) => {
-                    const cocok = kartu.dataset.nama.includes(kata);
-                    kartu.classList.toggle('d-none', !cocok);
-                    if (cocok) jumlahTampil++;
+                document.querySelectorAll('.kelompok-menu').forEach((kelompok) => {
+                    let tampilDiKelompok = 0;
+                    kelompok.querySelectorAll('.kartu-menu').forEach((kartu) => {
+                        const cocok = kartu.dataset.nama.includes(kata);
+                        kartu.classList.toggle('d-none', !cocok);
+                        if (cocok) tampilDiKelompok++;
+                    });
+                    kelompok.classList.toggle('d-none', tampilDiKelompok === 0);
+                    jumlahTampil += tampilDiKelompok;
                 });
                 ambil('menu-tidak-ada').classList.toggle('d-none', jumlahTampil > 0 || daftarMenu.length === 0);
             });

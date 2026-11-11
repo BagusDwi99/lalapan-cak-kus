@@ -19,6 +19,8 @@ class KasirController extends Controller
         $daftarMenu = Menu::with('bahanBaku')->orderBy('nama')->get()->map(fn ($menu) => [
             'id' => $menu->id,
             'nama' => $menu->nama,
+            'kategori' => $menu->kategori, // untuk mengelompokkan: Menu Utama lalu Tambahan
+            // Harga selalu dibaca dari tabel menu, tidak pernah ditulis langsung di kode.
             'harga' => (float) $menu->harga_jual,
             'cukup' => $menu->cukupUntukSatuPorsi(),
         ]);
