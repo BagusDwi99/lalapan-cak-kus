@@ -264,14 +264,18 @@
                         <label for="uang-diterima" class="form-label">Uang Diterima</label>
                         <div class="input-group input-group-lg">
                             <span class="input-group-text">Rp</span>
-                            <input type="number" id="uang-diterima" class="form-control" min="0" step="any" inputmode="numeric" autocomplete="off">
+                            {{-- Input teks (bukan number) supaya bisa tampil dengan titik ribuan, misalnya 80.000,
+                                 dan tanpa panah naik-turun. inputmode="numeric" memunculkan papan angka di layar sentuh. --}}
+                            <input type="text" id="uang-diterima" class="form-control" inputmode="numeric" autocomplete="off">
                         </div>
-                        {{-- Tombol cepat. Nominal yang kurang dari total dinonaktifkan. --}}
-                        <div class="d-flex flex-wrap gap-2 mt-2">
+                        {{-- Rincian tombol cepat yang diklik, misalnya "100.000 + 100.000" --}}
+                        <div class="small mt-1" id="rincian-uang" style="color: var(--teks-muted); min-height: 1.5em;"></div>
+                        {{-- Tombol cepat. Uang Pas mengganti nilai, 50.000 dan 100.000 menambah nilai, Ulang mengosongkan. --}}
+                        <div class="d-flex flex-wrap gap-2 mt-1">
                             <button type="button" class="btn btn-saring" data-nominal="pas">Uang Pas</button>
-                            <button type="button" class="btn btn-saring" data-nominal="20000">20.000</button>
                             <button type="button" class="btn btn-saring" data-nominal="50000">50.000</button>
                             <button type="button" class="btn btn-saring" data-nominal="100000">100.000</button>
+                            <button type="button" class="btn btn-outline-secondary" id="tombol-ulang">Ulang</button>
                         </div>
                         {{-- Kembalian (atau kekurangan) dihitung langsung setiap uang diterima berubah --}}
                         <div class="baris-ringkas mt-3 fs-5" id="baris-kembalian">
@@ -743,15 +747,31 @@
             let metode = null;
             const inputUang = ambil('uang-diterima');
 
-            // Uang diterima sebagai angka. NaN jika kotak masih kosong.
-            const bacaUang = () => parseFloat(inputUang.value);
+            // Uang diterima sebagai angka murni. Kolom tampil dengan titik ribuan ("80.000"),
+            // jadi semua yang bukan angka dibuang dulu ("80.000" -> 80000). NaN jika kolom kosong.
+            const bacaUang = () => {
+                const angka = inputUang.value.replace(/\D/g, '');
+                return angka === '' ? NaN : Number(angka);
+            };
             // Perbandingan dalam satuan sen (dikali 100) supaya pecahan desimal tidak membuat selisih kecil.
             const uangCukup = (uang, total) => Math.round(uang * 100) >= Math.round(total * 100);
+
+            // Format ribuan gaya Indonesia tanpa "Rp": 80000 -> "80.000".
+            const formatRibuan = (angka) => new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(angka);
+
+            // Menulis angka ke kolom Uang Diterima dengan titik ribuan. null = kosongkan kolom.
+            const tulisUang = (angka) => { inputUang.value = angka === null ? '' : formatRibuan(angka); };
+
+            // Rincian tombol cepat yang diklik, contoh [100000, 100000] -> "100.000 + 100.000".
+            let rincian = [];
+            const tampilkanRincian = () => { ambil('rincian-uang').textContent = rincian.map(formatRibuan).join(' + '); };
 
             // Tombol Simpan Transaksi di keranjang: buka pop up 1 dalam keadaan bersih.
             ambil('tombol-simpan').addEventListener('click', () => {
                 metode = null;
-                inputUang.value = '';
+                tulisUang(null);
+                rincian = [];
+                tampilkanRincian();
                 const total = hitungTotal();
                 ambil('bayar-total').textContent = formatRupiah(total);
                 ambil('qris-nominal').textContent = formatRupiah(total);
@@ -768,18 +788,52 @@
                 });
             });
 
-            // Tombol cepat: Uang Pas = sama dengan total, selain itu nominal yang tertulis.
+            // Tombol cepat. Semua selalu aktif.
+            // - Uang Pas      : MENGGANTI nilai menjadi sama dengan total (dibulatkan ke atas ke rupiah utuh,
+            //                   karena uang tunai tidak punya sen), rincian dikosongkan.
+            // - 50.000/100.000: MENAMBAH ke nilai yang sudah ada (kosong dihitung 0).
+            //                   Contoh: klik 100.000 dua kali -> 200.000, rincian "100.000 + 100.000".
             document.querySelectorAll('[data-nominal]').forEach((tombol) => {
                 tombol.addEventListener('click', () => {
-                    inputUang.value = tombol.dataset.nominal === 'pas' ? hitungTotal() : tombol.dataset.nominal;
+                    if (tombol.dataset.nominal === 'pas') {
+                        tulisUang(Math.ceil(hitungTotal()));
+                        rincian = [];
+                    } else {
+                        const sekarang = bacaUang() || 0; // NaN (kolom kosong) dihitung 0
+                        const nominal = Number(tombol.dataset.nominal);
+                        // Jika kasir sudah mengetik angka sendiri, angka itu ikut menjadi awal rincian,
+                        // supaya rinciannya tetap sama dengan isi kolom (contoh "20.000 + 50.000").
+                        if (rincian.length === 0 && sekarang > 0) rincian.push(sekarang);
+                        rincian.push(nominal);
+                        tulisUang(sekarang + nominal);
+                    }
+                    tampilkanRincian();
                     perbaruiPembayaran();
                 });
             });
 
-            inputUang.addEventListener('input', perbaruiPembayaran);
+            // Tombol Ulang: kosongkan Uang Diterima dan rinciannya, lalu kursor kembali ke kolom.
+            ambil('tombol-ulang').addEventListener('click', () => {
+                tulisUang(null);
+                rincian = [];
+                tampilkanRincian();
+                perbaruiPembayaran();
+                inputUang.focus();
+            });
+
+            // Kasir mengetik sendiri: hanya angka yang diterima (huruf dan tanda lain dibuang),
+            // lalu langsung ditampilkan ulang dengan titik ribuan. Rincian tombol cepat direset.
+            // Paling banyak 10 angka, sesuai batas kolom uang_diterima di basis data.
+            inputUang.addEventListener('input', () => {
+                const angka = inputUang.value.replace(/\D/g, '').slice(0, 10);
+                tulisUang(angka === '' ? null : Number(angka));
+                rincian = [];
+                tampilkanRincian();
+                perbaruiPembayaran();
+            });
 
             // Menyesuaikan isi pop up 1 dengan pilihan saat ini: panel yang tampil, kembalian,
-            // tombol cepat yang aktif, dan apakah tombol Lanjut boleh ditekan.
+            // dan apakah tombol Lanjut boleh ditekan. Dipanggil setiap kali nilai berubah.
             function perbaruiPembayaran() {
                 const total = hitungTotal();
                 const uang = bacaUang();
@@ -791,11 +845,6 @@
                 });
                 ambil('panel-tunai').classList.toggle('d-none', metode !== 'tunai');
                 ambil('panel-qris').classList.toggle('d-none', metode !== 'qris');
-
-                // Tombol cepat yang nominalnya kurang dari total dinonaktifkan (Uang Pas selalu aktif).
-                document.querySelectorAll('[data-nominal]').forEach((tombol) => {
-                    if (tombol.dataset.nominal !== 'pas') tombol.disabled = !uangCukup(Number(tombol.dataset.nominal), total);
-                });
 
                 // Kembalian = uang diterima - total. Jika uang kurang, yang tampil kekurangannya (merah).
                 const baris = ambil('baris-kembalian');
