@@ -155,30 +155,18 @@
                         <div class="grid-menu">
                             @foreach ($menuKelompok as $menu)
                                 @php
-                                    // Keadaan awal saat halaman dibuka (keranjang kosong). Setelah itu JavaScript
-                                    // menghitung ulang sisa porsi, label Habis, dan angka ±N setiap isi keranjang berubah.
+                                    // Keadaan awal saat halaman dibuka. Setelah itu JavaScript menghitung ulang
+                                    // sisa porsi, label Habis, dan teks peringatan setiap isi keranjang berubah.
                                     // Habis = stok bahan tidak cukup untuk satu porsi pun.
                                     $habis = $menu['porsiMaksimal'] === 0;
-                                    // Teks peringatan, contoh: "Stok menipis — Ayam Potong tersisa 4 potong (±4 porsi)".
-                                    // Number::format dengan locale 'id' memakai koma desimal dan membuang nol di belakang
-                                    // koma (4,000 -> 4, 1,500 -> 1,5).
-                                    $teksBahan = null;
-                                    if ($menu['menipis']) {
-                                        $bahan = $menu['menipis'];
-                                        $teksBahan = 'Stok menipis — ' . $bahan['nama'] . ' tersisa '
-                                            . Number::format($bahan['stok'], maxPrecision: 3, locale: 'id') . ' ' . $bahan['satuan'];
-                                    }
-                                    $menipisTampil = $teksBahan && ! $habis;
                                 @endphp
-                                <button type="button" class="kartu-menu {{ $menipisTampil ? 'kartu-menipis' : '' }}"
+                                <button type="button" class="kartu-menu"
                                         data-id="{{ $menu['id'] }}" data-nama="{{ mb_strtolower($menu['nama']) }}" @disabled($habis)
-                                        aria-label="{{ $habis ? $menu['nama'] . ', habis' : 'Tambah ' . $menu['nama'] . ($menipisTampil ? ', ' . $teksBahan . ' (±' . $menu['porsiMaksimal'] . ' porsi)' : '') }}">
+                                        aria-label="{{ $habis ? $menu['nama'] . ', habis' : 'Tambah ' . $menu['nama'] }}">
                                     <span class="kartu-menu-nama">{{ $menu['nama'] }}</span>
                                     <span class="kartu-menu-harga">{{ $rupiah($menu['harga']) }}</span>
-                                    @if ($teksBahan)
-                                        {{-- Angka di dalam .angka-sisa = sisa porsi yang masih bisa dijual, diperbarui JavaScript --}}
-                                        <span class="teks-menipis {{ $habis ? 'd-none' : '' }}">{{ $teksBahan }} (±<span class="angka-sisa">{{ $menu['porsiMaksimal'] }}</span> porsi)</span>
-                                    @endif
+                                    {{-- Teks peringatan sisa porsi, diisi JavaScript jika sisa porsi menu sudah sedikit --}}
+                                    <span class="teks-menipis d-none"></span>
                                     {{-- Dua-duanya selalu ada; JavaScript menampilkan salah satu --}}
                                     <span class="label-habis {{ $habis ? '' : 'd-none' }}">Habis</span>
                                     <span class="kartu-menu-tombol {{ $habis ? 'd-none' : '' }}">Tambah</span>
@@ -434,23 +422,40 @@
 
             // Berapa porsi menu ini yang masih muat di stok, setelah dikurangi pemakaian baris lain.
             // Untuk setiap bahan: (stok - pemakaian baris lain) / jumlah per porsi, lalu ambil yang terkecil.
-            // Menu tanpa komposisi tidak dibatasi stok (Infinity).
-            function porsiMuat(menu, kecualiBaris) {
-                let batas = Infinity;
+            // Bahan yang menghasilkan angka terkecil itulah "bahan pembatas" (yang paling cepat habis).
+            // Hasil: { porsi, bahan (pembatas), sisaStok (stok pembatas setelah dikurangi keranjang) }.
+            // Menu tanpa komposisi tidak dibatasi stok: porsi Infinity, tanpa bahan pembatas.
+            function hitungBatas(menu, kecualiBaris) {
+                const hasil = { porsi: Infinity, bahan: null, sisaStok: 0 };
                 menu.komposisi.forEach((k) => {
-                    const sisaStok = petaBahan.get(k.bahan_baku_id).stok - pemakaian(k.bahan_baku_id, kecualiBaris);
-                    batas = Math.min(batas, Math.max(0, Math.floor(sisaStok / k.jumlah + TOLERANSI)));
+                    const bahan = petaBahan.get(k.bahan_baku_id);
+                    const sisaStok = bahan.stok - pemakaian(k.bahan_baku_id, kecualiBaris);
+                    const porsi = Math.max(0, Math.floor(sisaStok / k.jumlah + TOLERANSI));
+                    if (porsi < hasil.porsi) {
+                        hasil.porsi = porsi;
+                        hasil.bahan = bahan;
+                        hasil.sisaStok = sisaStok;
+                    }
                 });
-                return batas;
+                return hasil;
             }
 
             // Jumlah paling besar untuk baris menu ini: stok yang tersisa setelah dipakai baris lain,
             // dan tidak lebih dari batas 1000 porsi di TransaksiRequest.
-            const maksJumlah = (idMenu) => Math.min(JUMLAH_MAKS, porsiMuat(petaMenu.get(idMenu), idMenu));
+            const maksJumlah = (idMenu) => Math.min(JUMLAH_MAKS, hitungBatas(petaMenu.get(idMenu), idMenu).porsi);
 
             // Sisa porsi untuk kartu menu: pemakaian seluruh keranjang ikut dihitung,
             // termasuk baris menu itu sendiri. 0 = kartu Habis.
-            const sisaPorsi = (menu) => porsiMuat(menu, null);
+            const sisaPorsi = (menu) => hitungBatas(menu, null);
+
+            // Kartu menu diberi bingkai dan teks merah jika sisa porsinya <= angka ini.
+            // Ini peringatan untuk MENJUAL (berapa porsi lagi yang bisa dilayani), berbeda dengan
+            // stok_minimum per bahan yang dipakai untuk BELANJA (pop up saat tutup buku).
+            const BATAS_PORSI_MENIPIS = 5;
+
+            // Format stok gaya Indonesia tanpa nol di belakang koma: 6.5 -> "6,5", 4 -> "4".
+            // Maksimal 3 angka di belakang koma, sama dengan kolom stok di basis data.
+            const formatStok = (angka) => new Intl.NumberFormat('id-ID', { maximumFractionDigits: 3 }).format(angka);
 
             // Penanda "dibatasi" = jumlah baris itu baru saja diturunkan karena melebihi stok,
             // dipakai untuk menampilkan teks merah. Setiap kali isi keranjang berubah lagi, semua
@@ -614,28 +619,34 @@
                 ambil('tombol-kosongkan').disabled = keranjang.length === 0;
             }
 
-            // Memperbarui kartu menu sesuai isi keranjang: angka "±N porsi" menjadi sisa porsi yang
-            // masih bisa dijual, dan kartu yang sisanya 0 menjadi Habis (abu-abu, tidak bisa diklik).
+            // Memperbarui kartu menu sesuai isi keranjang:
+            // - sisa porsi 0                       -> Habis (abu-abu, tidak bisa diklik)
+            // - sisa porsi 1 s.d. BATAS_PORSI_MENIPIS -> bingkai merah + "Sisa ±N porsi — <bahan pembatas> tersisa ..."
+            // - di atas batas                      -> kartu biasa, tanpa teks peringatan
+            // Yang disebut di teks selalu bahan pembatas, yaitu bahan yang menentukan angka N.
             // Kartu kembali normal jika baris di keranjang dihapus atau jumlahnya dikurangi.
             function perbaruiKartu() {
                 document.querySelectorAll('.kartu-menu').forEach((kartu) => {
                     const menu = petaMenu.get(Number(kartu.dataset.id));
                     const sisa = sisaPorsi(menu);
-                    const habis = sisa <= 0;
+                    const habis = sisa.porsi <= 0;
+                    const menipis = !habis && sisa.porsi <= BATAS_PORSI_MENIPIS;
 
                     kartu.disabled = habis;
                     kartu.querySelector('.label-habis').classList.toggle('d-none', !habis);
                     kartu.querySelector('.kartu-menu-tombol').classList.toggle('d-none', habis);
 
-                    // Teks stok menipis (hanya ada di kartu yang bahannya <= stok minimum)
+                    // Stok yang ditampilkan = stok bahan pembatas dikurangi pemakaian isi keranjang,
+                    // jadi angkanya sejalan dengan sisa porsi.
                     const teks = kartu.querySelector('.teks-menipis');
-                    if (teks) {
-                        teks.querySelector('.angka-sisa').textContent = sisa;
-                        teks.classList.toggle('d-none', habis);
-                    }
-                    kartu.classList.toggle('kartu-menipis', !!teks && !habis);
+                    teks.textContent = menipis
+                        ? `Sisa ±${sisa.porsi} porsi — ${sisa.bahan.nama} tersisa ${formatStok(sisa.sisaStok)} ${sisa.bahan.satuan}`
+                        : '';
+                    teks.classList.toggle('d-none', !menipis);
+                    kartu.classList.toggle('kartu-menipis', menipis);
+
                     kartu.setAttribute('aria-label', habis ? menu.nama + ', habis'
-                        : 'Tambah ' + menu.nama + (teks ? ', ' + teks.textContent : ''));
+                        : 'Tambah ' + menu.nama + (menipis ? ', ' + teks.textContent : ''));
                 });
             }
 

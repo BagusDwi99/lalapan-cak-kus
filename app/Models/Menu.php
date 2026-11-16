@@ -90,19 +90,6 @@ class Menu extends Model
     }
 
     /**
-     * Bahan resep yang stoknya sudah di bawah atau sama dengan stok minimumnya sendiri.
-     * Jika lebih dari satu, diambil yang porsinya paling sedikit (paling mendesak).
-     * Hasil null jika tidak ada bahan yang menipis.
-     */
-    public function bahanPalingMenipis(): ?BahanBaku
-    {
-        return $this->bahanBaku
-            ->filter(fn ($bahan) => (float) $bahan->stok <= (float) $bahan->stok_minimum)
-            ->sortBy(fn ($bahan) => self::porsiDariBahan($bahan))
-            ->first();
-    }
-
-    /**
      * Menghitung HPP satu porsi menu ini dari harga rata-rata bahan bakunya.
      *
      * Rumus:

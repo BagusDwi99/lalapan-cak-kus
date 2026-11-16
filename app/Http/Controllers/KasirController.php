@@ -19,29 +19,21 @@ class KasirController extends Controller
         $semuaMenu = Menu::with('bahanBaku')->orderBy('nama')->get();
 
         $daftarMenu = $semuaMenu->map(function ($menu) {
-            // Perhitungannya ada di model Menu; controller hanya menyusun data untuk tampilan.
-            $bahanMenipis = $menu->bahanPalingMenipis();
-
             return [
                 'id' => $menu->id,
                 'nama' => $menu->nama,
                 'kategori' => $menu->kategori, // untuk mengelompokkan: Menu Utama lalu Tambahan
                 // Harga selalu dibaca dari tabel menu, tidak pernah ditulis langsung di kode.
                 'harga' => (float) $menu->harga_jual,
-                // Perkiraan porsi maksimal saat halaman dibuka (0 = habis, null = menu tanpa komposisi).
-                // Setelah itu sisa porsi dihitung ulang di browser sesuai isi keranjang.
+                // Perkiraan porsi maksimal saat halaman dibuka (0 = habis, null = menu tanpa komposisi),
+                // dihitung di model Menu. Setelah itu sisa porsi, label Habis, dan teks peringatan
+                // dihitung ulang di browser sesuai isi keranjang.
                 'porsiMaksimal' => $menu->hitungPorsiMaksimal(),
                 // Komposisi: bahan apa saja dan berapa per porsi, untuk menghitung batas jumlah di keranjang.
                 'komposisi' => $menu->bahanBaku->map(fn ($bahan) => [
                     'bahan_baku_id' => $bahan->id,
                     'jumlah' => (float) $bahan->pivot->jumlah,
                 ])->values(),
-                // Bahan yang stoknya <= stok minimum, untuk teks peringatan di kartu menu.
-                'menipis' => $bahanMenipis ? [
-                    'nama' => $bahanMenipis->nama,
-                    'stok' => (float) $bahanMenipis->stok,
-                    'satuan' => $bahanMenipis->satuan,
-                ] : null,
             ];
         });
 

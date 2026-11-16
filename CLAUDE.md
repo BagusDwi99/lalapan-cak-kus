@@ -67,6 +67,16 @@ laba bersih = laba kotor - biaya operasional, dihitung per periode bulanan
 - Alur di halaman kasir: pop up Cara Pembayaran -> Ringkasan Pesanan -> simpan ->
   pop up Transaksi Berhasil.
 
+## Dua jenis peringatan stok (jangan dicampur)
+- Kartu menu di halaman Kasir (untuk MENJUAL): memakai sisa porsi menu, yaitu
+  stok dikurangi isi keranjang, dibagi pemakaian per porsi, diambil bahan yang
+  paling cepat habis (bahan pembatas). Kartu merah jika sisa porsi <= 5
+  (konstanta BATAS_PORSI_MENIPIS di kasir/index.blade.php), dengan teks
+  "Sisa ±N porsi — <bahan pembatas> tersisa <stok> <satuan>". Hanya bahan
+  pembatas yang boleh disebut. Sisa porsi 0 -> kartu Habis.
+- Pop up saat tutup buku dan penanda bahan baku lainnya (untuk BELANJA):
+  memakai stok <= stok_minimum per bahan.
+
 ## Sumber data prediksi
 Pemakaian bahan baku harian TIDAK diinput manual. Diturunkan dari
 transaksi -> detail_transaksi -> menu_bahan_baku.
