@@ -44,24 +44,39 @@
             color: var(--primary); font-size: 13px; font-weight: 500;
         }
         .kartu-menu:hover:not(:disabled) .kartu-menu-tombol { background: var(--primary); color: #fff; }
-        /* Menu yang stok bahannya tidak cukup: redup dan tidak bisa diklik */
-        .kartu-menu:disabled { opacity: .55; cursor: not-allowed; }
-        .label-stok-kurang {
+
+        /* Menu yang punya bahan di bawah atau sama dengan stok minimum: bingkai merah + teks merah */
+        .kartu-menu.kartu-menipis,
+        .kartu-menu.kartu-menipis:hover:not(:disabled) { border-color: var(--danger); box-shadow: inset 0 0 0 1px var(--danger); }
+        .teks-menipis { font-size: 12.5px; line-height: 1.35; color: var(--danger); }
+
+        /* Menu habis (porsi maksimal 0): abu-abu dan tidak bisa diklik */
+        .kartu-menu:disabled { cursor: not-allowed; color: var(--teks-muted); background: var(--page-bg); }
+        .label-habis {
             margin-top: auto; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
-            color: var(--danger); background: var(--danger-tipis);
+            color: var(--teks-muted); background: #E2E6EC;
         }
 
         /* Daftar pesanan: digulir sendiri kalau item banyak, supaya panel tetap muat di layar */
         .daftar-pesanan { max-height: 45vh; overflow-y: auto; }
         .baris-pesanan { padding: 12px 20px; border-bottom: 1px solid var(--card-border); }
         .baris-pesanan-atas, .baris-pesanan-bawah { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-        .baris-pesanan-bawah { margin-top: 6px; }
+        .baris-pesanan-bawah { margin-top: 8px; }
         .baris-pesanan-nama { font-weight: 600; }
-        .pengatur-jumlah { display: inline-flex; align-items: center; gap: 8px; }
+        .pengatur-jumlah { display: inline-flex; align-items: center; gap: 6px; }
         .pengatur-jumlah .btn { width: 32px; padding: 1px 0; font-weight: 600; }
-        .angka-jumlah { min-width: 26px; text-align: center; font-weight: 600; }
-        .tombol-hapus-item { padding: 0; font-size: 13px; color: var(--danger); text-decoration: none; }
+        /* Kotak jumlah yang bisa diketik. Panah bawaan peramban disembunyikan karena sudah ada tombol − dan +. */
+        .input-jumlah { width: 60px; padding: 2px 4px; text-align: center; font-weight: 600; appearance: textfield; -moz-appearance: textfield; }
+        .input-jumlah::-webkit-outer-spin-button,
+        .input-jumlah::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        /* Tombol hapus satu baris: ikon tong sampah + teks kecil */
+        .tombol-hapus-item {
+            display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px;
+            font-size: 13px; color: var(--danger); text-decoration: none;
+        }
         .tombol-hapus-item:hover { color: var(--danger-gelap); text-decoration: underline; }
+        /* Peringatan jumlah melebihi perkiraan porsi maksimal */
+        .peringatan-porsi { margin-top: 6px; font-size: 12px; color: var(--danger); }
         .pesanan-kosong { padding: 32px 20px; text-align: center; color: var(--teks-muted); }
     </style>
 
@@ -133,15 +148,32 @@
                         <h2 class="judul-kelompok">{{ $judulKelompok }}</h2>
                         <div class="grid-menu">
                             @foreach ($menuKelompok as $menu)
-                                <button type="button" class="kartu-menu" data-id="{{ $menu['id'] }}"
-                                        data-nama="{{ mb_strtolower($menu['nama']) }}" @disabled(! $menu['cukup'])
-                                        aria-label="{{ $menu['cukup'] ? 'Tambah ' . $menu['nama'] : $menu['nama'] . ', stok tidak cukup' }}">
+                                @php
+                                    // Habis = stok bahan tidak cukup untuk satu porsi pun.
+                                    $habis = $menu['porsiMaksimal'] === 0;
+                                    // Teks peringatan, contoh: "Stok menipis — Ayam Potong tersisa 4 potong (±4 porsi)".
+                                    // Number::format dengan locale 'id' memakai koma desimal dan membuang nol di belakang
+                                    // koma (4,000 -> 4, 1,500 -> 1,5).
+                                    $teksMenipis = null;
+                                    if (! $habis && $menu['menipis']) {
+                                        $bahan = $menu['menipis'];
+                                        $teksMenipis = 'Stok menipis — ' . $bahan['nama'] . ' tersisa '
+                                            . Number::format($bahan['stok'], maxPrecision: 3, locale: 'id') . ' ' . $bahan['satuan']
+                                            . ' (±' . $bahan['porsi'] . ' porsi)';
+                                    }
+                                @endphp
+                                <button type="button" class="kartu-menu {{ $teksMenipis ? 'kartu-menipis' : '' }}"
+                                        data-id="{{ $menu['id'] }}" data-nama="{{ mb_strtolower($menu['nama']) }}" @disabled($habis)
+                                        aria-label="{{ $habis ? $menu['nama'] . ', habis' : 'Tambah ' . $menu['nama'] . ($teksMenipis ? ', ' . $teksMenipis : '') }}">
                                     <span class="kartu-menu-nama">{{ $menu['nama'] }}</span>
                                     <span class="kartu-menu-harga">{{ $rupiah($menu['harga']) }}</span>
-                                    @if ($menu['cukup'])
-                                        <span class="kartu-menu-tombol">Tambah</span>
+                                    @if ($teksMenipis)
+                                        <span class="teks-menipis">{{ $teksMenipis }}</span>
+                                    @endif
+                                    @if ($habis)
+                                        <span class="label-habis">Habis</span>
                                     @else
-                                        <span class="label-stok-kurang">Stok tidak cukup</span>
+                                        <span class="kartu-menu-tombol">Tambah</span>
                                     @endif
                                 </button>
                             @endforeach
@@ -196,9 +228,19 @@
         </aside>
     </div>
 
+    {{-- Ikon tong sampah (gambar SVG biasa, tanpa pustaka ikon). <template> tidak tampil di layar;
+         JavaScript menyalinnya ke setiap tombol Hapus di daftar pesanan. --}}
+    <template id="ikon-hapus">
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/>
+            <path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/>
+        </svg>
+    </template>
+
     <script>
         (function () {
-            // Data menu dari server: id, nama, harga jual, dan apakah stok cukup untuk satu porsi.
+            // Data menu dari server: id, nama, harga jual, dan perkiraan porsi maksimal
+            // (porsiMaksimal null = menu tanpa komposisi, tidak dibatasi stok).
             const daftarMenu = @json($daftarMenu);
             const petaMenu = new Map(daftarMenu.map((menu) => [menu.id, menu]));
 
@@ -208,7 +250,12 @@
             // Isi keranjang: [{ id: nomor menu, jumlah: porsi }]
             let keranjang = [];
 
+            // Batas jumlah porsi per baris, sama dengan aturan max:1000 di TransaksiRequest.
+            const JUMLAH_MAKS = 1000;
+
             const ambil = (id) => document.getElementById(id);
+            // Wadah daftar pesanan di panel kanan
+            const wadah = ambil('daftar-pesanan');
             // Dua angka di belakang koma ditulis tegas, supaya sama dengan format rupiah dari server
             // (sebagian peramban menampilkan rupiah tanpa desimal jika tidak diminta).
             const formatRupiah = (angka) => new Intl.NumberFormat('id-ID', {
@@ -228,22 +275,31 @@
             function tambahMenu(id, jumlah = 1) {
                 const sudahAda = keranjang.find((item) => item.id === id);
                 if (sudahAda) {
-                    sudahAda.jumlah += jumlah;
+                    sudahAda.jumlah = Math.min(JUMLAH_MAKS, sudahAda.jumlah + jumlah);
                 } else {
                     keranjang.push({ id: id, jumlah: jumlah });
                 }
                 tampilkan();
             }
 
-            // Menaikkan atau menurunkan jumlah. Jika menjadi 0, baris dihapus.
+            // Mencari baris pesanan (elemen) milik menu tertentu.
+            const barisMenu = (id) => wadah.querySelector(`.baris-pesanan[data-id="${id}"]`);
+
+            // Mengubah isi kotak jumlah menjadi angka porsi yang sah.
+            // Kosong, 0, atau minus menjadi 1; pecahan dibulatkan ke bawah (2,5 -> 2).
+            function bacaJumlah(teks) {
+                const angka = parseInt(teks, 10);
+                if (!(angka >= 1)) return 1;
+                return Math.min(angka, JUMLAH_MAKS);
+            }
+
+            // Tombol + dan −. Jumlah paling kecil 1, karena menghapus baris hanya lewat tombol Hapus.
             function ubahJumlah(id, selisih) {
                 const item = keranjang.find((item) => item.id === id);
                 if (!item) return;
-                item.jumlah += selisih;
-                if (item.jumlah <= 0) {
-                    keranjang = keranjang.filter((item) => item.id !== id);
-                }
-                tampilkan();
+                item.jumlah = Math.min(JUMLAH_MAKS, Math.max(1, item.jumlah + selisih));
+                barisMenu(id).querySelector('.input-jumlah').value = item.jumlah;
+                perbaruiAngka();
             }
 
             function hapusItem(id) {
@@ -251,9 +307,20 @@
                 tampilkan();
             }
 
-            // Menggambar ulang daftar pesanan, total, dan isian tersembunyi dari isi keranjang.
+            // Membuat tombol kecil dengan aksi tertentu (kurang, tambah, hapus) untuk satu menu.
+            function buatTombol(kelas, teks, aksi, id, label) {
+                const tombol = buat('button', kelas, teks);
+                tombol.type = 'button';
+                tombol.dataset.aksi = aksi;
+                tombol.dataset.id = id;
+                tombol.setAttribute('aria-label', label);
+                return tombol;
+            }
+
+            // Menggambar ulang seluruh daftar pesanan dari isi keranjang.
+            // Dipanggil hanya saat baris bertambah atau berkurang. Perubahan jumlah cukup memanggil
+            // perbaruiAngka(), supaya kotak jumlah yang sedang diketik tidak ikut digambar ulang.
             function tampilkan() {
-                const wadah = ambil('daftar-pesanan');
                 wadah.replaceChildren();
 
                 if (keranjang.length === 0) {
@@ -263,34 +330,64 @@
                 keranjang.forEach((item) => {
                     const menu = petaMenu.get(item.id);
                     const baris = buat('div', 'baris-pesanan');
+                    baris.dataset.id = item.id;
 
-                    // Baris atas: nama menu dan tombol hapus baris
+                    // Baris atas: nama menu di kiri, subtotal di kanan (subtotal diisi perbaruiAngka)
                     const atas = buat('div', 'baris-pesanan-atas');
-                    const tombolHapus = buat('button', 'btn btn-link tombol-hapus-item', 'Hapus');
-                    tombolHapus.type = 'button';
-                    tombolHapus.dataset.aksi = 'hapus';
-                    tombolHapus.dataset.id = item.id;
-                    tombolHapus.setAttribute('aria-label', 'Hapus ' + menu.nama);
-                    atas.append(buat('span', 'baris-pesanan-nama', menu.nama), tombolHapus);
+                    atas.append(buat('span', 'baris-pesanan-nama', menu.nama), buat('span', 'fw-semibold subtotal-baris'));
 
-                    // Baris bawah: tombol kurang, jumlah, tombol tambah, lalu subtotal
-                    const bawah = buat('div', 'baris-pesanan-bawah');
+                    // Kotak jumlah yang bisa diketik langsung
+                    const inputJumlah = buat('input', 'form-control form-control-sm input-jumlah');
+                    inputJumlah.type = 'number';
+                    inputJumlah.min = 1;
+                    inputJumlah.max = JUMLAH_MAKS;
+                    inputJumlah.step = 1;
+                    inputJumlah.inputMode = 'numeric'; // papan ketik angka di layar sentuh
+                    inputJumlah.value = item.jumlah;
+                    inputJumlah.dataset.id = item.id;
+                    inputJumlah.setAttribute('aria-label', 'Jumlah porsi ' + menu.nama);
+
+                    // Baris bawah: [−] [jumlah] [+] di kiri, tombol Hapus di ujung kanan
                     const pengatur = buat('div', 'pengatur-jumlah');
-                    const tombolKurang = buat('button', 'btn btn-sm btn-saring', '−');
-                    tombolKurang.type = 'button';
-                    tombolKurang.dataset.aksi = 'kurang';
-                    tombolKurang.dataset.id = item.id;
-                    tombolKurang.setAttribute('aria-label', 'Kurangi ' + menu.nama);
-                    const tombolTambah = buat('button', 'btn btn-sm btn-saring', '+');
-                    tombolTambah.type = 'button';
-                    tombolTambah.dataset.aksi = 'tambah';
-                    tombolTambah.dataset.id = item.id;
-                    tombolTambah.setAttribute('aria-label', 'Tambah ' + menu.nama);
-                    pengatur.append(tombolKurang, buat('span', 'angka-jumlah', String(item.jumlah)), tombolTambah);
-                    bawah.append(pengatur, buat('span', 'fw-semibold', formatRupiah(menu.harga * item.jumlah)));
+                    pengatur.append(
+                        buatTombol('btn btn-sm btn-saring', '−', 'kurang', item.id, 'Kurangi ' + menu.nama),
+                        inputJumlah,
+                        buatTombol('btn btn-sm btn-saring', '+', 'tambah', item.id, 'Tambah ' + menu.nama),
+                    );
+                    const tombolHapus = buatTombol('btn btn-link tombol-hapus-item', '', 'hapus', item.id, 'Hapus ' + menu.nama);
+                    tombolHapus.title = 'Hapus menu ini dari pesanan';
+                    tombolHapus.append(ambil('ikon-hapus').content.firstElementChild.cloneNode(true), 'Hapus');
 
-                    baris.append(atas, bawah);
+                    const bawah = buat('div', 'baris-pesanan-bawah');
+                    bawah.append(pengatur, tombolHapus);
+
+                    // Peringatan jika jumlah melebihi perkiraan porsi (diisi perbaruiAngka)
+                    const peringatan = buat('div', 'peringatan-porsi d-none');
+
+                    baris.append(atas, bawah, peringatan);
                     wadah.append(baris);
+                });
+
+                perbaruiAngka();
+            }
+
+            // Menghitung ulang subtotal tiap baris, peringatan stok, total, dan isian tersembunyi.
+            // Dipanggil setiap kali jumlah berubah (tombol − / +, atau diketik).
+            function perbaruiAngka() {
+                keranjang.forEach((item) => {
+                    const menu = petaMenu.get(item.id);
+                    const baris = barisMenu(item.id);
+
+                    baris.querySelector('.subtotal-baris').textContent = formatRupiah(menu.harga * item.jumlah);
+                    // Tombol − nonaktif di jumlah 1 (baris dihapus lewat tombol Hapus)
+                    baris.querySelector('[data-aksi="kurang"]').disabled = item.jumlah <= 1;
+
+                    // Hanya peringatan tampilan. Penentu akhir tetap TransaksiService saat disimpan,
+                    // karena satu bahan bisa dipakai banyak menu sekaligus.
+                    const melebihi = menu.porsiMaksimal !== null && item.jumlah > menu.porsiMaksimal;
+                    const peringatan = baris.querySelector('.peringatan-porsi');
+                    peringatan.textContent = melebihi ? `Stok hanya cukup ±${menu.porsiMaksimal} porsi` : '';
+                    peringatan.classList.toggle('d-none', !melebihi);
                 });
 
                 // Total porsi dan total harga (hanya tampilan; server menghitung ulang dari harga di basis data)
@@ -319,7 +416,7 @@
             }
 
             // Klik kartu menu (utama maupun tambahan) = tambah ke keranjang sebagai baris item biasa.
-            // Kartu yang stoknya tidak cukup nonaktif (disabled).
+            // Kartu menu yang habis nonaktif (disabled), jadi tidak bisa ditambahkan.
             ambil('daftar-menu').addEventListener('click', (event) => {
                 const kartu = event.target.closest('.kartu-menu');
                 if (kartu && !kartu.disabled) {
@@ -328,7 +425,7 @@
             });
 
             // Tombol kurang, tambah, dan hapus di daftar pesanan
-            ambil('daftar-pesanan').addEventListener('click', (event) => {
+            wadah.addEventListener('click', (event) => {
                 const tombol = event.target.closest('button[data-aksi]');
                 if (!tombol) return;
                 const id = Number(tombol.dataset.id);
@@ -337,9 +434,35 @@
                 if (tombol.dataset.aksi === 'hapus') hapusItem(id);
             });
 
+            // Kotak jumlah diklik atau mendapat fokus: isinya langsung terpilih semua,
+            // jadi kasir tinggal mengetik angka baru tanpa menghapus angka lama.
+            ['focusin', 'click'].forEach((jenis) => {
+                wadah.addEventListener(jenis, (event) => {
+                    if (event.target.classList.contains('input-jumlah')) event.target.select();
+                });
+            });
+
+            // Setiap ketikan di kotak jumlah: subtotal dan total langsung dihitung ulang.
+            // Selama kotak masih kosong atau 0, jumlah dianggap 1 (nilai yang akan dipakai).
+            wadah.addEventListener('input', (event) => {
+                if (!event.target.classList.contains('input-jumlah')) return;
+                const item = keranjang.find((item) => item.id === Number(event.target.dataset.id));
+                if (!item) return;
+                item.jumlah = bacaJumlah(event.target.value);
+                perbaruiAngka();
+            });
+
+            // Kotak jumlah ditinggalkan (kehilangan fokus): isian kosong, 0, atau pecahan dirapikan
+            // menjadi angka yang benar-benar dipakai, misalnya kosong -> 1.
+            wadah.addEventListener('focusout', (event) => {
+                if (!event.target.classList.contains('input-jumlah')) return;
+                const item = keranjang.find((item) => item.id === Number(event.target.dataset.id));
+                if (item) event.target.value = item.jumlah;
+            });
+
             // Kosongkan keranjang, dengan konfirmasi supaya tidak terhapus tidak sengaja
             ambil('tombol-kosongkan').addEventListener('click', () => {
-                if (keranjang.length > 0 && confirm('Kosongkan semua item pesanan?')) {
+                if (keranjang.length > 0 && confirm('Kosongkan semua pesanan? Semua menu di keranjang akan dihapus.')) {
                     keranjang = [];
                     tampilkan();
                     ambil('cari-menu').focus();

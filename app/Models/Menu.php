@@ -52,22 +52,54 @@ class Menu extends Model
     }
 
     /**
-     * Apakah stok semua bahan baku menu ini cukup untuk membuat SATU porsi.
-     * Dipakai halaman kasir untuk meredupkan menu yang tidak bisa dijual.
-     * Pemeriksaan akhir tetap dilakukan TransaksiService saat transaksi disimpan.
+     * Berapa porsi yang bisa dibuat dari stok SATU bahan resep.
+     * Contoh: stok ayam 4 potong, pemakaian 1 potong per porsi -> 4 porsi.
      *
-     * $menu harus punya relasi bahanBaku (beserta pivot jumlah).
+     * $bahan harus berasal dari relasi bahanBaku, supaya pivot->jumlah (pemakaian per porsi) ada.
+     *
+     * Stok dan pemakaian per porsi disimpan dengan 3 angka di belakang koma, jadi keduanya
+     * dikali 1000 dulu supaya menjadi bilangan bulat. Pembagian bilangan bulat (intdiv)
+     * otomatis membulatkan ke bawah dan terhindar dari kesalahan pecahan komputer
+     * (contoh: 0,3 / 0,1 di komputer menghasilkan 2,9999..., yang akan terbaca 2 porsi).
      */
-    public function cukupUntukSatuPorsi(): bool
+    public static function porsiDariBahan(BahanBaku $bahan): int
     {
-        foreach ($this->bahanBaku as $bahan) {
-            // Stok bahan kurang dari pemakaian satu porsi: menu tidak bisa dibuat.
-            if ((float) $bahan->stok < (float) $bahan->pivot->jumlah) {
-                return false;
-            }
+        $stok = (int) round((float) $bahan->stok * 1000);
+        $pemakaianPerPorsi = (int) round((float) $bahan->pivot->jumlah * 1000);
+
+        // max(0, ...) supaya tidak pernah bernilai minus.
+        return max(0, intdiv($stok, $pemakaianPerPorsi));
+    }
+
+    /**
+     * Perkiraan porsi maksimal menu ini dari stok bahan baku saat ini.
+     * Bahan yang paling cepat habis menentukan, jadi diambil nilai terkecil.
+     * Contoh: ayam cukup 4 porsi, beras cukup 30 porsi -> menu cukup 4 porsi.
+     *
+     * Hasil null jika menu belum punya komposisi (tidak ada bahan yang membatasi).
+     * Hanya perkiraan untuk tampilan kasir: satu bahan bisa dipakai banyak menu,
+     * jadi pemeriksaan akhir tetap dilakukan TransaksiService saat transaksi disimpan.
+     */
+    public function hitungPorsiMaksimal(): ?int
+    {
+        if ($this->bahanBaku->isEmpty()) {
+            return null;
         }
 
-        return true;
+        return $this->bahanBaku->map(fn ($bahan) => self::porsiDariBahan($bahan))->min();
+    }
+
+    /**
+     * Bahan resep yang stoknya sudah di bawah atau sama dengan stok minimumnya sendiri.
+     * Jika lebih dari satu, diambil yang porsinya paling sedikit (paling mendesak).
+     * Hasil null jika tidak ada bahan yang menipis.
+     */
+    public function bahanPalingMenipis(): ?BahanBaku
+    {
+        return $this->bahanBaku
+            ->filter(fn ($bahan) => (float) $bahan->stok <= (float) $bahan->stok_minimum)
+            ->sortBy(fn ($bahan) => self::porsiDariBahan($bahan))
+            ->first();
     }
 
     /**

@@ -14,16 +14,29 @@ class KasirController extends Controller
     // Menampilkan halaman kasir: daftar menu di kiri, keranjang pesanan di kanan.
     public function index()
     {
-        // Data menu untuk halaman kasir. Sengaja hanya id, nama, harga jual, dan status stok:
-        // HPP, harga rata-rata, dan stok bahan tidak dikirim ke browser.
-        $daftarMenu = Menu::with('bahanBaku')->orderBy('nama')->get()->map(fn ($menu) => [
-            'id' => $menu->id,
-            'nama' => $menu->nama,
-            'kategori' => $menu->kategori, // untuk mengelompokkan: Menu Utama lalu Tambahan
-            // Harga selalu dibaca dari tabel menu, tidak pernah ditulis langsung di kode.
-            'harga' => (float) $menu->harga_jual,
-            'cukup' => $menu->cukupUntukSatuPorsi(),
-        ]);
+        // Data menu untuk halaman kasir. Sengaja hanya nama, harga jual, dan keterangan stok:
+        // HPP, harga rata-rata, dan laba TIDAK dikirim ke browser.
+        $daftarMenu = Menu::with('bahanBaku')->orderBy('nama')->get()->map(function ($menu) {
+            // Perhitungannya ada di model Menu; controller hanya menyusun data untuk tampilan.
+            $bahanMenipis = $menu->bahanPalingMenipis();
+
+            return [
+                'id' => $menu->id,
+                'nama' => $menu->nama,
+                'kategori' => $menu->kategori, // untuk mengelompokkan: Menu Utama lalu Tambahan
+                // Harga selalu dibaca dari tabel menu, tidak pernah ditulis langsung di kode.
+                'harga' => (float) $menu->harga_jual,
+                // Perkiraan porsi maksimal (0 = habis, null = menu tanpa komposisi).
+                'porsiMaksimal' => $menu->hitungPorsiMaksimal(),
+                // Bahan yang stoknya <= stok minimum, untuk teks peringatan di kartu menu.
+                'menipis' => $bahanMenipis ? [
+                    'nama' => $bahanMenipis->nama,
+                    'stok' => (float) $bahanMenipis->stok,
+                    'satuan' => $bahanMenipis->satuan,
+                    'porsi' => Menu::porsiDariBahan($bahanMenipis),
+                ] : null,
+            ];
+        });
 
         return view('kasir.index', [
             'daftarMenu' => $daftarMenu,
