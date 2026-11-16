@@ -211,10 +211,13 @@ Satu baris per keputusan tampilan baru, dengan alasannya.
 - 2026-11-16: Riwayat Transaksi menampilkan satu tanggal per layar (bawaan hari ini), karena kasir mencocokkan transaksi hari berjalan dan daftar 600+ transaksi sekaligus sulit dibaca.
 - 2026-11-16: Semua filter riwayat ada di query string, supaya tetap terpasang saat pindah halaman dan setelah kembali dari rincian (tombol "Kembali ke riwayat" membawa tanggal, filter, dan halaman).
 - 2026-11-16: Filter metode berupa tiga tautan bersambung (Semua, Tunai, QRIS), bukan dropdown, karena sekali klik dan tidak mengirim ulang setiap kali panah keyboard ditekan.
-- 2026-11-16: Pemilih tanggal memakai tombol "Buka", tidak terkirim otomatis, karena mengetik tanggal dengan keyboard memicu perubahan di setiap bagian tanggal.
+- 2026-11-16: Pemilih tanggal riwayat langsung membuka tanggal yang dipilih (tanpa tombol), dengan jeda 600 ms dan hanya untuk tanggal lengkap di antara min dan max, karena mengetik tanggal dengan keyboard mengubah nilainya di setiap bagian (misalnya tahun 0002 sebelum 2026). Enter pindah tanpa jeda; kolom kosong dikembalikan ke tanggal yang tampil.
 - 2026-11-16: Ringkasan riwayat memakai 4 kartu; Total penjualan paling besar (30px, 22px di HP) sesuai motif angka uang sebagai titik fokus.
 - 2026-11-16: Status tutup buku memakai lencana hijau kalem (#EAF5EE / #1E5B35, warna kotak "Berhasil") untuk "Sudah", dan abu-abu bergaris (#F4F6F9, teks --teks-muted) untuk "Belum", karena belum tutup buku bukan galat.
 - 2026-11-16: Kolom laba dihapus dari daftar riwayat (juga untuk owner), karena kasir membuka halaman yang sama; laba tetap ada di halaman rincian khusus owner dan di Laba Rugi.
 - 2026-11-16: Di bawah 768px tabel riwayat menjadi baris bertumpuk (No. dan waktu, pesanan, metode dan total, tombol Lihat 44px selebar baris), supaya halaman tidak bergeser ke samping.
 - 2026-11-16: Di bawah 768px sidebar menjadi bilah atas dengan tombol "Menu" (collapse Bootstrap), karena sidebar tetap 240px menyisakan sekitar 135px untuk isi di layar 375px. Tampilan desktop tidak berubah.
 - 2026-11-16: Cincin fokus isian juga berlaku untuk :focus-within, karena saat Tab sampai di ikon kalender kolom tanggal, cincin fokusnya hilang.
+- 2026-11-16: Tabel riwayat tidak lagi dibungkus .table-responsive, supaya tidak ada scrollbar di dalam tabel; tinggi mengikuti jumlah baris (maksimal 20 per halaman) dan kolom Pesanan membungkus teks.
+- 2026-11-16: Pagination bersama boleh turun ke baris kedua (flex-wrap) di layar sempit, karena teks "Menampilkan ..." dan tombol halaman meluber 14px di layar 375px. Di riwayat, tautan halaman setinggi 44px di HP.
+- 2026-11-16: Tautan "Lihat daftar" di kartu Bahan Baku Menipis (dasbor) dihapus, karena daftarnya sudah tampil tepat di bawah kartu.

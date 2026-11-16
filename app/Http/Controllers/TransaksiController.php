@@ -75,6 +75,8 @@ class TransaksiController extends Controller
             'total' => $total,
             'filterAktif' => $metode !== null || $total !== null,
             'tanggalTidakSah' => $tanggalTidakSah,
+            // Batas bawah pemilih tanggal: tanggal transaksi paling awal (hari ini jika belum ada transaksi).
+            'tanggalPalingAwal' => Carbon::parse(Transaksi::min('tanggal') ?? today())->toDateString(),
             // Untuk memilih pesan keadaan kosong: hari itu memang kosong, atau filternya yang tidak cocok.
             'adaTransaksiHariItu' => Transaksi::whereDate('tanggal', $tanggal)->exists(),
             // Tautan navigasi. Filter metode dan total tetap terbawa saat pindah tanggal.

@@ -3,7 +3,8 @@
     File ini menggantikan tampilan bawaan Laravel yang berbahasa Inggris.
 --}}
 @if ($paginator->hasPages())
-    <nav class="d-flex justify-content-between align-items-center">
+    {{-- flex-wrap: di layar sempit tombol halaman turun ke bawah teks, supaya halaman tidak bergeser ke samping --}}
+    <nav class="d-flex flex-wrap justify-content-between align-items-center gap-2" aria-label="Halaman">
         <div class="small text-muted">
             Menampilkan {{ $paginator->firstItem() }} sampai {{ $paginator->lastItem() }}
             dari {{ $paginator->total() }} data

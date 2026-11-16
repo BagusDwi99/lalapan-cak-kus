@@ -81,14 +81,13 @@
             </div>
         @endif
 
-        {{-- Kartu bahan menipis (owner dan kasir). Tautan "Lihat daftar" di bawah angka. --}}
+        {{-- Kartu bahan menipis (owner dan kasir). Daftarnya tampil di kartu bawah, jadi tanpa tautan. --}}
         <div class="{{ $kolomKartu }}">
             <div class="card h-100 {{ $jumlahMenipis > 0 ? 'border-danger' : '' }}"><div class="card-body">
                 <div class="label-kartu">Bahan Baku Menipis</div>
                 <div class="angka-besar mt-2 {{ $jumlahMenipis > 0 ? 'text-danger' : '' }}">
                     {{ $jumlahMenipis }} <span class="fs-6 fw-normal">bahan</span>
                 </div>
-                <a href="#daftar-menipis" class="small d-inline-block mt-1">Lihat daftar</a>
             </div></div>
         </div>
     </div>
@@ -189,7 +188,7 @@
 
         {{-- Daftar bahan baku menipis (owner dan kasir) --}}
         <div class="{{ $tampilkanLaba ? 'col-lg-6' : 'col-12' }}">
-            <div class="card h-100" id="daftar-menipis">
+            <div class="card h-100">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <span class="fw-semibold">Bahan Baku Menipis</span>
                     {{-- Barang masuk khusus owner --}}
