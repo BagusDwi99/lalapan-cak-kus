@@ -8,6 +8,10 @@
         // Format tampilan gaya Indonesia (bukan rumus).
         $rupiah = fn ($nilai) => Number::currency($nilai, in: 'IDR', locale: 'id');
         $angka = fn ($nilai) => Number::format($nilai, maxPrecision: 2, locale: 'id');
+
+        // Tautan ke halaman khusus owner (Tutup Buku, Barang Masuk) hanya ditampilkan untuk owner.
+        // Pengecekan ini dijalankan di server, jadi tautannya tidak dikirim sama sekali ke kasir.
+        $adalahOwner = auth()->user()->peran === 'owner';
     @endphp
 
     <div class="jarak-bagian">
@@ -18,17 +22,24 @@
         </div>
     </div>
 
-    {{-- Status tutup buku hari ini (owner dan kasir) --}}
+    {{-- Status tutup buku hari ini. Tampil untuk owner dan kasir (kasir perlu tahu apakah
+         transaksi masih bisa dicatat), tetapi tombol ke halaman Tutup Buku hanya untuk owner. --}}
     @if ($tutupBukuHariIni)
         <div class="alert alert-success d-flex align-items-center justify-content-between">
             <span><strong>Sudah tutup buku.</strong> Hari ini ditutup pada pukul {{ $tutupBukuHariIni->created_at->format('H:i') }}.</span>
-            <a href="/tutup-buku" class="btn btn-sm btn-outline-primary bg-white">Lihat Tutup Buku</a>
+            @if ($adalahOwner)
+                <a href="/tutup-buku" class="btn btn-sm btn-outline-primary bg-white">Lihat Tutup Buku</a>
+            @endif
         </div>
     @else
         {{-- Warna kalem alert-warning diatur di partials/gaya (sama di seluruh halaman) --}}
         <div class="alert alert-warning d-flex align-items-center justify-content-between">
-            <span><strong>Belum tutup buku.</strong> Lakukan tutup buku di akhir hari operasional.</span>
-            <a href="/tutup-buku" class="btn btn-sm btn-outline-primary bg-white">Ke Tutup Buku</a>
+            @if ($adalahOwner)
+                <span><strong>Belum tutup buku.</strong> Lakukan tutup buku di akhir hari operasional.</span>
+                <a href="/tutup-buku" class="btn btn-sm btn-outline-primary bg-white">Ke Tutup Buku</a>
+            @else
+                <span><strong>Belum tutup buku.</strong> Transaksi hari ini masih bisa dicatat. Tutup buku dilakukan owner di akhir hari operasional.</span>
+            @endif
         </div>
     @endif
 
@@ -182,7 +193,10 @@
             <div class="card h-100" id="daftar-menipis">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <span class="fw-semibold">Bahan Baku Menipis</span>
-                    <a href="/barang-masuk/create" class="btn btn-sm btn-primary">Catat Barang Masuk</a>
+                    {{-- Barang masuk khusus owner --}}
+                    @if ($adalahOwner)
+                        <a href="/barang-masuk/create" class="btn btn-sm btn-primary">Catat Barang Masuk</a>
+                    @endif
                 </div>
                 @if ($bahanMenipis->isNotEmpty())
                     <table class="table tabel-kartu align-middle">

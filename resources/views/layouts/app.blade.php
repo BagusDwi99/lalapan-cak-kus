@@ -16,20 +16,20 @@
     // Daftar menu sidebar.
     // url    = alamat halaman
     // aktif  = pola alamat untuk menandai menu yang sedang dibuka (tanda * = termasuk sub-halaman)
-    // owner  = true jika menu hanya tampil untuk owner
+    // owner  = true jika menu hanya tampil untuk owner (kasir hanya melihat Dasbor, Kasir, Riwayat Transaksi)
     $daftarMenu = [
         ['judul' => 'Dasbor',                   'url' => '/dasbor',            'aktif' => 'dasbor*',            'owner' => false],
         // Kasir paling atas setelah Dasbor karena paling sering dipakai.
         ['judul' => 'Kasir',                    'url' => '/kasir',             'aktif' => 'kasir*',             'owner' => false],
-        ['judul' => 'Bahan Baku',               'url' => '/bahan-baku',        'aktif' => 'bahan-baku*',        'owner' => false],
-        ['judul' => 'Menu',                     'url' => '/menu',              'aktif' => 'menu*',              'owner' => false],
-        ['judul' => 'Barang Masuk',             'url' => '/barang-masuk',      'aktif' => 'barang-masuk*',      'owner' => false],
+        ['judul' => 'Bahan Baku',               'url' => '/bahan-baku',        'aktif' => 'bahan-baku*',        'owner' => true],
+        ['judul' => 'Menu',                     'url' => '/menu',              'aktif' => 'menu*',              'owner' => true],
+        ['judul' => 'Barang Masuk',             'url' => '/barang-masuk',      'aktif' => 'barang-masuk*',      'owner' => true],
         ['judul' => 'Riwayat Transaksi',        'url' => '/transaksi',         'aktif' => 'transaksi*',         'owner' => false],
         ['judul' => 'Biaya Operasional',        'url' => '/biaya-operasional', 'aktif' => 'biaya-operasional*', 'owner' => true],
         ['judul' => 'Prediksi Kebutuhan Stok',  'url' => '/prediksi',          'aktif' => 'prediksi*',          'owner' => true],
         ['judul' => 'Laba Rugi',                'url' => '/laba-rugi',         'aktif' => 'laba-rugi*',         'owner' => true],
         ['judul' => 'Laporan',                  'url' => '/laporan',           'aktif' => 'laporan*',           'owner' => true],
-        ['judul' => 'Tutup Buku',               'url' => '/tutup-buku',        'aktif' => 'tutup-buku*',        'owner' => false],
+        ['judul' => 'Tutup Buku',               'url' => '/tutup-buku',        'aktif' => 'tutup-buku*',        'owner' => true],
     ];
 
     $pengguna = auth()->user();

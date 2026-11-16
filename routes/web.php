@@ -28,17 +28,12 @@ Route::middleware('auth')->group(function () {
     // Alamat utama langsung diarahkan ke dasbor.
     Route::redirect('/', '/dasbor');
 
+    // ===== Halaman untuk kasir dan owner =====
+    // Kasir hanya boleh: dasbor, halaman kasir (mencatat transaksi), dan riwayat transaksi.
+
     Route::get('/dasbor', [DasborController::class, 'index'])->name('dasbor');
 
-    // Resource membuat 6 rute sekaligus: index, create, store, edit, update, destroy.
-    // Rute show (lihat detail) tidak dipakai.
-    Route::resource('bahan-baku', BahanBakuController::class)->except('show');
-    Route::resource('menu', MenuController::class)->except('show');
-
-    // Barang masuk hanya bisa dilihat dan ditambah, tidak bisa diubah atau dihapus.
-    Route::resource('barang-masuk', BarangMasukController::class)->only(['index', 'create', 'store']);
-
-    // Kasir: halaman mencatat transaksi baru (kasir dan owner).
+    // Kasir: halaman mencatat transaksi baru.
     Route::get('/kasir', [KasirController::class, 'index']);
     Route::post('/kasir', [KasirController::class, 'store']);
 
@@ -49,12 +44,21 @@ Route::middleware('auth')->group(function () {
     // Riwayat transaksi: hanya daftar dan detail. Tidak bisa diubah atau dihapus.
     Route::resource('transaksi', TransaksiController::class)->only(['index', 'show']);
 
-    // Tutup buku harian, bisa diakses kasir dan owner.
-    Route::get('/tutup-buku', [TutupBukuController::class, 'index']);
-    Route::post('/tutup-buku', [TutupBukuController::class, 'store']);
-
-    // Halaman khusus owner ditaruh di grup ini.
+    // ===== Halaman khusus owner =====
+    // Kasir yang membuka alamat di grup ini mendapat 403 (ditolak middleware peran:owner).
     Route::middleware('peran:owner')->group(function () {
+        // Resource membuat 6 rute sekaligus: index, create, store, edit, update, destroy.
+        // Rute show (lihat detail) tidak dipakai.
+        Route::resource('bahan-baku', BahanBakuController::class)->except('show');
+        Route::resource('menu', MenuController::class)->except('show');
+
+        // Barang masuk hanya bisa dilihat dan ditambah, tidak bisa diubah atau dihapus.
+        Route::resource('barang-masuk', BarangMasukController::class)->only(['index', 'create', 'store']);
+
+        // Tutup buku harian.
+        Route::get('/tutup-buku', [TutupBukuController::class, 'index']);
+        Route::post('/tutup-buku', [TutupBukuController::class, 'store']);
+
         // Biaya operasional boleh diubah dan dihapus, jadi semua rute dipakai kecuali show.
         Route::resource('biaya-operasional', BiayaOperasionalController::class)->except('show');
 

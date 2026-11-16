@@ -80,12 +80,18 @@ Pakai istilah ini persis, jangan diganti sinonim:
 - biaya_operasional BOLEH diubah dan dihapus, karena sifatnya beban bulanan.
 
 ## Hak akses
+- Kasir HANYA boleh mengakses: Dasbor, Kasir (mencatat transaksi penjualan),
+  dan Riwayat Transaksi (daftar dan detail).
+- Semua halaman lain khusus owner: Bahan Baku, Menu, Barang Masuk, Tutup Buku,
+  Biaya Operasional, Laba Rugi, Prediksi, Laporan, termasuk formulir tambah/ubah
+  dan aksi simpan/hapusnya. Dilindungi middleware peran:owner di routes/web.php
+  (kasir mendapat 403), bukan sekadar menu disembunyikan.
+- Sidebar dan Dasbor kasir hanya menampilkan menu dan tautan ke halaman yang
+  boleh dibukanya. Pengecekan peran dilakukan di Blade (dirender di server).
 - Kasir TIDAK BOLEH melihat HPP, laba kotor, dan laba bersih di mana pun,
-  termasuk di halaman Menu, Transaksi, dan Tutup Buku.
+  termasuk di Dasbor dan Riwayat Transaksi.
   Penyaringan dilakukan di sisi server lewat User::bolehLihatLaba(),
   bukan disembunyikan dengan CSS.
-- Halaman khusus owner: Biaya Operasional, Laba Rugi, Prediksi, Laporan.
-  Dilindungi middleware peran:owner, bukan sekadar menu disembunyikan.
 
 ## Konsistensi data
 - Setiap operasi yang mengubah stok dibungkus transaksi basis data
