@@ -44,13 +44,13 @@
                                     <span class="badge lencana-utama">Menu Utama</span>
                                 @endif
                             </td>
-                            <td class="text-end">{{ Number::currency($menu->harga_jual, in: 'IDR', locale: 'id') }}</td>
+                            <td class="text-end">{{ rupiah($menu->harga_jual) }}</td>
                             <td class="text-end">{{ $menu->bahanBaku->count() }} bahan</td>
                             @if ($tampilkanLaba)
-                                <td class="text-end">{{ Number::currency($menu->perkiraan_hpp, in: 'IDR', locale: 'id') }}</td>
+                                <td class="text-end">{{ rupiah($menu->perkiraan_hpp) }}</td>
                                 {{-- Laba negatif (rugi) ditampilkan merah --}}
                                 <td class="text-end {{ $menu->perkiraan_laba < 0 ? 'text-danger fw-semibold' : '' }}">
-                                    {{ Number::currency($menu->perkiraan_laba, in: 'IDR', locale: 'id') }}
+                                    {{ rupiah($menu->perkiraan_laba) }}
                                 </td>
                             @endif
                             <td class="text-center">

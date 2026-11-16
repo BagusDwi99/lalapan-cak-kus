@@ -104,7 +104,9 @@
         .list-group { --bs-list-group-active-bg: var(--primary); --bs-list-group-active-border-color: var(--primary); }
         .dropdown-menu { --bs-dropdown-link-active-bg: var(--primary); }
         .progress, .progress-stacked { --bs-progress-bar-bg: var(--primary); }
-        .form-control:focus, .form-select:focus, .form-check-input:focus {
+        /* :focus-within untuk kolom tanggal: saat Tab sampai di ikon kalender bawaan peramban,
+           kolomnya tidak lagi :focus, sehingga tanpa ini cincin fokusnya hilang. */
+        .form-control:focus, .form-control:focus-within, .form-select:focus, .form-check-input:focus {
             border-color: #8FA9C4;
             box-shadow: 0 0 0 .2rem rgba(31, 78, 121, .2);
         }
@@ -202,9 +204,26 @@
         /* margin-left 240px: memberi tempat untuk sidebar yang menempel, supaya isi tidak tertimpa. */
         .isi-halaman { padding: 24px 28px; min-width: 0; margin-left: 240px; }
 
+        /* Bagian menu di dalam sidebar (daftar halaman + blok pengguna). Boleh menyusut supaya
+           daftar halaman bisa digulir jika layar pendek; blok pengguna tetap utuh di bawah. */
+        .sidebar > .sidebar-menu { flex-shrink: 1; min-height: 0; }
+        .sidebar-menu > :not(.nav) { flex-shrink: 0; }
+
         /* Saat dicetak sidebar disembunyikan (kelas d-print-none di HTML), jadi ruangnya juga dilepas. */
         @media print {
             .isi-halaman { margin-left: 0; }
+        }
+
+        /* Layar HP (di bawah 768px): sidebar tidak menempel di kiri, tetapi menjadi bilah di atas
+           halaman dengan tombol Menu. Tanpa ini sidebar 240px menyisakan isi halaman sekitar 135px
+           di layar 375px dan halaman bergeser ke samping. */
+        @media (max-width: 767.98px) {
+            .tata-utama { flex-direction: column; }
+            .sidebar { position: static; width: auto; height: auto; overflow: visible; padding: 12px 16px; }
+            .isi-halaman { margin-left: 0; padding: 16px; }
+            /* Target sentuh minimal 44px */
+            .btn-menu-hp, .sidebar .nav-link, .btn-keluar { min-height: 44px; }
+            .sidebar .nav-link { display: flex; align-items: center; }
         }
 
         /* ================= Aturan seragam untuk seluruh halaman ================= */

@@ -54,6 +54,6 @@
     <label for="harga_rata_rata" class="form-label">Harga Rata-rata</label>
     {{-- Selalu hanya ditampilkan, tidak pernah dikirim ke server --}}
     <input type="text" id="harga_rata_rata" class="form-control" disabled
-           value="{{ Number::currency($bahanBaku->harga_rata_rata, in: 'IDR', locale: 'id') }}">
+           value="{{ rupiah($bahanBaku->harga_rata_rata) }}">
     <div class="form-text">Dihitung otomatis setiap ada Barang Masuk.</div>
 </div>

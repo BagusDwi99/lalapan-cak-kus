@@ -3,13 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('judul') — Warung Lalapan Cak Kus</title>
+    <title>@yield('judul') · Warung Lalapan Cak Kus</title>
     {{-- Bootstrap disimpan lokal di public/vendor/bootstrap, jadi tetap tampil tanpa internet.
          asset() menghasilkan alamat lengkap ke folder public. --}}
     <link href="{{ asset('vendor/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
 
     {{-- Gaya tampilan aplikasi (huruf, palet, komponen), dipakai juga oleh halaman login --}}
     @include('partials.gaya')
+
+    {{-- Fungsi format bersama (formatRupiah). Dimuat di head supaya sudah siap
+         sebelum skrip di dalam isi halaman dijalankan. --}}
+    <script src="{{ asset('js/format.js') }}"></script>
 </head>
 <body>
 @php
@@ -35,11 +39,22 @@
     $pengguna = auth()->user();
 @endphp
 
-<div class="d-flex min-vh-100">
-    {{-- Sidebar gelap di sebelah kiri. d-print-none: tidak ikut tercetak. --}}
+<div class="tata-utama d-flex min-vh-100">
+    {{-- Sidebar gelap di sebelah kiri. d-print-none: tidak ikut tercetak.
+         Di layar HP (di bawah 768px) sidebar menjadi bilah di atas halaman. --}}
     <aside class="sidebar d-flex flex-column flex-shrink-0 d-print-none">
-        <a href="/dasbor" class="sidebar-nama">Lalapan Cak Kus</a>
-        <div class="sidebar-sub">Sistem Pencatatan Stok &amp; Laba</div>
+        <div class="d-flex align-items-start justify-content-between gap-2">
+            <div>
+                <a href="/dasbor" class="sidebar-nama">Lalapan Cak Kus</a>
+                <div class="sidebar-sub">Sistem Pencatatan Stok &amp; Laba</div>
+            </div>
+            {{-- Hanya tampil di HP: membuka dan menutup daftar halaman (collapse Bootstrap) --}}
+            <button type="button" class="btn btn-keluar btn-menu-hp d-md-none" data-bs-toggle="collapse"
+                    data-bs-target="#menu-sidebar" aria-expanded="false" aria-controls="menu-sidebar">Menu</button>
+        </div>
+
+        {{-- Di HP tersembunyi sampai tombol Menu ditekan. Di layar lebar (d-md-flex) selalu tampil. --}}
+        <div class="sidebar-menu collapse d-md-flex flex-column flex-grow-1" id="menu-sidebar">
         <hr class="sidebar-garis">
 
         {{-- flex-grow-1 mendorong bagian pengguna ke bawah sidebar --}}
@@ -73,6 +88,7 @@
                 <button type="submit" class="btn btn-keluar btn-sm w-100">Keluar</button>
             </form>
         </div>
+        </div>{{-- akhir .sidebar-menu --}}
     </aside>
 
     {{-- Isi halaman --}}

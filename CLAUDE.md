@@ -121,3 +121,36 @@ Pakai istilah ini persis, jangan diganti sinonim:
   dan memakai lockForUpdate() saat membaca bahan_baku.
 - Pembulatan dilakukan di akhir saja, saat menyimpan atau menampilkan.
   Jangan membulatkan nilai antara karena kesalahannya menumpuk.
+
+<!-- antislop:start -->
+## Aturan Tampilan
+Arah desain ada di DESIGN.md. Aturan ini adalah filter di atasnya.
+
+Wajib, tanpa pengecualian:
+- Tidak ada tanda pisah panjang (—) di teks antarmuka. Gunakan koma, titik,
+  titik dua, atau tanda kurung.
+- Tidak ada angka, nama, atau data karangan di tampilan. Data yang belum ada
+  dibiarkan kosong dengan pesan yang jelas.
+- Setiap halaman yang menampilkan data punya keadaan kosong (sebutkan
+  penyebab dan langkah berikutnya), memuat, dan galat (apa yang gagal dan
+  apa yang harus dilakukan).
+- Setiap tombol berfungsi. Tidak ada tautan ke halaman yang tidak ada atau
+  tidak boleh diakses peran tersebut.
+- Bisa dipakai dengan keyboard: Tab berurutan, Enter/Spasi mengaktifkan,
+  modal tertutup dengan Escape, fokus terlihat jelas. Jangan memakai
+  outline: none tanpa pengganti.
+- Kontras teks minimal WCAG AA (4,5:1; 3:1 untuk teks 18px ke atas).
+- Layak dipakai di layar HP: tanpa geser horizontal, target sentuh minimal
+  44px.
+- Rupiah ditulis Rp15.000.
+- Sebelum menyatakan selesai: jalankan aplikasi, klik setiap elemen yang
+  diubah, periksa konsol, dan laporkan hasilnya per elemen.
+
+Boleh, dengan alasan tertulis di DESIGN.md:
+- Bayangan hanya untuk modal dan elemen yang melayang. Kartu dan tabel datar.
+- Ikon hanya jika relevan dan selalu disertai teks. Tanpa emoji di teks
+  antarmuka.
+- Animasi hanya transisi bawaan Bootstrap (modal, hover). Tanpa animasi
+  berulang.
+- Setiap keputusan tampilan baru dicatat alasannya satu baris di DESIGN.md.
+<!-- antislop:end -->

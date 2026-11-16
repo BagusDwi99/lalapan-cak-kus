@@ -38,6 +38,20 @@ class Transaksi extends Model
     }
 
     /**
+     * Ringkasan pesanan untuk daftar riwayat, contoh "Ayam Goreng ×2, Bakso Sapi ×1".
+     * Jika lebih dari $batas menu, hanya $batas pertama yang ditulis lalu "+N menu lain".
+     * Relasi detailTransaksi.menu sebaiknya sudah dimuat (with) supaya tidak query berulang.
+     */
+    public function ringkasanPesanan(int $batas = 3): string
+    {
+        $daftar = $this->detailTransaksi->map(fn ($detail) => $detail->menu->nama . ' ×' . $detail->jumlah);
+        $teks = $daftar->take($batas)->implode(', ');
+        $sisa = $daftar->count() - $batas;
+
+        return $sisa > 0 ? $teks . ' +' . $sisa . ' menu lain' : $teks;
+    }
+
+    /**
      * Kembalian untuk pembayaran tunai: uang diterima - total.
      * Tidak disimpan di basis data karena selalu bisa dihitung dari dua kolom ini.
      *

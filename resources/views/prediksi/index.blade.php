@@ -186,9 +186,9 @@
                             <th>Tanggal</th>
                             <th class="text-end">Pemakaian Aktual</th>
                             <th class="text-end kolom-sma">Prediksi SMA</th>
-                            <th class="text-end kolom-sma" title="Absolute Percentage Error — kesalahan prediksi hari itu dalam persen">APE SMA</th>
+                            <th class="text-end kolom-sma" title="Absolute Percentage Error: kesalahan prediksi hari itu dalam persen">APE SMA</th>
                             <th class="text-end kolom-wma">Prediksi WMA</th>
-                            <th class="text-end kolom-wma" title="Absolute Percentage Error — kesalahan prediksi hari itu dalam persen">APE WMA</th>
+                            <th class="text-end kolom-wma" title="Absolute Percentage Error: kesalahan prediksi hari itu dalam persen">APE WMA</th>
                         </tr>
                     </thead>
                     <tbody>

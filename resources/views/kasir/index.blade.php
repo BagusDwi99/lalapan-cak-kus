@@ -3,11 +3,6 @@
 @section('judul', 'Kasir')
 
 @section('konten')
-    @php
-        // Format rupiah gaya Indonesia (hanya tampilan).
-        $rupiah = fn ($nilai) => Number::currency($nilai, in: 'IDR', locale: 'id');
-    @endphp
-
     {{-- Gaya khusus halaman kasir --}}
     <style>
         /* Dua kolom: menu sekitar 65%, pesanan sekitar 35%. Di layar sempit menjadi satu kolom. */
@@ -87,6 +82,8 @@
             background: #fff; border: 1px solid var(--card-border); border-radius: 10px;
         }
         .tombol-metode:hover { border-color: var(--primary); }
+        /* Penanda fokus keyboard yang jelas (tombol ini bukan .btn Bootstrap, jadi diberi sendiri) */
+        .tombol-metode:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
         .tombol-metode.active { color: var(--primary); background: var(--primary-tipis); border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
         .baris-ringkas { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 4px 0; }
         .baris-ringkas.kurang { color: var(--danger); }
@@ -164,7 +161,7 @@
                                         data-id="{{ $menu['id'] }}" data-nama="{{ mb_strtolower($menu['nama']) }}" @disabled($habis)
                                         aria-label="{{ $habis ? $menu['nama'] . ', habis' : 'Tambah ' . $menu['nama'] }}">
                                     <span class="kartu-menu-nama">{{ $menu['nama'] }}</span>
-                                    <span class="kartu-menu-harga">{{ $rupiah($menu['harga']) }}</span>
+                                    <span class="kartu-menu-harga">{{ rupiah($menu['harga']) }}</span>
                                     {{-- Teks peringatan sisa porsi, diisi JavaScript jika sisa porsi menu sudah sedikit --}}
                                     <span class="teks-menipis d-none"></span>
                                     {{-- Dua-duanya selalu ada; JavaScript menampilkan salah satu --}}
@@ -198,7 +195,7 @@
                     </div>
                     <div class="d-flex justify-content-between align-items-baseline mt-2">
                         <span class="label-kartu">Total</span>
-                        <span class="angka-besar" id="total-pesanan">{{ $rupiah(0) }}</span>
+                        <span class="angka-besar" id="total-pesanan">{{ rupiah(0) }}</span>
                     </div>
 
                     <form method="POST" action="/kasir" id="form-kasir" class="mt-3">
@@ -350,12 +347,12 @@
                         <h2 class="fs-5 mb-3" id="judul-modal-berhasil">Transaksi berhasil disimpan</h2>
                         @if ($tersimpan['metode_pembayaran'] === 'tunai')
                             <div class="label-kartu">Kembalian</div>
-                            <div class="angka-kembalian">{{ $rupiah($tersimpan['kembalian']) }}</div>
+                            <div class="angka-kembalian">{{ rupiah($tersimpan['kembalian']) }}</div>
                             <div class="small mt-2" style="color: var(--teks-muted);">
-                                Uang diterima {{ $rupiah($tersimpan['uang_diterima']) }} &middot; Total {{ $rupiah($tersimpan['total']) }}
+                                Uang diterima {{ rupiah($tersimpan['uang_diterima']) }} &middot; Total {{ rupiah($tersimpan['total']) }}
                             </div>
                         @else
-                            <div class="fs-5">Dibayar dengan QRIS &middot; <span class="fw-semibold">{{ $rupiah($tersimpan['total']) }}</span></div>
+                            <div class="fs-5">Dibayar dengan QRIS &middot; <span class="fw-semibold">{{ rupiah($tersimpan['total']) }}</span></div>
                         @endif
                     </div>
                     <div class="modal-footer">
@@ -389,11 +386,7 @@
             const ambil = (id) => document.getElementById(id);
             // Wadah daftar pesanan di panel kanan
             const wadah = ambil('daftar-pesanan');
-            // Dua angka di belakang koma ditulis tegas, supaya sama dengan format rupiah dari server
-            // (sebagian peramban menampilkan rupiah tanpa desimal jika tidak diminta).
-            const formatRupiah = (angka) => new Intl.NumberFormat('id-ID', {
-                style: 'currency', currency: 'IDR', minimumFractionDigits: 2, maximumFractionDigits: 2,
-            }).format(angka);
+            // formatRupiah() (hasil "Rp15.000") berasal dari public/js/format.js yang dimuat di layout.
 
             // Membuat elemen dengan kelas dan teks. Teks diisi lewat textContent, bukan HTML,
             // supaya nama menu yang mengandung tanda khusus tetap aman ditampilkan.
@@ -625,7 +618,7 @@
 
             // Memperbarui kartu menu sesuai isi keranjang:
             // - sisa porsi 0                       -> Habis (abu-abu, tidak bisa diklik)
-            // - sisa porsi 1 s.d. BATAS_PORSI_MENIPIS -> bingkai merah + "Sisa ±N porsi — <bahan pembatas> tersisa ..."
+            // - sisa porsi 1 s.d. BATAS_PORSI_MENIPIS -> bingkai merah + "Sisa ±N porsi (<bahan pembatas> tersisa ...)"
             // - di atas batas                      -> kartu biasa, tanpa teks peringatan
             // Yang disebut di teks selalu bahan pembatas, yaitu bahan yang menentukan angka N.
             // Kartu kembali normal jika baris di keranjang dihapus atau jumlahnya dikurangi.
@@ -644,7 +637,7 @@
                     // jadi angkanya sejalan dengan sisa porsi.
                     const teks = kartu.querySelector('.teks-menipis');
                     teks.textContent = menipis
-                        ? `Sisa ±${sisa.porsi} porsi — ${sisa.bahan.nama} tersisa ${formatStok(sisa.sisaStok)} ${sisa.bahan.satuan}`
+                        ? `Sisa ±${sisa.porsi} porsi (${sisa.bahan.nama} tersisa ${formatStok(sisa.sisaStok)} ${sisa.bahan.satuan})`
                         : '';
                     teks.classList.toggle('d-none', !menipis);
                     kartu.classList.toggle('kartu-menipis', menipis);
@@ -903,9 +896,51 @@
                 }
 
                 // Pop up 2 dibuka setelah pop up 1 benar-benar tertutup, supaya latar gelapnya tidak bertumpuk.
+                pindahKeRingkasan = true;
                 ambil('modal-bayar').addEventListener('hidden.bs.modal', () => modal('modal-ringkasan').show(), { once: true });
                 modal('modal-bayar').hide();
             });
+
+            // ===== Fokus keyboard =====
+            // Pop up dibuka lewat JavaScript, jadi Bootstrap tidak mengembalikan fokus ke tombol pembukanya.
+            // Setelah pop up 1 ditutup (Batal, tombol X, atau Escape) atau pop up 2 ditutup (Kembali atau Escape),
+            // fokus dikembalikan ke tombol Simpan Transaksi, supaya pengguna keyboard tidak kehilangan posisi.
+            // Keranjang tidak disentuh sama sekali saat pop up ditutup.
+            let pindahKeRingkasan = false;
+            ambil('modal-bayar').addEventListener('hidden.bs.modal', () => {
+                if (!pindahKeRingkasan) ambil('tombol-simpan').focus();
+                pindahKeRingkasan = false;
+            });
+            ambil('modal-ringkasan').addEventListener('hidden.bs.modal', () => {
+                if (!sedangMenyimpan) ambil('tombol-simpan').focus();
+            });
+            // Tab di elemen terakhir pop up kembali ke elemen pertama (Shift+Tab sebaliknya).
+            // Tanpa ini, karena pop up ada di akhir halaman, Tab dari tombol terakhir membuat fokus
+            // keluar ke bilah alamat peramban dan baru kembali pada Tab berikutnya.
+            function putarTab(event) {
+                if (event.key !== 'Tab') return;
+                const popUp = event.currentTarget;
+                // Hanya elemen yang aktif dan sedang tampil (bukan d-none)
+                const bisaFokus = [...popUp.querySelectorAll('button, input, a[href]')]
+                    .filter((elemen) => !elemen.disabled && elemen.getClientRects().length > 0);
+                if (bisaFokus.length === 0) return;
+                const pertama = bisaFokus[0];
+                const terakhir = bisaFokus[bisaFokus.length - 1];
+                if (!event.shiftKey && document.activeElement === terakhir) {
+                    event.preventDefault();
+                    pertama.focus();
+                } else if (event.shiftKey && (document.activeElement === pertama || document.activeElement === popUp)) {
+                    event.preventDefault();
+                    terakhir.focus();
+                }
+            }
+            ['modal-bayar', 'modal-ringkasan', 'modal-berhasil'].forEach((id) => {
+                if (ambil(id)) ambil(id).addEventListener('keydown', putarTab);
+            });
+
+            // Saat pop up terbuka, fokus sengaja tidak dipindahkan langsung ke tombol simpan atau tutup:
+            // Enter yang ditekan dua kali cepat bisa menyimpan tanpa membaca ringkasan, atau menutup
+            // layar kembalian sebelum terbaca. Fokus awal di bingkai pop up, lalu Tab ke tombol pertama.
 
             // "Ya, Simpan Transaksi": formulir dikirim. Tombol langsung nonaktif dan bertuliskan
             // "Menyimpan..." supaya transaksi tidak tersimpan dua kali karena tombol diklik berulang.

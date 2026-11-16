@@ -6,7 +6,6 @@
 @section('konten')
     @php
         // Format tampilan gaya Indonesia (bukan rumus).
-        $rupiah = fn ($nilai) => Number::currency($nilai, in: 'IDR', locale: 'id');
         $angka = fn ($nilai) => Number::format($nilai, maxPrecision: 2, locale: 'id');
 
         // Tautan ke halaman khusus owner (Tutup Buku, Barang Masuk) hanya ditampilkan untuk owner.
@@ -52,13 +51,13 @@
             <div class="{{ $kolomKartu }}">
                 <div class="card h-100"><div class="card-body">
                     <div class="label-kartu">Penjualan Hari Ini</div>
-                    <div class="angka-besar mt-2">{{ $rupiah($penjualanHariIni) }}</div>
+                    <div class="angka-besar mt-2">{{ rupiah($penjualanHariIni) }}</div>
                 </div></div>
             </div>
             <div class="{{ $kolomKartu }}">
                 <div class="card h-100"><div class="card-body">
                     <div class="label-kartu">Laba Kotor Hari Ini</div>
-                    <div class="angka-besar mt-2">{{ $rupiah($labaHariIni) }}</div>
+                    <div class="angka-besar mt-2">{{ rupiah($labaHariIni) }}</div>
                 </div></div>
             </div>
             <div class="{{ $kolomKartu }}">
@@ -77,7 +76,7 @@
             <div class="{{ $kolomKartu }}">
                 <div class="card h-100"><div class="card-body">
                     <div class="label-kartu">Penjualan Hari Ini</div>
-                    <div class="angka-besar mt-2">{{ $rupiah($penjualanHariIni) }}</div>
+                    <div class="angka-besar mt-2">{{ rupiah($penjualanHariIni) }}</div>
                 </div></div>
             </div>
         @endif
@@ -124,22 +123,22 @@
                             <tbody>
                                 <tr>
                                     <td class="ps-0 text-body-secondary">Penjualan</td>
-                                    <td class="pe-0 text-end fw-semibold">{{ $rupiah($bulanIni['totalPenjualan']) }}</td>
+                                    <td class="pe-0 text-end fw-semibold">{{ rupiah($bulanIni['totalPenjualan']) }}</td>
                                 </tr>
                                 <tr>
                                     <td class="ps-0 text-body-secondary">Laba Kotor</td>
-                                    <td class="pe-0 text-end fw-semibold">{{ $rupiah($bulanIni['labaKotor']) }}</td>
+                                    <td class="pe-0 text-end fw-semibold">{{ rupiah($bulanIni['labaKotor']) }}</td>
                                 </tr>
                                 <tr>
                                     <td class="ps-0 text-body-secondary">Biaya Operasional</td>
-                                    <td class="pe-0 text-end fw-semibold">{{ $rupiah($bulanIni['totalBiaya']) }}</td>
+                                    <td class="pe-0 text-end fw-semibold">{{ rupiah($bulanIni['totalBiaya']) }}</td>
                                 </tr>
                                 {{-- Laba bersih negatif (rugi) ditampilkan merah --}}
                                 {{-- pb-0: tanpa padding bawah, supaya jarak ke keterangan tepat 16px --}}
                                 <tr class="border-top">
                                     <td class="ps-0 pt-3 pb-0 fw-semibold">{{ $bulanIni['labaBersih'] < 0 ? 'Rugi Bersih' : 'Laba Bersih' }}</td>
                                     <td class="pe-0 pt-3 pb-0 text-end fs-5 fw-bold {{ $bulanIni['labaBersih'] < 0 ? 'text-danger' : '' }}">
-                                        {{ $rupiah($bulanIni['labaBersih']) }}
+                                        {{ rupiah($bulanIni['labaBersih']) }}
                                     </td>
                                 </tr>
                             </tbody>
@@ -176,7 +175,7 @@
                                         <td class="text-body-secondary">{{ $urutan + 1 }}</td>
                                         <td>{{ $menu['nama'] }}</td>
                                         <td class="text-end">{{ $angka($menu['porsi']) }}</td>
-                                        <td class="text-end">{{ $rupiah($menu['penjualan']) }}</td>
+                                        <td class="text-end">{{ rupiah($menu['penjualan']) }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>
@@ -231,7 +230,7 @@
             // Data dari DasborService, diubah ke format JSON supaya bisa dibaca JavaScript.
             const dataGrafik = @json($grafik);
 
-            const formatRupiah = (nilai) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR' }).format(nilai);
+            // formatRupiah() (hasil "Rp15.000") berasal dari public/js/format.js yang dimuat di layout.
             // Format singkat untuk sumbu, contoh 2.100.000 -> "2,1 jt".
             const formatSingkat = (nilai) => new Intl.NumberFormat('id-ID', { notation: 'compact' }).format(nilai);
 

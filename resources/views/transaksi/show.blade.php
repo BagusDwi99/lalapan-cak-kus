@@ -6,7 +6,8 @@
     {{-- Tanggal dan kasir ditampilkan sebagai keterangan di bawah judul --}}
     <x-kepala-halaman :judul="'Detail Transaksi #' . $transaksi->id"
                       :keterangan="'Tanggal ' . $transaksi->tanggal->format('d/m/Y') . ' · Dicatat ' . $transaksi->created_at->locale('id')->translatedFormat('l, j F Y') . ' pukul ' . $transaksi->created_at->format('H:i:s') . ' WITA oleh ' . $transaksi->user->name">
-        <a href="/transaksi" class="btn btn-outline-secondary">Kembali</a>
+        {{-- Kembali ke riwayat dengan tanggal, filter, dan halaman yang sama seperti sebelumnya --}}
+        <a href="{{ $urlKembali }}" class="btn btn-outline-secondary">Kembali ke riwayat</a>
     </x-kepala-halaman>
 
     <div class="card">
@@ -30,12 +31,12 @@
                         <tr>
                             <td>{{ $detail->menu->nama }}</td>
                             <td class="text-end">{{ $detail->jumlah }}</td>
-                            <td class="text-end">{{ Number::currency($detail->harga_jual, in: 'IDR', locale: 'id') }}</td>
+                            <td class="text-end">{{ rupiah($detail->harga_jual) }}</td>
                             {{-- Subtotal = harga jual x jumlah porsi --}}
-                            <td class="text-end">{{ Number::currency($detail->harga_jual * $detail->jumlah, in: 'IDR', locale: 'id') }}</td>
+                            <td class="text-end">{{ rupiah($detail->harga_jual * $detail->jumlah) }}</td>
                             @if ($tampilkanLaba)
-                                <td class="text-end">{{ Number::currency($detail->hpp, in: 'IDR', locale: 'id') }}</td>
-                                <td class="text-end">{{ Number::currency($detail->laba_kotor, in: 'IDR', locale: 'id') }}</td>
+                                <td class="text-end">{{ rupiah($detail->hpp) }}</td>
+                                <td class="text-end">{{ rupiah($detail->laba_kotor) }}</td>
                             @endif
                         </tr>
                     @endforeach
@@ -45,10 +46,10 @@
                         <td>Total</td>
                         <td class="text-end">{{ $transaksi->detailTransaksi->sum('jumlah') }}</td>
                         <td></td>
-                        <td class="text-end">{{ Number::currency($transaksi->total, in: 'IDR', locale: 'id') }}</td>
+                        <td class="text-end">{{ rupiah($transaksi->total) }}</td>
                         @if ($tampilkanLaba)
                             <td></td>
-                            <td class="text-end">{{ Number::currency($transaksi->detailTransaksi->sum('laba_kotor'), in: 'IDR', locale: 'id') }}</td>
+                            <td class="text-end">{{ rupiah($transaksi->detailTransaksi->sum('laba_kotor')) }}</td>
                         @endif
                     </tr>
                 </tfoot>
@@ -73,11 +74,11 @@
                 <div class="d-flex justify-content-between py-1">
                     <span>Uang Diterima</span>
                     {{-- Transaksi lama (sebelum ada pencatatan pembayaran) tidak punya data uang diterima --}}
-                    <span>{{ $transaksi->uang_diterima === null ? 'Tidak dicatat' : Number::currency($transaksi->uang_diterima, in: 'IDR', locale: 'id') }}</span>
+                    <span>{{ $transaksi->uang_diterima === null ? 'Tidak dicatat' : rupiah($transaksi->uang_diterima) }}</span>
                 </div>
                 <div class="d-flex justify-content-between py-1 fw-semibold">
                     <span>Kembalian</span>
-                    <span>{{ $transaksi->hitungKembalian() === null ? 'Tidak dicatat' : Number::currency($transaksi->hitungKembalian(), in: 'IDR', locale: 'id') }}</span>
+                    <span>{{ $transaksi->hitungKembalian() === null ? 'Tidak dicatat' : rupiah($transaksi->hitungKembalian()) }}</span>
                 </div>
             @else
                 <p class="small mb-0 mt-1" style="color: var(--teks-muted);">Dibayar lewat QRIS statis di meja. Sistem hanya mencatat cara bayar.</p>

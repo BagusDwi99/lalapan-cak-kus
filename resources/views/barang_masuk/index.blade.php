@@ -59,10 +59,10 @@
                                 {{ Number::format($barangMasuk->jumlah, maxPrecision: 3, locale: 'id') }}
                                 {{ $barangMasuk->bahanBaku->satuan }}
                             </td>
-                            <td class="text-end">{{ Number::currency($barangMasuk->harga_beli, in: 'IDR', locale: 'id') }}</td>
+                            <td class="text-end">{{ rupiah($barangMasuk->harga_beli) }}</td>
                             {{-- Total = jumlah x harga beli per satuan --}}
-                            <td class="text-end">{{ Number::currency($barangMasuk->jumlah * $barangMasuk->harga_beli, in: 'IDR', locale: 'id') }}</td>
-                            <td class="text-end">{{ Number::currency($barangMasuk->harga_rata_rata_setelah, in: 'IDR', locale: 'id') }}</td>
+                            <td class="text-end">{{ rupiah($barangMasuk->jumlah * $barangMasuk->harga_beli) }}</td>
+                            <td class="text-end">{{ rupiah($barangMasuk->harga_rata_rata_setelah) }}</td>
                         </tr>
                     @empty
                         <tr>

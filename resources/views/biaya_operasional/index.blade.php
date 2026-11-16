@@ -44,7 +44,7 @@
                         @foreach ($daftarBiaya as $biaya)
                             <tr>
                                 <td>{{ $biaya->nama }}</td>
-                                <td class="text-end">{{ Number::currency($biaya->jumlah, in: 'IDR', locale: 'id') }}</td>
+                                <td class="text-end">{{ rupiah($biaya->jumlah) }}</td>
                                 <td>{{ $namaPeriode }}</td>
                                 <td class="text-center">
                                     <a href="/biaya-operasional/{{ $biaya->id }}/edit" class="btn btn-sm btn-outline-primary">Ubah</a>
@@ -62,7 +62,7 @@
                         {{-- Subtotal bulan ini --}}
                         <tr class="fw-semibold">
                             <td class="text-end">Subtotal {{ $namaPeriode }}</td>
-                            <td class="text-end">{{ Number::currency($daftarBiaya->sum('jumlah'), in: 'IDR', locale: 'id') }}</td>
+                            <td class="text-end">{{ rupiah($daftarBiaya->sum('jumlah')) }}</td>
                             <td colspan="2"></td>
                         </tr>
                     @empty

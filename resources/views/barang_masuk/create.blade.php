@@ -21,7 +21,7 @@
                             <option value="{{ $bahan->id }}"
                                     data-satuan="{{ $bahan->satuan }}"
                                     data-stok="{{ Number::format($bahan->stok, maxPrecision: 3, locale: 'id') }} {{ $bahan->satuan }}"
-                                    data-harga="{{ Number::currency($bahan->harga_rata_rata, in: 'IDR', locale: 'id') }}"
+                                    data-harga="{{ rupiah($bahan->harga_rata_rata) }}"
                                     @selected(old('bahan_baku_id') == $bahan->id)>
                                 {{ $bahan->nama }}
                             </option>

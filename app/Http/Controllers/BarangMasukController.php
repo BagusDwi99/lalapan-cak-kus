@@ -84,6 +84,6 @@ class BarangMasukController extends Controller
             "Barang masuk {$bahanBaku->nama} berhasil dicatat. "
             . 'Stok sekarang ' . Number::format($bahanBaku->stok, maxPrecision: 3, locale: 'id')
             . " {$bahanBaku->satuan}, harga rata-rata "
-            . Number::currency($bahanBaku->harga_rata_rata, in: 'IDR', locale: 'id') . '.');
+            . rupiah($bahanBaku->harga_rata_rata) . '.');
     }
 }

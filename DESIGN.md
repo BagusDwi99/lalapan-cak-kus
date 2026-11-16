@@ -1,0 +1,220 @@
+# DESIGN.md: Arah Tampilan Warung Lalapan Cak Kus
+
+Dokumen ini mencatat nilai tampilan yang **sudah dipakai** di kode. Sumbernya:
+`resources/views/partials/gaya.blade.php` (gaya bersama), `resources/views/layouts/app.blade.php`,
+dan gaya khusus halaman di `kasir/index.blade.php`, `prediksi/index.blade.php`, `dasbor.blade.php`.
+Tidak ada file CSS lokal lain selain Bootstrap 5.3.3 di `public/vendor/bootstrap`.
+Bagian yang belum ada di kode ditandai **[ISI]**.
+
+Aturan penyaring tambahan ada di CLAUDE.md, bagian "Aturan Tampilan".
+
+---
+
+## 1. Identitas
+
+- Aplikasi internal Warung Lalapan Cak Kus (Ketewel, Sukawati, Gianyar), bukan untuk pembeli.
+- Pengguna: **Owner** dan **Kasir**, keduanya awam teknologi.
+- Nama di sidebar: "Lalapan Cak Kus", subjudul "Sistem Pencatatan Stok & Laba".
+- Logo warung: **[ISI]** (belum ada; jangan membuat logo).
+
+## 2. Dial
+
+| Dial | Nilai | Alasan |
+|---|---|---|
+| ENERGY | 1 | Pengguna awam butuh layar yang tenang dan bisa ditebak. |
+| RHYTHM | 1 | Pola sama di setiap halaman: judul + keterangan, penyaring, kartu/tabel. |
+| MOTION | 1 | Tanpa animasi pengalih; hanya transisi bawaan Bootstrap. |
+
+## 3. Palet
+
+Semua warna didefinisikan sebagai variabel CSS di `:root` (gaya.blade.php), kecuali yang disebut lain.
+
+### Warna dasar
+
+| Variabel | Kode | Dipakai untuk |
+|---|---|---|
+| `--sidebar-bg` | `#152235` | Latar sidebar |
+| `--sidebar-text` | `#C6D1E2` | Teks menu sidebar |
+| `--sidebar-active` | `#1F4E79` | Latar menu sidebar yang sedang dibuka |
+| (langsung) | `#9FB0C9` | Subjudul sidebar dan teks peran pengguna |
+| `--page-bg` | `#F1F3F6` | Latar halaman; latar kartu menu yang Habis |
+| `--card-border` | `#DDE3EC` | Garis tepi kartu, tabel, modal; sumbu x grafik dasbor |
+| `--teks` | `#1B2230` | Teks utama |
+| `--teks-muted` | `#55637A` | Teks keterangan, label kartu, judul kolom tabel |
+| `--primary` | `#1F4E79` | Tombol utama, tautan, tombol garis, garis grafik dasbor |
+| `--primary-gelap` | `#173B5C` | Hover/aktif tombol utama |
+| `--primary-tipis` | `#E4ECF4` | Latar tipis: lencana Utama/QRIS, tombol metode bayar terpilih, baris tabel terpilih |
+| `--danger` | `#BE123C` | Peringatan stok, galat, aksi hapus |
+| `--danger-gelap` | `#9F0F32` | Hover tombol merah |
+| `--danger-tipis` | `#FBE8ED` | Latar kotak galat dan baris tabel stok menipis |
+| (langsung) | `#F7F9FB` | Latar judul kolom tabel |
+| (langsung) | `#AEB9C8` | Garis atas baris total tabel (2px) |
+| (langsung) | `#8FA9C4` | Garis isian saat fokus |
+| (langsung) | `#E2E6EC` | Latar label "Habis" di kartu menu kasir |
+| (langsung) | `#EDF0F5` | Garis bantu horizontal grafik (dasbor, prediksi) |
+
+### Kotak pesan dan kepala modal
+
+| Jenis | Latar | Garis | Teks |
+|---|---|---|---|
+| Berhasil (`.alert-success`, `.kepala-aman`) | `#EAF5EE` | `#BFDCC8` | `#1E5B35` |
+| Galat (`.alert-danger`) | `#FBE8ED` | `#F2B8C6` | `#8E0E2E` |
+| Peringatan (`.alert-warning`, `.kepala-peringatan`) | `#FDF6E3` | `#E8D9A8` | `#7A5C18` |
+| Informasi (`.alert-info`) | `#EDF2F8` | `#C9D7E5` | `#1F4E79` |
+| Netral (`.alert-secondary`) | `#F4F6F9` | `#DDE3EC` | `#1B2230` |
+
+### Lencana
+
+| Lencana | Latar | Teks | Dipakai di |
+|---|---|---|---|
+| Menu Utama (`.lencana-utama`) | `#E4ECF4` | `#1F4E79` | Daftar Menu |
+| Tambahan (`.lencana-tambahan`) | `#FBF2E8` | `#8A4B10` | Daftar Menu |
+| Tunai (`.lencana-tunai`) | `#E6F4EA` | `#1E6B3A` | Riwayat dan detail transaksi |
+| QRIS (`.lencana-qris`) | `#E4ECF4` | `#1F4E79` | Riwayat dan detail transaksi |
+
+### Grafik prediksi (prediksi/index.blade.php)
+
+| Variabel | Kode | Gaya garis |
+|---|---|---|
+| `--garis-aktual` | `#1B2230` | Utuh, titik data bulat, tebal 2,5px |
+| `--garis-sma` | `#1D4ED8` | Putus-putus panjang (8, 4), tebal 2,5px |
+| `--garis-wma` | `#C2410C` | Titik-titik (2, 4), tebal 2,5px |
+| `--sma` / `--sma-bg` / `--sma-bg-lembut` | `#1F4E79` / `#EDF2F8` / `#FAFCFE` | Kolom tabel dan label "Terpilih" SMA |
+| `--wma` / `--wma-bg` / `--wma-bg-lembut` | `#8A4B10` / `#FBF2E8` / `#FEFCF9` | Kolom tabel dan label "Terpilih" WMA |
+
+Grafik dasbor memakai satu garis `--primary`, tebal 2px.
+
+### Kontras (dihitung dari kode warna di atas, rumus WCAG)
+
+| Pasangan | Rasio |
+|---|---|
+| `--teks` di putih / di `--page-bg` | 15,93:1 / 14,33:1 |
+| `--teks-muted` di putih / di `--page-bg` / di `#F7F9FB` | 6,08:1 / 5,47:1 / 5,76:1 |
+| `--sidebar-text` / `#9FB0C9` di `--sidebar-bg` | 10,38:1 / 7,26:1 |
+| Putih di `--primary` | 8,66:1 |
+| `--danger` di putih | 6,29:1 |
+| Label Habis (`#55637A` di `#E2E6EC`) | 4,86:1 |
+| Lencana Tambahan / Tunai / Utama-QRIS | 6,13:1 / 5,74:1 / 7,26:1 |
+| Kotak galat / peringatan | 7,93:1 / 5,77:1 |
+| Garis SMA / WMA di putih | 6,70:1 / 5,18:1 |
+
+Semua pasangan di atas memenuhi WCAG AA (4,5:1).
+
+## 4. Aturan aksen
+
+- **Warna utama (`--primary`, tombol penuh) hanya untuk SATU aksi utama per layar.**
+  Contoh: "Simpan Transaksi" di Kasir, "Tutup Buku Hari Ini" di Tutup Buku.
+- **Merah (`--danger`) hanya untuk:** peringatan stok, galat, dan aksi hapus.
+
+## 5. Tipografi
+
+- Huruf: **Inter**, disimpan lokal di `public/vendor/fonts` (berat 400, 500, 600, 700; subset latin; lisensi di `LICENSE-Inter.txt`).
+  Cadangan: `system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif`.
+- Alasan: angka mudah dibaca pada ukuran kecil (penting untuk nominal dan stok) dan tersedia tanpa internet.
+- `font-variant-numeric: tabular-nums` di `body`: semua digit sama lebar, supaya angka di tabel sejajar.
+
+| Peran | Ukuran / berat | Kelas |
+|---|---|---|
+| Teks dasar | 14px / 400 | `body` (`--bs-body-font-size`) |
+| Judul halaman | 24px / 600, jarak huruf -0,01em | `main h1.h3` |
+| Keterangan di bawah judul | 14px, `--teks-muted` | `.subjudul` |
+| Label kartu dan judul kolom tabel | 12px / 600, huruf kapital, jarak huruf 0,06em (label) / 0,04em (tabel) | `.label-kartu`, `.table > thead th` |
+| Angka di kartu ringkasan | 30px / 700 | `.angka-besar` |
+| Angka kartu prediksi | 34px / 700 | `.angka-prediksi` |
+| Angka kembalian (pop up Transaksi Berhasil) | 44px / 700 | `.angka-kembalian` |
+| Nama warung di sidebar | 16px / 700 | `.sidebar-nama` |
+| Nama menu di kartu kasir | 15px / 600 | `.kartu-menu-nama` |
+
+## 6. Motif identitas
+
+**Angka uang (total, kembalian) selalu menjadi elemen paling besar dan tebal di layarnya**, sebagai titik fokus.
+Contoh yang sudah ada: Total di panel Pesanan dan pop up Cara Pembayaran (`.angka-besar`, 30px),
+Kembalian di pop up Transaksi Berhasil (`.angka-kembalian`, 44px).
+
+## 7. Radius, bayangan, dan jarak
+
+### Radius
+
+| Elemen | Radius |
+|---|---|
+| Kartu (`.card`), modal (`.modal-content`), kartu menu kasir | 12px |
+| Tombol metode bayar (Tunai/QRIS) | 10px |
+| Kotak pesan (`.alert`), menu sidebar | 8px |
+| Tombol "Tambah" di kartu menu, kotak periode prediksi, kotak kesimpulan prediksi | 6px |
+| Label "Habis", label "Terpilih" | 999px (pil) |
+| Tombol dan isian lain | Bawaan Bootstrap |
+
+### Bayangan
+
+- Kartu: `box-shadow: none` (datar, hanya garis tepi 1px `--card-border`).
+- Modal: bawaan Bootstrap 5.3.3 (tanpa bayangan tambahan dari gaya.blade.php).
+- Cincin fokus: `0 0 0 .2rem rgba(31, 78, 121, .2)` untuk isian, `rgba(31, 78, 121, .25)` untuk tautan sidebar dan halaman.
+- Garis tebal tambahan (bukan bayangan elevasi): `inset 0 0 0 1px` warna `--danger` pada kartu menu menipis,
+  dan warna `--primary` pada tombol metode bayar terpilih.
+
+### Jarak
+
+| Elemen | Nilai |
+|---|---|
+| Lebar sidebar | 240px, padding 20px 14px |
+| Padding isi halaman (`.isi-halaman`) | 24px 28px |
+| Jarak antarbagian (`.jarak-bagian`, `.g-bagian`) | 20px |
+| Padding kartu | 20px; kepala kartu 14px 20px |
+| Sel tabel di dalam kartu | 10px atas-bawah, 20px di tepi kiri-kanan |
+| Kotak pesan | jarak bawah 20px |
+| Lebar maksimal formulir (`.kartu-form`) | 640px |
+| Kasir: jarak kolom menu dan pesanan | 20px (65% / 35%, minimal 300px) |
+| Kasir: jarak antar kartu menu | 12px; padding kartu 16px, tinggi minimal 118px |
+| Kasir: baris pesanan | 12px 20px |
+
+### Gerak
+
+- Transisi bawaan Bootstrap (modal fade, alert fade, hover tombol).
+- Kartu menu kasir: `transition: border-color .15s, background-color .15s` saat disorot.
+
+## 8. Format angka
+
+- **Rupiah: `Rp15.000`** (titik ribuan, tanpa ",00").
+- Stok: koma desimal, tanpa nol di belakang koma, diikuti satuan (contoh: 4 potong, 1,5 kg).
+
+## 9. Ikon
+
+- Satu-satunya ikon: tong sampah (SVG di dalam `<template id="ikon-hapus">`, halaman Kasir), selalu disertai teks "Hapus".
+- Tidak ada pustaka ikon dan tidak ada emoji.
+
+## 10. Selisih antara aturan dan kode saat ini
+
+Dicatat apa adanya. Baris yang belum bertanda "Sudah sesuai" belum diperbaiki di kode.
+
+| Aturan | Keadaan kode sekarang |
+|---|---|
+| Rupiah `Rp15.000` | **Sudah sesuai** (2026-11-16): semua halaman memakai `rupiah()` (app/helpers.php) dan `formatRupiah()` (public/js/format.js). |
+| Tanpa tanda pisah panjang (—) di teks antarmuka | **Sudah sesuai** (2026-11-16): tidak ada lagi di resources/views maupun app. |
+| Kartu datar tanpa bayangan | Kartu menu menipis dan tombol metode terpilih memakai `box-shadow: inset 1px` sebagai garis tebal. |
+| Animasi hanya bawaan Bootstrap | Transisi .15s pada kartu menu kasir ditulis sendiri. |
+| Target sentuh minimal 44px | Tombol `btn-sm` (misalnya −, +, Kosongkan, Detail) memakai tinggi bawaan Bootstrap yang lebih kecil dari 44px. Belum diukur satu per satu. |
+| Warna utama untuk satu aksi per layar | Tombol garis `--primary` (Tambah di kartu menu, Saring, Detail) muncul berkali-kali di satu layar. Perlu diputuskan apakah aturan ini hanya untuk tombol penuh: **[ISI]**. |
+| Keadaan memuat | Belum ada penanda memuat di halaman mana pun: **[ISI]**. |
+
+## 11. Catatan keputusan
+
+Satu baris per keputusan tampilan baru, dengan alasannya.
+
+- 2026-11-16: DESIGN.md dibuat dari nilai yang sudah ada di kode.
+- 2026-11-16: Rupiah dibulatkan ke rupiah terdekat hanya saat tampil (Rp8.797,59 -> Rp8.798), karena uang tunai tidak punya sen; nilai di basis data tetap dua desimal.
+- 2026-11-16: Satu sumber format rupiah, rupiah() untuk PHP dan formatRupiah() untuk JavaScript, supaya tampilan server dan browser selalu sama.
+- 2026-11-16: Pemisah judul tab peramban memakai titik tengah (Kasir · Warung Lalapan Cak Kus), sama dengan pemisah yang sudah dipakai di pop up Transaksi Berhasil.
+- 2026-11-16: Setelah pop up pembayaran ditutup, fokus kembali ke tombol Simpan Transaksi, supaya pengguna keyboard tidak kehilangan posisi.
+- 2026-11-16: Tab di elemen terakhir pop up kembali ke elemen pertama, karena tanpa itu fokus keluar ke bilah alamat peramban.
+- 2026-11-16: Fokus awal pop up tetap di bingkai pop up (tidak langsung di tombol Simpan atau Transaksi Baru), supaya Enter ganda tidak menyimpan tanpa membaca ringkasan atau menutup layar kembalian.
+- 2026-11-16: Tombol Tunai/QRIS diberi garis fokus 2px warna utama, karena bukan tombol .btn Bootstrap sehingga tidak mewarisi cincin fokusnya.
+- 2026-11-16: Riwayat Transaksi menampilkan satu tanggal per layar (bawaan hari ini), karena kasir mencocokkan transaksi hari berjalan dan daftar 600+ transaksi sekaligus sulit dibaca.
+- 2026-11-16: Semua filter riwayat ada di query string, supaya tetap terpasang saat pindah halaman dan setelah kembali dari rincian (tombol "Kembali ke riwayat" membawa tanggal, filter, dan halaman).
+- 2026-11-16: Filter metode berupa tiga tautan bersambung (Semua, Tunai, QRIS), bukan dropdown, karena sekali klik dan tidak mengirim ulang setiap kali panah keyboard ditekan.
+- 2026-11-16: Pemilih tanggal memakai tombol "Buka", tidak terkirim otomatis, karena mengetik tanggal dengan keyboard memicu perubahan di setiap bagian tanggal.
+- 2026-11-16: Ringkasan riwayat memakai 4 kartu; Total penjualan paling besar (30px, 22px di HP) sesuai motif angka uang sebagai titik fokus.
+- 2026-11-16: Status tutup buku memakai lencana hijau kalem (#EAF5EE / #1E5B35, warna kotak "Berhasil") untuk "Sudah", dan abu-abu bergaris (#F4F6F9, teks --teks-muted) untuk "Belum", karena belum tutup buku bukan galat.
+- 2026-11-16: Kolom laba dihapus dari daftar riwayat (juga untuk owner), karena kasir membuka halaman yang sama; laba tetap ada di halaman rincian khusus owner dan di Laba Rugi.
+- 2026-11-16: Di bawah 768px tabel riwayat menjadi baris bertumpuk (No. dan waktu, pesanan, metode dan total, tombol Lihat 44px selebar baris), supaya halaman tidak bergeser ke samping.
+- 2026-11-16: Di bawah 768px sidebar menjadi bilah atas dengan tombol "Menu" (collapse Bootstrap), karena sidebar tetap 240px menyisakan sekitar 135px untuk isi di layar 375px. Tampilan desktop tidak berubah.
+- 2026-11-16: Cincin fokus isian juga berlaku untuk :focus-within, karena saat Tab sampai di ikon kalender kolom tanggal, cincin fokusnya hilang.

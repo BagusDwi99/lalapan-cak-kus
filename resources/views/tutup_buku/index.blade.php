@@ -34,7 +34,7 @@
                     <div class="card h-100">
                         <div class="card-body">
                             <div class="label-kartu">{{ $label }}</div>
-                            <div class="angka-besar">{{ Number::currency($nilai, in: 'IDR', locale: 'id') }}</div>
+                            <div class="angka-besar">{{ rupiah($nilai) }}</div>
                         </div>
                     </div>
                 </div>
@@ -62,11 +62,11 @@
                     @forelse ($daftarTutupBuku as $tutupBuku)
                         <tr>
                             <td>{{ $tutupBuku->tanggal->format('d/m/Y') }}</td>
-                            <td class="text-end">{{ Number::currency($tutupBuku->total_penjualan, in: 'IDR', locale: 'id') }}</td>
-                            <td class="text-end">{{ Number::currency($tutupBuku->total_tunai, in: 'IDR', locale: 'id') }}</td>
-                            <td class="text-end">{{ Number::currency($tutupBuku->total_qris, in: 'IDR', locale: 'id') }}</td>
+                            <td class="text-end">{{ rupiah($tutupBuku->total_penjualan) }}</td>
+                            <td class="text-end">{{ rupiah($tutupBuku->total_tunai) }}</td>
+                            <td class="text-end">{{ rupiah($tutupBuku->total_qris) }}</td>
                             @if ($tampilkanLaba)
-                                <td class="text-end">{{ Number::currency($tutupBuku->total_laba, in: 'IDR', locale: 'id') }}</td>
+                                <td class="text-end">{{ rupiah($tutupBuku->total_laba) }}</td>
                             @endif
                             <td>{{ $tutupBuku->created_at->format('d/m/Y H:i') }}</td>
                         </tr>

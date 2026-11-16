@@ -46,8 +46,8 @@
                             {{-- Number::format menampilkan angka gaya Indonesia, misalnya 182,5 --}}
                             <td class="text-end">{{ Number::format($bahanBaku->stok, maxPrecision: 3, locale: 'id') }}</td>
                             <td class="text-end">{{ Number::format($bahanBaku->stok_minimum, maxPrecision: 3, locale: 'id') }}</td>
-                            {{-- Number::currency menampilkan rupiah, misalnya Rp 8.639,61 --}}
-                            <td class="text-end">{{ Number::currency($bahanBaku->harga_rata_rata, in: 'IDR', locale: 'id') }}</td>
+                            {{-- rupiah() dari app/helpers.php, misalnya Rp8.640 --}}
+                            <td class="text-end">{{ rupiah($bahanBaku->harga_rata_rata) }}</td>
                             <td class="text-center">
                                 <a href="/bahan-baku/{{ $bahanBaku->id }}/edit" class="btn btn-sm btn-outline-primary">Ubah</a>
 

@@ -19,15 +19,15 @@
                 <tbody>
                     <tr>
                         <td>Total Penjualan</td>
-                        <td class="text-end">{{ Number::currency($totalPenjualan, in: 'IDR', locale: 'id') }}</td>
+                        <td class="text-end">{{ rupiah($totalPenjualan) }}</td>
                     </tr>
                     <tr>
                         <td>Total HPP</td>
-                        <td class="text-end">({{ Number::currency($totalHpp, in: 'IDR', locale: 'id') }})</td>
+                        <td class="text-end">({{ rupiah($totalHpp) }})</td>
                     </tr>
                     <tr class="fw-semibold table-light">
                         <td>Laba Kotor</td>
-                        <td class="text-end">{{ Number::currency($labaKotor, in: 'IDR', locale: 'id') }}</td>
+                        <td class="text-end">{{ rupiah($labaKotor) }}</td>
                     </tr>
 
                     <tr>
@@ -37,7 +37,7 @@
                         <tr>
                             {{-- Menjorok ke dalam sebagai rincian biaya --}}
                             <td style="padding-left: 36px !important;">{{ $biaya->nama }}</td>
-                            <td class="text-end">{{ Number::currency($biaya->jumlah, in: 'IDR', locale: 'id') }}</td>
+                            <td class="text-end">{{ rupiah($biaya->jumlah) }}</td>
                         </tr>
                     @empty
                         <tr>
@@ -46,13 +46,13 @@
                     @endforelse
                     <tr>
                         <td>Total Biaya Operasional</td>
-                        <td class="text-end">({{ Number::currency($totalBiaya, in: 'IDR', locale: 'id') }})</td>
+                        <td class="text-end">({{ rupiah($totalBiaya) }})</td>
                     </tr>
 
                     {{-- Laba bersih negatif (rugi) ditampilkan merah --}}
                     <tr class="fw-bold fs-5 {{ $labaBersih < 0 ? 'table-danger text-danger' : 'table-success' }}">
                         <td>{{ $labaBersih < 0 ? 'Rugi Bersih' : 'Laba Bersih' }}</td>
-                        <td class="text-end">{{ Number::currency($labaBersih, in: 'IDR', locale: 'id') }}</td>
+                        <td class="text-end">{{ rupiah($labaBersih) }}</td>
                     </tr>
                 </tbody>
             </table>

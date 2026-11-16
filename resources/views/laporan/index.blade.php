@@ -5,7 +5,6 @@
 @section('konten')
     @php
         // Format tampilan gaya Indonesia (bukan rumus).
-        $rupiah = fn ($nilai) => Number::currency($nilai, in: 'IDR', locale: 'id');
         $angka = fn ($nilai) => Number::format($nilai, maxPrecision: 2, locale: 'id');
     @endphp
 
@@ -66,13 +65,13 @@
                 <div class="col-sm-4 col-lg-3">
                     <div class="card h-100"><div class="card-body">
                         <div class="label-kartu">Total Tunai</div>
-                        <div class="angka-besar">{{ $rupiah($penjualan['totalTunai']) }}</div>
+                        <div class="angka-besar">{{ rupiah($penjualan['totalTunai']) }}</div>
                     </div></div>
                 </div>
                 <div class="col-sm-4 col-lg-3">
                     <div class="card h-100"><div class="card-body">
                         <div class="label-kartu">Total QRIS</div>
-                        <div class="angka-besar">{{ $rupiah($penjualan['totalQris']) }}</div>
+                        <div class="angka-besar">{{ rupiah($penjualan['totalQris']) }}</div>
                     </div></div>
                 </div>
             </div>
@@ -94,9 +93,9 @@
                                 <tr class="{{ $baris['porsi'] === 0 ? 'text-muted' : '' }}">
                                     <td>{{ $baris['nama'] }}</td>
                                     <td class="text-end">{{ $angka($baris['porsi']) }}</td>
-                                    <td class="text-end">{{ $rupiah($baris['penjualan']) }}</td>
-                                    <td class="text-end">{{ $rupiah($baris['hpp']) }}</td>
-                                    <td class="text-end">{{ $rupiah($baris['laba']) }}</td>
+                                    <td class="text-end">{{ rupiah($baris['penjualan']) }}</td>
+                                    <td class="text-end">{{ rupiah($baris['hpp']) }}</td>
+                                    <td class="text-end">{{ rupiah($baris['laba']) }}</td>
                                 </tr>
                             @empty
                                 <tr><td colspan="5" class="sel-kosong">Belum ada data menu.</td></tr>
@@ -106,9 +105,9 @@
                             <tr>
                                 <td>Total</td>
                                 <td class="text-end">{{ $angka($penjualan['total']['porsi']) }}</td>
-                                <td class="text-end">{{ $rupiah($penjualan['total']['penjualan']) }}</td>
-                                <td class="text-end">{{ $rupiah($penjualan['total']['hpp']) }}</td>
-                                <td class="text-end">{{ $rupiah($penjualan['total']['laba']) }}</td>
+                                <td class="text-end">{{ rupiah($penjualan['total']['penjualan']) }}</td>
+                                <td class="text-end">{{ rupiah($penjualan['total']['hpp']) }}</td>
+                                <td class="text-end">{{ rupiah($penjualan['total']['laba']) }}</td>
                             </tr>
                         </tfoot>
                     </table>
@@ -171,8 +170,8 @@
                                     <td class="text-end">{{ $angka($baris['masuk']) }}</td>
                                     <td class="text-end">{{ $angka($baris['terpakai']) }}</td>
                                     <td class="text-end fw-semibold">{{ $angka($baris['stokAkhir']) }}</td>
-                                    <td class="text-end">{{ $rupiah($baris['hargaRataRata']) }}</td>
-                                    <td class="text-end">{{ $rupiah($baris['nilai']) }}</td>
+                                    <td class="text-end">{{ rupiah($baris['hargaRataRata']) }}</td>
+                                    <td class="text-end">{{ rupiah($baris['nilai']) }}</td>
                                 </tr>
                             @empty
                                 <tr><td colspan="8" class="sel-kosong">Belum ada data bahan baku.</td></tr>
@@ -181,7 +180,7 @@
                         <tfoot class="table-light fw-bold">
                             <tr>
                                 <td colspan="7">Total Nilai Persediaan</td>
-                                <td class="text-end">{{ $rupiah($persediaan['totalNilai']) }}</td>
+                                <td class="text-end">{{ rupiah($persediaan['totalNilai']) }}</td>
                             </tr>
                         </tfoot>
                     </table>
