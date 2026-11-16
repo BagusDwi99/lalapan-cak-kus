@@ -55,14 +55,20 @@ class KasirController extends Controller
             // Tanggal selalu hari ini menurut server (WITA). Tanggal yang dikirim dari formulir diabaikan.
             today()->toDateString(),
             $request->validated('item'),
-            $request->user()->id
+            $request->user()->id,
+            $request->validated('metode_pembayaran'),
+            // Kosong (QRIS) menjadi null; selain itu diubah ke angka.
+            $request->filled('uang_diterima') ? (float) $request->validated('uang_diterima') : null
         );
 
         // Tetap di halaman kasir supaya bisa langsung melayani pembeli berikutnya.
-        // Ringkasan transaksi dikirim untuk pesan berhasil beserta tautan detailnya.
+        // Ringkasan pembayaran dikirim lewat flash untuk pop up "Transaksi Berhasil".
         return redirect('/kasir')->with('transaksiTersimpan', [
-            'id' => $transaksi->id,
             'total' => (float) $transaksi->total,
+            'metode_pembayaran' => $transaksi->metode_pembayaran,
+            'uang_diterima' => $transaksi->uang_diterima === null ? null : (float) $transaksi->uang_diterima,
+            // Kembalian dihitung di model Transaksi (null untuk QRIS).
+            'kembalian' => $transaksi->hitungKembalian(),
         ]);
     }
 }

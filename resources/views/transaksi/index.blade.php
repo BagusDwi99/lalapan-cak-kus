@@ -34,6 +34,7 @@
                         <th class="text-end">Waktu Dicatat</th>
                         <th class="text-end">Jumlah Item</th>
                         <th class="text-end">Total Penjualan</th>
+                        <th>Metode</th>
                         {{-- @if di Blade dijalankan di server: untuk kasir kolom ini tidak ada di HTML --}}
                         @if ($tampilkanLaba)
                             <th class="text-end">Total Laba Kotor</th>
@@ -50,6 +51,13 @@
                             <td class="text-end">{{ $transaksi->created_at->format('H:i:s') }}</td>
                             <td class="text-end">{{ $transaksi->jumlah_porsi }} porsi</td>
                             <td class="text-end">{{ Number::currency($transaksi->total, in: 'IDR', locale: 'id') }}</td>
+                            <td>
+                                @if ($transaksi->metode_pembayaran === 'qris')
+                                    <span class="badge lencana-qris">QRIS</span>
+                                @else
+                                    <span class="badge lencana-tunai">Tunai</span>
+                                @endif
+                            </td>
                             @if ($tampilkanLaba)
                                 <td class="text-end">{{ Number::currency($transaksi->total_laba, in: 'IDR', locale: 'id') }}</td>
                             @endif
@@ -60,7 +68,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="{{ $tampilkanLaba ? 7 : 6 }}" class="sel-kosong">
+                            <td colspan="{{ $tampilkanLaba ? 8 : 7 }}" class="sel-kosong">
                                 {{ array_filter($filter) ? 'Tidak ada transaksi pada rentang tanggal ini.' : 'Belum ada transaksi.' }}
                             </td>
                         </tr>

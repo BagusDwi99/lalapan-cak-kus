@@ -10,7 +10,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 
 // Mengatur tutup buku harian: merekap total penjualan dan laba kotor satu hari.
-// Bisa dilakukan kasir maupun owner, setiap akhir hari operasional.
+// Khusus owner (middleware peran:owner), dilakukan setiap akhir hari operasional.
 class TutupBukuController extends Controller
 {
     // Halaman daftar tutup buku dan tombol "Tutup Buku Hari Ini".
@@ -58,6 +58,10 @@ class TutupBukuController extends Controller
 
         // 3. Hitung total penjualan dan total laba kotor seluruh transaksi hari ini.
         $totalPenjualan = $transaksiHariIni->sum('total');
+        // Rincian per cara bayar. Query dibuat baru supaya penyaring metode tidak ikut
+        // menempel ke $transaksiHariIni. Hasilnya: total tunai + total QRIS = total penjualan.
+        $totalTunai = Transaksi::whereDate('tanggal', $hariIni)->where('metode_pembayaran', 'tunai')->sum('total');
+        $totalQris = Transaksi::whereDate('tanggal', $hariIni)->where('metode_pembayaran', 'qris')->sum('total');
         $totalLaba = DetailTransaksi::whereHas('transaksi', fn ($query) => $query->whereDate('tanggal', $hariIni))
             ->sum('laba_kotor');
 
@@ -66,6 +70,8 @@ class TutupBukuController extends Controller
             TutupBuku::create([
                 'tanggal' => $hariIni->toDateString(),
                 'total_penjualan' => $totalPenjualan,
+                'total_tunai' => $totalTunai,
+                'total_qris' => $totalQris,
                 'total_laba' => $totalLaba,
             ]);
         } catch (UniqueConstraintViolationException $e) {

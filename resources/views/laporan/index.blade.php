@@ -61,6 +61,22 @@
                 <span class="fw-normal text-muted fs-6">Periode {{ $jualDari->format('d/m/Y') }} s.d. {{ $jualSampai->format('d/m/Y') }}</span>
             </h2>
 
+            {{-- Total penjualan per cara bayar pada periode yang dipilih --}}
+            <div class="row g-3 mb-3">
+                <div class="col-sm-4 col-lg-3">
+                    <div class="card h-100"><div class="card-body">
+                        <div class="label-kartu">Total Tunai</div>
+                        <div class="angka-besar">{{ $rupiah($penjualan['totalTunai']) }}</div>
+                    </div></div>
+                </div>
+                <div class="col-sm-4 col-lg-3">
+                    <div class="card h-100"><div class="card-body">
+                        <div class="label-kartu">Total QRIS</div>
+                        <div class="angka-besar">{{ $rupiah($penjualan['totalQris']) }}</div>
+                    </div></div>
+                </div>
+            </div>
+
             <div class="card">
                 <div class="table-responsive">
                     <table class="table table-sm align-middle mb-0">

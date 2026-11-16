@@ -32,12 +32,14 @@ Objek penelitian: Warung Lalapan Cak Kus, Ketewel, Sukawati, Gianyar.
    sebagai baris menu tersendiri supaya stok, HPP, dan data prediksi tetap terhitung otomatis.
 4. menu_bahan_baku — pivot menu dan bahan baku, jumlah pemakaian per porsi
 5. barang_masuk — bahan_baku_id, tanggal, jumlah, harga_beli
-6. transaksi — tanggal, total, user_id
+6. transaksi — tanggal, total, metode_pembayaran (tunai/qris, default tunai),
+   uang_diterima (hanya tunai, null untuk QRIS), user_id
 7. detail_transaksi — transaksi_id, menu_id, jumlah, harga_jual, hpp, laba_kotor
 8. biaya_operasional — nama, jumlah, periode
 9. prediksi — bahan_baku_id, tanggal, periode_n, metode (SMA/WMA),
    nilai_prediksi, nilai_aktual, ape
-10. tutup_buku — tanggal, total_penjualan, total_laba
+10. tutup_buku — tanggal, total_penjualan, total_tunai, total_qris, total_laba
+    (total_tunai + total_qris = total_penjualan)
 
 ## Metode Moving Average punya dua peran
 1. Peramalan kebutuhan bahan baku.
@@ -53,6 +55,17 @@ Objek penelitian: Warung Lalapan Cak Kus, Ketewel, Sukawati, Gianyar.
 ## Alur laba
 laba kotor = harga jual - HPP, dihitung per item pada detail_transaksi
 laba bersih = laba kotor - biaya operasional, dihitung per periode bulanan
+
+## Pembayaran
+- Cara bayar hanya dua: tunai atau QRIS. QRIS di warung ini statis (akrilik di meja,
+  pembeli scan dan mengetik nominal sendiri). Sistem hanya MENCATAT cara bayar,
+  TIDAK terhubung ke layanan pembayaran apa pun.
+- Kembalian TIDAK disimpan karena selalu bisa dihitung dari uang_diterima - total
+  (Transaksi::hitungKembalian()). Menyimpan nilai turunan berisiko tidak cocok.
+- Total dihitung ulang di server (TransaksiService). Pembayaran tunai ditolak jika
+  uang_diterima kurang dari total. Untuk QRIS uang_diterima disimpan null.
+- Alur di halaman kasir: pop up Cara Pembayaran -> Ringkasan Pesanan -> simpan ->
+  pop up Transaksi Berhasil.
 
 ## Sumber data prediksi
 Pemakaian bahan baku harian TIDAK diinput manual. Diturunkan dari

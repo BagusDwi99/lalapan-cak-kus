@@ -22,6 +22,24 @@
             {{ $tutupBukuHariIni->created_at->format('H:i') }}.
             Tutup buku berikutnya bisa dilakukan besok.
         </div>
+
+        {{-- Ringkasan tutup buku hari ini: total penjualan dan rinciannya per cara bayar --}}
+        <div class="row g-3 jarak-bagian">
+            @foreach ([
+                'Total Penjualan' => $tutupBukuHariIni->total_penjualan,
+                'Total Tunai' => $tutupBukuHariIni->total_tunai,
+                'Total QRIS' => $tutupBukuHariIni->total_qris,
+            ] as $label => $nilai)
+                <div class="col-md-4">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <div class="label-kartu">{{ $label }}</div>
+                            <div class="angka-besar">{{ Number::currency($nilai, in: 'IDR', locale: 'id') }}</div>
+                        </div>
+                    </div>
+                </div>
+            @endforeach
+        </div>
     @endif
 
     <div class="card">
@@ -31,6 +49,8 @@
                     <tr>
                         <th>Tanggal</th>
                         <th class="text-end">Total Penjualan</th>
+                        <th class="text-end">Total Tunai</th>
+                        <th class="text-end">Total QRIS</th>
                         {{-- Hanya owner. @if dijalankan di server, jadi untuk kasir kolom ini tidak ada di HTML --}}
                         @if ($tampilkanLaba)
                             <th class="text-end">Total Laba Kotor</th>
@@ -43,6 +63,8 @@
                         <tr>
                             <td>{{ $tutupBuku->tanggal->format('d/m/Y') }}</td>
                             <td class="text-end">{{ Number::currency($tutupBuku->total_penjualan, in: 'IDR', locale: 'id') }}</td>
+                            <td class="text-end">{{ Number::currency($tutupBuku->total_tunai, in: 'IDR', locale: 'id') }}</td>
+                            <td class="text-end">{{ Number::currency($tutupBuku->total_qris, in: 'IDR', locale: 'id') }}</td>
                             @if ($tampilkanLaba)
                                 <td class="text-end">{{ Number::currency($tutupBuku->total_laba, in: 'IDR', locale: 'id') }}</td>
                             @endif
@@ -50,7 +72,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="{{ $tampilkanLaba ? 4 : 3 }}" class="sel-kosong">Belum ada tutup buku.</td>
+                            <td colspan="{{ $tampilkanLaba ? 6 : 5 }}" class="sel-kosong">Belum ada tutup buku.</td>
                         </tr>
                     @endforelse
                 </tbody>

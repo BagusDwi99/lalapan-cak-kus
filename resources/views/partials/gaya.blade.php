@@ -248,6 +248,9 @@
         /* Lencana kategori menu */
         .lencana-utama    { background: var(--primary-tipis); color: var(--primary); font-weight: 600; }
         .lencana-tambahan { background: #FBF2E8; color: #8A4B10; font-weight: 600; }
+        /* Lencana cara bayar di riwayat transaksi */
+        .lencana-tunai    { background: #E6F4EA; color: #1E6B3A; font-weight: 600; }
+        .lencana-qris     { background: var(--primary-tipis); color: var(--primary); font-weight: 600; }
 
         /* Keterangan tabel kosong, di tengah */
         /* Selektor dibuat lebih kuat dari aturan warna sel tabel bawaan Bootstrap */

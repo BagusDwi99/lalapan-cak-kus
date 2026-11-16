@@ -13,12 +13,16 @@ class TutupBuku extends Model
     protected $fillable = [
         'tanggal',
         'total_penjualan',
+        'total_tunai', // total_tunai + total_qris = total_penjualan
+        'total_qris',
         'total_laba',
     ];
 
     protected $casts = [
         'tanggal' => 'date',
         'total_penjualan' => 'decimal:2',
+        'total_tunai' => 'decimal:2',
+        'total_qris' => 'decimal:2',
         'total_laba' => 'decimal:2',
     ];
 }

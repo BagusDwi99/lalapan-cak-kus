@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Number;
 use Illuminate\Validation\ValidationException;
 
-// Mengurus penyimpanan transaksi penjualan: cek stok, hitung HPP, simpan, kurangi stok.
+// Mengurus penyimpanan transaksi penjualan: cek stok, hitung HPP, cek pembayaran, simpan, kurangi stok.
 class TransaksiService
 {
     /**
@@ -17,13 +17,15 @@ class TransaksiService
      *
      * $daftarItem contoh: [['menu_id' => 1, 'jumlah' => 2], ['menu_id' => 7, 'jumlah' => 1]]
      *
-     * Jika stok ada yang kurang, dilempar ValidationException: tidak ada yang tersimpan,
-     * dan pengguna dikembalikan ke formulir dengan pesan bahan baku yang kurang.
+     * $metodePembayaran: 'tunai' atau 'qris'. $uangDiterima: uang dari pembeli (hanya tunai).
+     *
+     * Jika stok ada yang kurang, atau uang tunai kurang dari total, dilempar ValidationException:
+     * tidak ada yang tersimpan, dan pengguna dikembalikan ke halaman kasir dengan pesannya.
      */
-    public function simpan(string $tanggal, array $daftarItem, int $userId): Transaksi
+    public function simpan(string $tanggal, array $daftarItem, int $userId, string $metodePembayaran, ?float $uangDiterima): Transaksi
     {
         // Semua langkah di dalam DB::transaction berhasil semua atau batal semua.
-        return DB::transaction(function () use ($tanggal, $daftarItem, $userId) {
+        return DB::transaction(function () use ($tanggal, $daftarItem, $userId, $metodePembayaran, $uangDiterima) {
             // 1. Ambil menu yang dipesan beserta komposisinya.
             $idMenu = array_column($daftarItem, 'menu_id');
             $daftarMenu = Menu::with('bahanBaku')->findMany($idMenu)->keyBy('id');
@@ -82,15 +84,26 @@ class TransaksiService
                 $total += $menu->harga_jual * $item['jumlah'];
             }
 
-            // 6. Simpan transaksi dan detailnya.
+            // 6. Periksa pembayaran. Total di atas dihitung di server dari harga di basis data,
+            //    bukan dari angka yang dikirim browser, jadi tidak bisa diakali.
+            //    QRIS hanya dicatat: uang diterima disimpan null (nominal diketik sendiri oleh pembeli).
+            if ($metodePembayaran === 'qris') {
+                $uangDiterima = null;
+            } elseif (round($uangDiterima, 2) < round($total, 2)) {
+                throw ValidationException::withMessages(['uang_diterima' => 'Uang yang diterima kurang dari total.']);
+            }
+
+            // 7. Simpan transaksi dan detailnya.
             $transaksi = Transaksi::create([
                 'tanggal' => $tanggal,
                 'total' => $total,
+                'metode_pembayaran' => $metodePembayaran,
+                'uang_diterima' => $uangDiterima,
                 'user_id' => $userId,
             ]);
             $transaksi->detailTransaksi()->createMany($daftarDetail);
 
-            // 7. Kurangi stok tiap bahan baku. Harga rata-rata TIDAK diubah.
+            // 8. Kurangi stok tiap bahan baku. Harga rata-rata TIDAK diubah.
             foreach ($kebutuhan as $idBahan => $jumlahDibutuhkan) {
                 $bahan = $daftarBahan[$idBahan];
                 $bahan->update(['stok' => round($bahan->stok - $jumlahDibutuhkan, 3)]);

@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\TutupBuku;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 // Aturan validasi formulir transaksi penjualan (halaman kasir).
@@ -11,6 +12,8 @@ use Illuminate\Validation\Validator;
 // Item dikirim dalam bentuk array, contoh:
 //   item[0][menu_id] = 1, item[0][jumlah] = 2
 //   item[1][menu_id] = 7, item[1][jumlah] = 1
+// ditambah cara bayar:
+//   metode_pembayaran = tunai / qris, uang_diterima = 50000 (hanya untuk tunai)
 //
 // Tanggal TIDAK diambil dari formulir: transaksi selalu dicatat pada hari ini (today() di server),
 // sehingga tanggal tidak bisa diakali lewat permintaan langsung.
@@ -29,6 +32,13 @@ class TransaksiRequest extends FormRequest
             'item.*.menu_id' => ['required', 'integer', 'exists:menu,id', 'distinct'],
             // integer: jumlah porsi harus bilangan bulat, min:1 = lebih dari nol.
             'item.*.jumlah' => ['required', 'integer', 'min:1', 'max:1000'],
+
+            // Cara bayar: hanya tunai atau qris (QRIS statis, hanya dicatat).
+            'metode_pembayaran' => ['required', Rule::in(['tunai', 'qris'])],
+            // required_if: wajib diisi jika metode_pembayaran = tunai. Untuk QRIS boleh kosong (nullable).
+            // max mengikuti batas kolom decimal(12,2). Kecukupan uang (>= total) diperiksa
+            // di TransaksiService, karena total dihitung di server dari harga di basis data.
+            'uang_diterima' => ['nullable', 'required_if:metode_pembayaran,tunai', 'numeric', 'min:0', 'max:9999999999'],
         ];
     }
 
@@ -45,6 +55,12 @@ class TransaksiRequest extends FormRequest
             'item.*.jumlah.integer' => 'Jumlah porsi harus bilangan bulat.',
             'item.*.jumlah.min' => 'Jumlah porsi harus lebih dari nol.',
             'item.*.jumlah.max' => 'Jumlah porsi terlalu besar.',
+            'metode_pembayaran.required' => 'Cara pembayaran wajib dipilih.',
+            'metode_pembayaran.in' => 'Cara pembayaran harus Tunai atau QRIS.',
+            'uang_diterima.required_if' => 'Uang yang diterima wajib diisi untuk pembayaran tunai.',
+            'uang_diterima.numeric' => 'Uang yang diterima harus berupa angka.',
+            'uang_diterima.min' => 'Uang yang diterima tidak boleh kurang dari 0.',
+            'uang_diterima.max' => 'Uang yang diterima terlalu besar.',
         ];
     }
 

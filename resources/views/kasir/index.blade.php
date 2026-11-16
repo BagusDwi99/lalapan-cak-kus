@@ -78,6 +78,20 @@
         /* Peringatan jumlah melebihi perkiraan porsi maksimal */
         .peringatan-porsi { margin-top: 6px; font-size: 12px; color: var(--danger); }
         .pesanan-kosong { padding: 32px 20px; text-align: center; color: var(--teks-muted); }
+
+        /* ===== Pop up pembayaran ===== */
+        /* Dua tombol besar Tunai dan QRIS. Yang dipilih bergaris dan berlatar biru muda. */
+        .pilihan-bayar { display: flex; gap: 12px; }
+        .tombol-metode {
+            flex: 1; padding: 18px 12px; font-size: 18px; font-weight: 600; color: var(--teks);
+            background: #fff; border: 1px solid var(--card-border); border-radius: 10px;
+        }
+        .tombol-metode:hover { border-color: var(--primary); }
+        .tombol-metode.active { color: var(--primary); background: var(--primary-tipis); border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+        .baris-ringkas { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 4px 0; }
+        .baris-ringkas.kurang { color: var(--danger); }
+        /* Kembalian di pop up Transaksi Berhasil: elemen paling menonjol */
+        .angka-kembalian { font-size: 44px; font-weight: 700; line-height: 1.15; color: var(--teks); }
     </style>
 
     <x-kepala-halaman judul="Kasir" keterangan="Pilih menu untuk mencatat pesanan pembeli" />
@@ -90,16 +104,7 @@
         </div>
     @endif
 
-    {{-- Pesan berhasil: total transaksi dan tautan ke detailnya --}}
-    @if (session('transaksiTersimpan'))
-        @php $tersimpan = session('transaksiTersimpan'); @endphp
-        <div class="alert alert-success alert-dismissible fade show">
-            <strong>Transaksi berhasil disimpan.</strong>
-            Total {{ $rupiah($tersimpan['total']) }}.
-            <a href="/transaksi/{{ $tersimpan['id'] }}" class="alert-link ms-1">Lihat detail</a>
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
-        </div>
-    @endif
+    {{-- Pesan berhasil tampil sebagai pop up "Transaksi Berhasil" di bagian bawah halaman ini. --}}
 
     {{-- Stok tidak cukup (dari TransaksiService). Keranjang tetap terisi. --}}
     @if ($errors->has('stok'))
@@ -113,7 +118,8 @@
         </div>
     @endif
 
-    {{-- Kesalahan validasi lain dari TransaksiRequest (misalnya hari ini sudah ditutup buku) --}}
+    {{-- Kesalahan lain: dari TransaksiRequest (misalnya hari ini sudah ditutup buku)
+         atau dari TransaksiService (uang yang diterima kurang dari total) --}}
     @php $kesalahanLain = collect($errors->getMessages())->except('stok')->flatten()->unique(); @endphp
     @if ($kesalahanLain->isNotEmpty())
         <div class="alert alert-danger">
@@ -214,12 +220,17 @@
                             <span class="fw-semibold">{{ today()->locale('id')->translatedFormat('l, j F Y') }}</span>
                         </div>
 
-                        {{-- Isian tersembunyi item[i][menu_id] dan item[i][jumlah], dibuat JavaScript.
-                             Bentuknya sama dengan formulir lama, jadi TransaksiRequest tidak berubah. --}}
+                        {{-- Isian tersembunyi item[i][menu_id] dan item[i][jumlah], dibuat JavaScript. --}}
                         <div id="isian-item"></div>
 
+                        {{-- Cara bayar, diisi JavaScript dari pop up Cara Pembayaran --}}
+                        <input type="hidden" name="metode_pembayaran" id="isian-metode">
+                        <input type="hidden" name="uang_diterima" id="isian-uang">
+
                         <div class="d-flex align-items-center gap-2 mt-3">
-                            <button type="submit" id="tombol-simpan" class="btn btn-primary flex-grow-1" disabled>Simpan Transaksi</button>
+                            {{-- Tidak langsung menyimpan: membuka pop up Cara Pembayaran lebih dulu.
+                                 Formulir baru dikirim dari pop up Ringkasan Pesanan. --}}
+                            <button type="button" id="tombol-simpan" class="btn btn-primary flex-grow-1" disabled>Simpan Transaksi</button>
                             <button type="button" id="tombol-kosongkan" class="btn btn-sm btn-outline-danger" disabled>Kosongkan</button>
                         </div>
                     </form>
@@ -236,6 +247,131 @@
             <path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/>
         </svg>
     </template>
+
+    {{-- ============ Pop up 1: Cara Pembayaran ============
+         QRIS di warung ini statis (akrilik di meja): pembeli scan dan mengetik nominal sendiri.
+         Sistem hanya MENCATAT cara bayar, tidak terhubung ke layanan pembayaran apa pun.
+         data-bs-backdrop="static": klik di luar pop up tidak menutupnya, supaya tidak tertutup tak sengaja. --}}
+    <div class="modal fade" id="modal-bayar" tabindex="-1" aria-labelledby="judul-modal-bayar" aria-hidden="true" data-bs-backdrop="static">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="judul-modal-bayar">Cara Pembayaran</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Batal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="text-center mb-3">
+                        <div class="label-kartu">Total</div>
+                        <div class="angka-besar" id="bayar-total"></div>
+                    </div>
+
+                    <div class="pilihan-bayar" role="group" aria-label="Cara pembayaran">
+                        <button type="button" class="tombol-metode" data-metode="tunai" aria-pressed="false">Tunai</button>
+                        <button type="button" class="tombol-metode" data-metode="qris" aria-pressed="false">QRIS</button>
+                    </div>
+
+                    {{-- Tampil jika Tunai dipilih --}}
+                    <div id="panel-tunai" class="d-none mt-3">
+                        <label for="uang-diterima" class="form-label">Uang Diterima</label>
+                        <div class="input-group input-group-lg">
+                            <span class="input-group-text">Rp</span>
+                            <input type="number" id="uang-diterima" class="form-control" min="0" step="any" inputmode="numeric" autocomplete="off">
+                        </div>
+                        {{-- Tombol cepat. Nominal yang kurang dari total dinonaktifkan. --}}
+                        <div class="d-flex flex-wrap gap-2 mt-2">
+                            <button type="button" class="btn btn-saring" data-nominal="pas">Uang Pas</button>
+                            <button type="button" class="btn btn-saring" data-nominal="20000">20.000</button>
+                            <button type="button" class="btn btn-saring" data-nominal="50000">50.000</button>
+                            <button type="button" class="btn btn-saring" data-nominal="100000">100.000</button>
+                        </div>
+                        {{-- Kembalian (atau kekurangan) dihitung langsung setiap uang diterima berubah --}}
+                        <div class="baris-ringkas mt-3 fs-5" id="baris-kembalian">
+                            <span id="label-kembalian">Kembalian</span>
+                            <span class="fw-semibold" id="nilai-kembalian">-</span>
+                        </div>
+                    </div>
+
+                    {{-- Tampil jika QRIS dipilih --}}
+                    <div id="panel-qris" class="alert alert-info d-none mt-3 mb-0">
+                        Minta pembeli scan QRIS di meja dan memasukkan nominal <strong id="qris-nominal"></strong>.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="button" class="btn btn-primary" id="tombol-lanjut" disabled>Lanjut</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- ============ Pop up 2: Ringkasan Pesanan (seperti nota, tanpa tombol cetak) ============ --}}
+    <div class="modal fade" id="modal-ringkasan" tabindex="-1" aria-labelledby="judul-modal-ringkasan" aria-hidden="true" data-bs-backdrop="static">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="judul-modal-ringkasan">Ringkasan Pesanan</h2>
+                </div>
+                <div class="modal-body">
+                    <table class="table table-sm align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Menu</th>
+                                <th class="text-end">Jumlah</th>
+                                <th class="text-end">Harga</th>
+                                <th class="text-end">Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ringkasan-isi"></tbody>
+                    </table>
+
+                    <div class="baris-ringkas fs-5 fw-bold"><span>Total</span><span id="ringkasan-total"></span></div>
+                    <div class="baris-ringkas"><span>Cara Bayar</span><span class="fw-semibold" id="ringkasan-metode"></span></div>
+                    {{-- Hanya untuk tunai --}}
+                    <div id="ringkasan-tunai">
+                        <div class="baris-ringkas"><span>Uang Diterima</span><span id="ringkasan-uang"></span></div>
+                        <div class="baris-ringkas"><span>Kembalian</span><span class="fw-semibold" id="ringkasan-kembalian"></span></div>
+                    </div>
+                    {{-- Hanya untuk QRIS --}}
+                    <div id="ringkasan-qris" class="alert alert-warning mt-3 mb-0">
+                        Pastikan notifikasi pembayaran <strong id="ringkasan-qris-nominal"></strong> sudah masuk sebelum menyimpan.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Kembali</button>
+                    {{-- form="form-kasir": tombol ini mengirim formulir kasir meskipun letaknya di luar formulir --}}
+                    <button type="submit" form="form-kasir" class="btn btn-primary" id="tombol-simpan-akhir">Ya, Simpan Transaksi</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- ============ Pop up 3: Transaksi Berhasil ============
+         Hanya dibuat jika ada flash dari KasirController::store(), dan terbuka otomatis.
+         Tidak tertutup sendiri: kasir menutupnya dengan tombol Transaksi Baru. --}}
+    @if (session('transaksiTersimpan'))
+        @php $tersimpan = session('transaksiTersimpan'); @endphp
+        <div class="modal fade" id="modal-berhasil" tabindex="-1" aria-labelledby="judul-modal-berhasil" aria-hidden="true" data-bs-backdrop="static">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-body text-center py-4">
+                        <h2 class="fs-5 mb-3" id="judul-modal-berhasil">Transaksi berhasil disimpan</h2>
+                        @if ($tersimpan['metode_pembayaran'] === 'tunai')
+                            <div class="label-kartu">Kembalian</div>
+                            <div class="angka-kembalian">{{ $rupiah($tersimpan['kembalian']) }}</div>
+                            <div class="small mt-2" style="color: var(--teks-muted);">
+                                Uang diterima {{ $rupiah($tersimpan['uang_diterima']) }} &middot; Total {{ $rupiah($tersimpan['total']) }}
+                            </div>
+                        @else
+                            <div class="fs-5">Dibayar dengan QRIS &middot; <span class="fw-semibold">{{ $rupiah($tersimpan['total']) }}</span></div>
+                        @endif
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-primary w-100" data-bs-dismiss="modal">Transaksi Baru</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endif
 
     <script>
         (function () {
@@ -371,6 +507,9 @@
                 perbaruiAngka();
             }
 
+            // Total harga keranjang (hanya tampilan; server menghitung ulang dari harga di basis data).
+            const hitungTotal = () => keranjang.reduce((jumlah, item) => jumlah + petaMenu.get(item.id).harga * item.jumlah, 0);
+
             // Menghitung ulang subtotal tiap baris, peringatan stok, total, dan isian tersembunyi.
             // Dipanggil setiap kali jumlah berubah (tombol − / +, atau diketik).
             function perbaruiAngka() {
@@ -390,11 +529,10 @@
                     peringatan.classList.toggle('d-none', !melebihi);
                 });
 
-                // Total porsi dan total harga (hanya tampilan; server menghitung ulang dari harga di basis data)
+                // Total porsi dan total harga
                 const totalPorsi = keranjang.reduce((jumlah, item) => jumlah + item.jumlah, 0);
-                const totalHarga = keranjang.reduce((jumlah, item) => jumlah + petaMenu.get(item.id).harga * item.jumlah, 0);
                 ambil('jumlah-porsi').textContent = totalPorsi + ' porsi';
-                ambil('total-pesanan').textContent = formatRupiah(totalHarga);
+                ambil('total-pesanan').textContent = formatRupiah(hitungTotal());
 
                 // Isian tersembunyi yang dikirim ke server
                 const isian = ambil('isian-item');
@@ -487,12 +625,151 @@
                 ambil('menu-tidak-ada').classList.toggle('d-none', jumlahTampil > 0 || daftarMenu.length === 0);
             });
 
-            // Cegah transaksi tersimpan dua kali karena tombol ditekan berulang
-            ambil('form-kasir').addEventListener('submit', () => {
-                const tombol = ambil('tombol-simpan');
+            // ================= Alur pembayaran: Cara Pembayaran -> Ringkasan -> simpan =================
+            // Pop up memakai Modal Bootstrap. JavaScript Bootstrap dimuat di akhir layout (setelah skrip ini),
+            // jadi objek modal baru diambil saat dibutuhkan lewat getOrCreateInstance.
+            const modal = (id) => bootstrap.Modal.getOrCreateInstance(ambil(id));
+
+            // Cara bayar yang dipilih di pop up 1: null (belum dipilih), 'tunai', atau 'qris'.
+            let metode = null;
+            const inputUang = ambil('uang-diterima');
+
+            // Uang diterima sebagai angka. NaN jika kotak masih kosong.
+            const bacaUang = () => parseFloat(inputUang.value);
+            // Perbandingan dalam satuan sen (dikali 100) supaya pecahan desimal tidak membuat selisih kecil.
+            const uangCukup = (uang, total) => Math.round(uang * 100) >= Math.round(total * 100);
+
+            // Tombol Simpan Transaksi di keranjang: buka pop up 1 dalam keadaan bersih.
+            ambil('tombol-simpan').addEventListener('click', () => {
+                metode = null;
+                inputUang.value = '';
+                const total = hitungTotal();
+                ambil('bayar-total').textContent = formatRupiah(total);
+                ambil('qris-nominal').textContent = formatRupiah(total);
+                perbaruiPembayaran();
+                modal('modal-bayar').show();
+            });
+
+            // Memilih Tunai atau QRIS.
+            document.querySelectorAll('.tombol-metode').forEach((tombol) => {
+                tombol.addEventListener('click', () => {
+                    metode = tombol.dataset.metode;
+                    perbaruiPembayaran();
+                    if (metode === 'tunai') inputUang.focus();
+                });
+            });
+
+            // Tombol cepat: Uang Pas = sama dengan total, selain itu nominal yang tertulis.
+            document.querySelectorAll('[data-nominal]').forEach((tombol) => {
+                tombol.addEventListener('click', () => {
+                    inputUang.value = tombol.dataset.nominal === 'pas' ? hitungTotal() : tombol.dataset.nominal;
+                    perbaruiPembayaran();
+                });
+            });
+
+            inputUang.addEventListener('input', perbaruiPembayaran);
+
+            // Menyesuaikan isi pop up 1 dengan pilihan saat ini: panel yang tampil, kembalian,
+            // tombol cepat yang aktif, dan apakah tombol Lanjut boleh ditekan.
+            function perbaruiPembayaran() {
+                const total = hitungTotal();
+                const uang = bacaUang();
+
+                document.querySelectorAll('.tombol-metode').forEach((tombol) => {
+                    const dipilih = tombol.dataset.metode === metode;
+                    tombol.classList.toggle('active', dipilih);
+                    tombol.setAttribute('aria-pressed', dipilih ? 'true' : 'false');
+                });
+                ambil('panel-tunai').classList.toggle('d-none', metode !== 'tunai');
+                ambil('panel-qris').classList.toggle('d-none', metode !== 'qris');
+
+                // Tombol cepat yang nominalnya kurang dari total dinonaktifkan (Uang Pas selalu aktif).
+                document.querySelectorAll('[data-nominal]').forEach((tombol) => {
+                    if (tombol.dataset.nominal !== 'pas') tombol.disabled = !uangCukup(Number(tombol.dataset.nominal), total);
+                });
+
+                // Kembalian = uang diterima - total. Jika uang kurang, yang tampil kekurangannya (merah).
+                const baris = ambil('baris-kembalian');
+                if (isNaN(uang)) {
+                    ambil('label-kembalian').textContent = 'Kembalian';
+                    ambil('nilai-kembalian').textContent = '-';
+                    baris.classList.remove('kurang');
+                } else if (uangCukup(uang, total)) {
+                    ambil('label-kembalian').textContent = 'Kembalian';
+                    ambil('nilai-kembalian').textContent = formatRupiah(uang - total);
+                    baris.classList.remove('kurang');
+                } else {
+                    ambil('label-kembalian').textContent = 'Uang kurang';
+                    ambil('nilai-kembalian').textContent = formatRupiah(total - uang);
+                    baris.classList.add('kurang');
+                }
+
+                // Lanjut hanya boleh jika: QRIS, atau Tunai dengan uang diterima >= total.
+                const bolehLanjut = metode === 'qris' || (metode === 'tunai' && !isNaN(uang) && uangCukup(uang, total));
+                ambil('tombol-lanjut').disabled = !bolehLanjut;
+            }
+
+            // Tombol Lanjut: isi cara bayar ke formulir, susun ringkasan, lalu pindah ke pop up 2.
+            ambil('tombol-lanjut').addEventListener('click', () => {
+                const total = hitungTotal();
+                const uang = bacaUang();
+
+                // Isian tersembunyi yang ikut dikirim. QRIS tidak mengirim uang diterima.
+                ambil('isian-metode').value = metode;
+                ambil('isian-uang').value = metode === 'tunai' ? uang : '';
+
+                // Daftar menu seperti nota: nama, jumlah, harga, subtotal
+                const isi = ambil('ringkasan-isi');
+                isi.replaceChildren();
+                keranjang.forEach((item) => {
+                    const menu = petaMenu.get(item.id);
+                    const tr = buat('tr');
+                    tr.append(
+                        buat('td', '', menu.nama),
+                        buat('td', 'text-end', String(item.jumlah)),
+                        buat('td', 'text-end', formatRupiah(menu.harga)),
+                        buat('td', 'text-end', formatRupiah(menu.harga * item.jumlah)),
+                    );
+                    isi.append(tr);
+                });
+
+                ambil('ringkasan-total').textContent = formatRupiah(total);
+                ambil('ringkasan-metode').textContent = metode === 'tunai' ? 'Tunai' : 'QRIS';
+                ambil('ringkasan-tunai').classList.toggle('d-none', metode !== 'tunai');
+                ambil('ringkasan-qris').classList.toggle('d-none', metode !== 'qris');
+                if (metode === 'tunai') {
+                    ambil('ringkasan-uang').textContent = formatRupiah(uang);
+                    ambil('ringkasan-kembalian').textContent = formatRupiah(uang - total);
+                } else {
+                    ambil('ringkasan-qris-nominal').textContent = formatRupiah(total);
+                }
+
+                // Pop up 2 dibuka setelah pop up 1 benar-benar tertutup, supaya latar gelapnya tidak bertumpuk.
+                ambil('modal-bayar').addEventListener('hidden.bs.modal', () => modal('modal-ringkasan').show(), { once: true });
+                modal('modal-bayar').hide();
+            });
+
+            // "Ya, Simpan Transaksi": formulir dikirim. Tombol langsung nonaktif dan bertuliskan
+            // "Menyimpan..." supaya transaksi tidak tersimpan dua kali karena tombol diklik berulang.
+            let sedangMenyimpan = false;
+            ambil('form-kasir').addEventListener('submit', (event) => {
+                if (sedangMenyimpan) {
+                    event.preventDefault();
+                    return;
+                }
+                sedangMenyimpan = true;
+                const tombol = ambil('tombol-simpan-akhir');
                 tombol.disabled = true;
                 tombol.textContent = 'Menyimpan...';
             });
+
+            // Pop up 3 (Transaksi Berhasil) terbuka otomatis jika ada di halaman.
+            // DOMContentLoaded menunggu sampai JavaScript Bootstrap selesai dimuat.
+            if (ambil('modal-berhasil')) {
+                document.addEventListener('DOMContentLoaded', () => modal('modal-berhasil').show());
+                // Setelah ditutup lewat Transaksi Baru, kursor langsung di kotak pencarian menu.
+                ambil('modal-berhasil').addEventListener('hidden.bs.modal', () => ambil('cari-menu').focus());
+            }
 
             // Jika penyimpanan sebelumnya gagal (misalnya stok tidak cukup), isi keranjang dikembalikan.
             const keranjangAwal = @json($keranjangAwal);

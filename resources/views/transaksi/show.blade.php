@@ -55,4 +55,33 @@
             </table>
         </div>
     </div>
+
+    {{-- Pembayaran. Uang diterima dan kembalian hanya ada untuk tunai.
+         Kembalian tidak disimpan di basis data, tetapi dihitung dari uang diterima - total. --}}
+    <div class="card mt-3" style="max-width: 420px;">
+        <div class="card-header fw-semibold">Pembayaran</div>
+        <div class="card-body">
+            <div class="d-flex justify-content-between py-1">
+                <span>Cara Bayar</span>
+                @if ($transaksi->metode_pembayaran === 'qris')
+                    <span class="badge lencana-qris">QRIS</span>
+                @else
+                    <span class="badge lencana-tunai">Tunai</span>
+                @endif
+            </div>
+            @if ($transaksi->metode_pembayaran === 'tunai')
+                <div class="d-flex justify-content-between py-1">
+                    <span>Uang Diterima</span>
+                    {{-- Transaksi lama (sebelum ada pencatatan pembayaran) tidak punya data uang diterima --}}
+                    <span>{{ $transaksi->uang_diterima === null ? 'Tidak dicatat' : Number::currency($transaksi->uang_diterima, in: 'IDR', locale: 'id') }}</span>
+                </div>
+                <div class="d-flex justify-content-between py-1 fw-semibold">
+                    <span>Kembalian</span>
+                    <span>{{ $transaksi->hitungKembalian() === null ? 'Tidak dicatat' : Number::currency($transaksi->hitungKembalian(), in: 'IDR', locale: 'id') }}</span>
+                </div>
+            @else
+                <p class="small mb-0 mt-1" style="color: var(--teks-muted);">Dibayar lewat QRIS statis di meja. Sistem hanya mencatat cara bayar.</p>
+            @endif
+        </div>
+    </div>
 @endsection

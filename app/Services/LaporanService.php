@@ -15,7 +15,8 @@ class LaporanService
 {
     /**
      * Laporan penjualan per menu dalam rentang tanggal.
-     * Hasil: ['baris' => [...], 'total' => [...]], baris diurutkan dari penjualan terbesar.
+     * Hasil: ['baris' => [...], 'totalTunai' => ..., 'totalQris' => ..., 'total' => [...]],
+     * baris diurutkan dari penjualan terbesar.
      */
     public function penjualan(string $tanggalAwal, string $tanggalAkhir): array
     {
@@ -50,8 +51,18 @@ class LaporanService
         // Urutkan dari penjualan terbesar.
         usort($baris, fn ($a, $b) => $b['penjualan'] <=> $a['penjualan']);
 
+        // Total per cara bayar dalam rentang yang sama (dari kolom total di tabel transaksi).
+        // Hasilnya: tunai + QRIS = total penjualan. Contoh: ['tunai' => 900000, 'qris' => 150000].
+        $perMetode = DB::table('transaksi')
+            ->whereBetween('tanggal', [$tanggalAwal, $tanggalAkhir])
+            ->groupBy('metode_pembayaran')
+            ->selectRaw('metode_pembayaran, SUM(total) AS jumlah')
+            ->pluck('jumlah', 'metode_pembayaran');
+
         return [
             'baris' => $baris,
+            'totalTunai' => (float) ($perMetode['tunai'] ?? 0),
+            'totalQris' => (float) ($perMetode['qris'] ?? 0),
             'total' => [
                 'porsi' => array_sum(array_column($baris, 'porsi')),
                 'penjualan' => array_sum(array_column($baris, 'penjualan')),
