@@ -155,32 +155,33 @@
                         <div class="grid-menu">
                             @foreach ($menuKelompok as $menu)
                                 @php
+                                    // Keadaan awal saat halaman dibuka (keranjang kosong). Setelah itu JavaScript
+                                    // menghitung ulang sisa porsi, label Habis, dan angka ±N setiap isi keranjang berubah.
                                     // Habis = stok bahan tidak cukup untuk satu porsi pun.
                                     $habis = $menu['porsiMaksimal'] === 0;
                                     // Teks peringatan, contoh: "Stok menipis — Ayam Potong tersisa 4 potong (±4 porsi)".
                                     // Number::format dengan locale 'id' memakai koma desimal dan membuang nol di belakang
                                     // koma (4,000 -> 4, 1,500 -> 1,5).
-                                    $teksMenipis = null;
-                                    if (! $habis && $menu['menipis']) {
+                                    $teksBahan = null;
+                                    if ($menu['menipis']) {
                                         $bahan = $menu['menipis'];
-                                        $teksMenipis = 'Stok menipis — ' . $bahan['nama'] . ' tersisa '
-                                            . Number::format($bahan['stok'], maxPrecision: 3, locale: 'id') . ' ' . $bahan['satuan']
-                                            . ' (±' . $bahan['porsi'] . ' porsi)';
+                                        $teksBahan = 'Stok menipis — ' . $bahan['nama'] . ' tersisa '
+                                            . Number::format($bahan['stok'], maxPrecision: 3, locale: 'id') . ' ' . $bahan['satuan'];
                                     }
+                                    $menipisTampil = $teksBahan && ! $habis;
                                 @endphp
-                                <button type="button" class="kartu-menu {{ $teksMenipis ? 'kartu-menipis' : '' }}"
+                                <button type="button" class="kartu-menu {{ $menipisTampil ? 'kartu-menipis' : '' }}"
                                         data-id="{{ $menu['id'] }}" data-nama="{{ mb_strtolower($menu['nama']) }}" @disabled($habis)
-                                        aria-label="{{ $habis ? $menu['nama'] . ', habis' : 'Tambah ' . $menu['nama'] . ($teksMenipis ? ', ' . $teksMenipis : '') }}">
+                                        aria-label="{{ $habis ? $menu['nama'] . ', habis' : 'Tambah ' . $menu['nama'] . ($menipisTampil ? ', ' . $teksBahan . ' (±' . $menu['porsiMaksimal'] . ' porsi)' : '') }}">
                                     <span class="kartu-menu-nama">{{ $menu['nama'] }}</span>
                                     <span class="kartu-menu-harga">{{ $rupiah($menu['harga']) }}</span>
-                                    @if ($teksMenipis)
-                                        <span class="teks-menipis">{{ $teksMenipis }}</span>
+                                    @if ($teksBahan)
+                                        {{-- Angka di dalam .angka-sisa = sisa porsi yang masih bisa dijual, diperbarui JavaScript --}}
+                                        <span class="teks-menipis {{ $habis ? 'd-none' : '' }}">{{ $teksBahan }} (±<span class="angka-sisa">{{ $menu['porsiMaksimal'] }}</span> porsi)</span>
                                     @endif
-                                    @if ($habis)
-                                        <span class="label-habis">Habis</span>
-                                    @else
-                                        <span class="kartu-menu-tombol">Tambah</span>
-                                    @endif
+                                    {{-- Dua-duanya selalu ada; JavaScript menampilkan salah satu --}}
+                                    <span class="label-habis {{ $habis ? '' : 'd-none' }}">Habis</span>
+                                    <span class="kartu-menu-tombol {{ $habis ? 'd-none' : '' }}">Tambah</span>
                                 </button>
                             @endforeach
                         </div>
@@ -375,10 +376,14 @@
 
     <script>
         (function () {
-            // Data menu dari server: id, nama, harga jual, dan perkiraan porsi maksimal
-            // (porsiMaksimal null = menu tanpa komposisi, tidak dibatasi stok).
+            // Data menu dari server: id, nama, harga jual, dan komposisi
+            // (komposisi = [{ bahan_baku_id, jumlah per porsi }]).
             const daftarMenu = @json($daftarMenu);
             const petaMenu = new Map(daftarMenu.map((menu) => [menu.id, menu]));
+
+            // Bahan baku yang dipakai menu beserta stok saat halaman dibuka: [{ id, nama, satuan, stok }].
+            const daftarBahan = @json($daftarBahan);
+            const petaBahan = new Map(daftarBahan.map((bahan) => [bahan.id, bahan]));
 
             // true jika hari ini sudah ditutup buku (dari server)
             const sudahTutupBuku = @json($sudahTutupBuku);
@@ -407,13 +412,60 @@
                 return elemen;
             }
 
-            // Menambah menu ke keranjang. Jika sudah ada, jumlahnya dinaikkan (bukan baris baru).
-            function tambahMenu(id, jumlah = 1) {
+            // ===== Batas jumlah dari stok, dihitung dari SELURUH isi keranjang =====
+            // Satu bahan bisa dipakai beberapa menu (contoh: Ayam Potong untuk Ayam Goreng dan Soto Ayam),
+            // jadi batas satu menu ikut dipengaruhi menu lain yang sudah ada di keranjang.
+            // Ini hanya pembatas tampilan: penentu akhir tetap pemeriksaan stok di TransaksiService,
+            // karena stok bisa berubah oleh transaksi di perangkat lain setelah halaman dibuka.
+
+            // Toleransi kecil sebelum pembulatan ke bawah. Pembagian desimal di komputer kadang meleset
+            // sedikit di bawah angka bulat (contoh: 0,3 / 0,1 = 2,9999...), yang bisa terbulat menjadi 2.
+            const TOLERANSI = 1e-9;
+
+            // Total pemakaian satu bahan oleh semua baris keranjang, kecuali baris menu kecualiBaris.
+            // Contoh: 3 Ayam Goreng (1 potong) + 2 Soto Ayam (0,5 potong) -> Ayam Potong = 4 potong.
+            function pemakaian(bahanId, kecualiBaris) {
+                return keranjang.reduce((jumlah, item) => {
+                    if (item.id === kecualiBaris) return jumlah;
+                    const bahan = petaMenu.get(item.id).komposisi.find((k) => k.bahan_baku_id === bahanId);
+                    return bahan ? jumlah + bahan.jumlah * item.jumlah : jumlah;
+                }, 0);
+            }
+
+            // Berapa porsi menu ini yang masih muat di stok, setelah dikurangi pemakaian baris lain.
+            // Untuk setiap bahan: (stok - pemakaian baris lain) / jumlah per porsi, lalu ambil yang terkecil.
+            // Menu tanpa komposisi tidak dibatasi stok (Infinity).
+            function porsiMuat(menu, kecualiBaris) {
+                let batas = Infinity;
+                menu.komposisi.forEach((k) => {
+                    const sisaStok = petaBahan.get(k.bahan_baku_id).stok - pemakaian(k.bahan_baku_id, kecualiBaris);
+                    batas = Math.min(batas, Math.max(0, Math.floor(sisaStok / k.jumlah + TOLERANSI)));
+                });
+                return batas;
+            }
+
+            // Jumlah paling besar untuk baris menu ini: stok yang tersisa setelah dipakai baris lain,
+            // dan tidak lebih dari batas 1000 porsi di TransaksiRequest.
+            const maksJumlah = (idMenu) => Math.min(JUMLAH_MAKS, porsiMuat(petaMenu.get(idMenu), idMenu));
+
+            // Sisa porsi untuk kartu menu: pemakaian seluruh keranjang ikut dihitung,
+            // termasuk baris menu itu sendiri. 0 = kartu Habis.
+            const sisaPorsi = (menu) => porsiMuat(menu, null);
+
+            // Penanda "dibatasi" = jumlah baris itu baru saja diturunkan karena melebihi stok,
+            // dipakai untuk menampilkan teks merah. Setiap kali isi keranjang berubah lagi, semua
+            // penanda dihapus dulu, supaya teks merah tidak tertinggal dengan angka yang sudah basi.
+            const hapusPenanda = () => keranjang.forEach((item) => { item.dibatasi = false; });
+
+            // Menambah menu ke keranjang. Jika sudah ada, jumlahnya dinaikkan (bukan baris baru),
+            // selama masih muat di stok.
+            function tambahMenu(id) {
+                hapusPenanda();
                 const sudahAda = keranjang.find((item) => item.id === id);
                 if (sudahAda) {
-                    sudahAda.jumlah = Math.min(JUMLAH_MAKS, sudahAda.jumlah + jumlah);
-                } else {
-                    keranjang.push({ id: id, jumlah: jumlah });
+                    if (sudahAda.jumlah < maksJumlah(id)) sudahAda.jumlah += 1;
+                } else if (maksJumlah(id) >= 1) {
+                    keranjang.push({ id: id, jumlah: 1, dibatasi: false });
                 }
                 tampilkan();
             }
@@ -429,16 +481,19 @@
                 return Math.min(angka, JUMLAH_MAKS);
             }
 
-            // Tombol + dan −. Jumlah paling kecil 1, karena menghapus baris hanya lewat tombol Hapus.
+            // Tombol + dan −. Jumlah paling kecil 1 (menghapus baris hanya lewat tombol Hapus)
+            // dan paling besar maksJumlah (tombol + nonaktif di angka itu).
             function ubahJumlah(id, selisih) {
                 const item = keranjang.find((item) => item.id === id);
                 if (!item) return;
-                item.jumlah = Math.min(JUMLAH_MAKS, Math.max(1, item.jumlah + selisih));
+                hapusPenanda();
+                item.jumlah = Math.max(1, Math.min(maksJumlah(id), item.jumlah + selisih));
                 barisMenu(id).querySelector('.input-jumlah').value = item.jumlah;
                 perbaruiAngka();
             }
 
             function hapusItem(id) {
+                hapusPenanda();
                 keranjang = keranjang.filter((item) => item.id !== id);
                 tampilkan();
             }
@@ -521,13 +576,19 @@
                     // Tombol − nonaktif di jumlah 1 (baris dihapus lewat tombol Hapus)
                     baris.querySelector('[data-aksi="kurang"]').disabled = item.jumlah <= 1;
 
-                    // Hanya peringatan tampilan. Penentu akhir tetap TransaksiService saat disimpan,
-                    // karena satu bahan bisa dipakai banyak menu sekaligus.
-                    const melebihi = menu.porsiMaksimal !== null && item.jumlah > menu.porsiMaksimal;
+                    // Tombol + nonaktif jika jumlah sudah sama dengan batas stok
+                    const maks = maksJumlah(item.id);
+                    baris.querySelector('[data-aksi="tambah"]').disabled = item.jumlah >= maks;
+
+                    // Teks merah jika jumlah tadi diturunkan karena melebihi stok
+                    // (atau, setelah gagal simpan, jumlah yang dipulihkan memang melebihi stok).
+                    const tampilPeringatan = item.dibatasi || item.jumlah > maks;
                     const peringatan = baris.querySelector('.peringatan-porsi');
-                    peringatan.textContent = melebihi ? `Stok hanya cukup ±${menu.porsiMaksimal} porsi` : '';
-                    peringatan.classList.toggle('d-none', !melebihi);
+                    peringatan.textContent = tampilPeringatan ? `Stok hanya cukup ${maks} porsi` : '';
+                    peringatan.classList.toggle('d-none', !tampilPeringatan);
                 });
+
+                perbaruiKartu();
 
                 // Total porsi dan total harga
                 const totalPorsi = keranjang.reduce((jumlah, item) => jumlah + item.jumlah, 0);
@@ -551,6 +612,31 @@
                 // Simpan juga selalu nonaktif jika hari ini sudah ditutup buku.
                 ambil('tombol-simpan').disabled = keranjang.length === 0 || sudahTutupBuku;
                 ambil('tombol-kosongkan').disabled = keranjang.length === 0;
+            }
+
+            // Memperbarui kartu menu sesuai isi keranjang: angka "±N porsi" menjadi sisa porsi yang
+            // masih bisa dijual, dan kartu yang sisanya 0 menjadi Habis (abu-abu, tidak bisa diklik).
+            // Kartu kembali normal jika baris di keranjang dihapus atau jumlahnya dikurangi.
+            function perbaruiKartu() {
+                document.querySelectorAll('.kartu-menu').forEach((kartu) => {
+                    const menu = petaMenu.get(Number(kartu.dataset.id));
+                    const sisa = sisaPorsi(menu);
+                    const habis = sisa <= 0;
+
+                    kartu.disabled = habis;
+                    kartu.querySelector('.label-habis').classList.toggle('d-none', !habis);
+                    kartu.querySelector('.kartu-menu-tombol').classList.toggle('d-none', habis);
+
+                    // Teks stok menipis (hanya ada di kartu yang bahannya <= stok minimum)
+                    const teks = kartu.querySelector('.teks-menipis');
+                    if (teks) {
+                        teks.querySelector('.angka-sisa').textContent = sisa;
+                        teks.classList.toggle('d-none', habis);
+                    }
+                    kartu.classList.toggle('kartu-menipis', !!teks && !habis);
+                    kartu.setAttribute('aria-label', habis ? menu.nama + ', habis'
+                        : 'Tambah ' + menu.nama + (teks ? ', ' + teks.textContent : ''));
+                });
             }
 
             // Klik kartu menu (utama maupun tambahan) = tambah ke keranjang sebagai baris item biasa.
@@ -582,11 +668,23 @@
 
             // Setiap ketikan di kotak jumlah: subtotal dan total langsung dihitung ulang.
             // Selama kotak masih kosong atau 0, jumlah dianggap 1 (nilai yang akan dipakai).
+            // Angka yang melebihi batas stok langsung diturunkan ke batasnya, disertai teks merah.
             wadah.addEventListener('input', (event) => {
                 if (!event.target.classList.contains('input-jumlah')) return;
                 const item = keranjang.find((item) => item.id === Number(event.target.dataset.id));
                 if (!item) return;
-                item.jumlah = bacaJumlah(event.target.value);
+
+                hapusPenanda();
+                const diminta = bacaJumlah(event.target.value);
+                const maks = maksJumlah(item.id);
+                if (diminta > maks) {
+                    item.jumlah = Math.max(1, maks);
+                    item.dibatasi = true;
+                    event.target.value = item.jumlah;
+                } else {
+                    // Angka yang masih cukup: teks merah hilang lagi
+                    item.jumlah = diminta;
+                }
                 perbaruiAngka();
             });
 
@@ -772,14 +870,22 @@
             }
 
             // Jika penyimpanan sebelumnya gagal (misalnya stok tidak cukup), isi keranjang dikembalikan.
+            // Stok di halaman ini sudah yang terbaru, jadi jumlah yang melebihi stok diturunkan ke batasnya
+            // dan diberi teks merah. Baris dimasukkan satu per satu supaya batasnya ikut menghitung baris sebelumnya.
             const keranjangAwal = @json($keranjangAwal);
             keranjangAwal.forEach((item) => {
                 const id = Number(item.menu_id);
                 const jumlah = parseInt(item.jumlah, 10);
-                if (petaMenu.has(id) && jumlah > 0) {
-                    const sudahAda = keranjang.find((b) => b.id === id);
-                    sudahAda ? (sudahAda.jumlah += jumlah) : keranjang.push({ id: id, jumlah: jumlah });
-                }
+                if (!petaMenu.has(id) || !(jumlah > 0) || keranjang.some((b) => b.id === id)) return;
+
+                const maks = maksJumlah(id);
+                keranjang.push({
+                    id: id,
+                    // Paling kecil 1: jika stoknya sudah 0, baris tetap tampil dengan teks merah
+                    // supaya kasir yang memutuskan menghapusnya.
+                    jumlah: Math.max(1, Math.min(jumlah, maks)),
+                    dibatasi: jumlah > maks,
+                });
             });
 
             tampilkan();

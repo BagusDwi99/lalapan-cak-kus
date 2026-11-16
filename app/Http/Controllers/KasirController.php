@@ -14,9 +14,11 @@ class KasirController extends Controller
     // Menampilkan halaman kasir: daftar menu di kiri, keranjang pesanan di kanan.
     public function index()
     {
-        // Data menu untuk halaman kasir. Sengaja hanya nama, harga jual, dan keterangan stok:
+        // Data untuk halaman kasir. Sengaja hanya nama, harga jual, stok, dan komposisi:
         // HPP, harga rata-rata, dan laba TIDAK dikirim ke browser.
-        $daftarMenu = Menu::with('bahanBaku')->orderBy('nama')->get()->map(function ($menu) {
+        $semuaMenu = Menu::with('bahanBaku')->orderBy('nama')->get();
+
+        $daftarMenu = $semuaMenu->map(function ($menu) {
             // Perhitungannya ada di model Menu; controller hanya menyusun data untuk tampilan.
             $bahanMenipis = $menu->bahanPalingMenipis();
 
@@ -26,20 +28,35 @@ class KasirController extends Controller
                 'kategori' => $menu->kategori, // untuk mengelompokkan: Menu Utama lalu Tambahan
                 // Harga selalu dibaca dari tabel menu, tidak pernah ditulis langsung di kode.
                 'harga' => (float) $menu->harga_jual,
-                // Perkiraan porsi maksimal (0 = habis, null = menu tanpa komposisi).
+                // Perkiraan porsi maksimal saat halaman dibuka (0 = habis, null = menu tanpa komposisi).
+                // Setelah itu sisa porsi dihitung ulang di browser sesuai isi keranjang.
                 'porsiMaksimal' => $menu->hitungPorsiMaksimal(),
+                // Komposisi: bahan apa saja dan berapa per porsi, untuk menghitung batas jumlah di keranjang.
+                'komposisi' => $menu->bahanBaku->map(fn ($bahan) => [
+                    'bahan_baku_id' => $bahan->id,
+                    'jumlah' => (float) $bahan->pivot->jumlah,
+                ])->values(),
                 // Bahan yang stoknya <= stok minimum, untuk teks peringatan di kartu menu.
                 'menipis' => $bahanMenipis ? [
                     'nama' => $bahanMenipis->nama,
                     'stok' => (float) $bahanMenipis->stok,
                     'satuan' => $bahanMenipis->satuan,
-                    'porsi' => Menu::porsiDariBahan($bahanMenipis),
                 ] : null,
             ];
         });
 
+        // Bahan baku yang dipakai menu, beserta stok saat ini. Dikumpulkan dari komposisi semua menu,
+        // unique('id') supaya bahan yang dipakai beberapa menu (misalnya Ayam Potong) hanya muncul sekali.
+        $daftarBahan = $semuaMenu->pluck('bahanBaku')->flatten()->unique('id')->map(fn ($bahan) => [
+            'id' => $bahan->id,
+            'nama' => $bahan->nama,
+            'satuan' => $bahan->satuan,
+            'stok' => (float) $bahan->stok,
+        ])->values();
+
         return view('kasir.index', [
             'daftarMenu' => $daftarMenu,
+            'daftarBahan' => $daftarBahan,
             // Jika hari ini sudah ditutup buku, tombol Simpan dinonaktifkan sejak awal.
             'sudahTutupBuku' => TutupBuku::whereDate('tanggal', today())->exists(),
             // Jika penyimpanan gagal (misalnya stok tidak cukup), isi keranjang dikembalikan
