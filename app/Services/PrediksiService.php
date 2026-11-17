@@ -125,6 +125,56 @@ class PrediksiService
     }
 
     /**
+     * Rekomendasi belanja untuk SEMUA bahan baku, dipakai di atas formulir Catat Barang Masuk.
+     * Tidak ada rumus baru: setiap bahan dihitung dengan hitung() yang sama seperti halaman Prediksi,
+     * jadi angka rekomendasinya pasti sama. Tidak ada yang disimpan ke tabel prediksi.
+     *
+     * Yang dikembalikan hanya bahan yang perlu dibeli (rekomendasi > 0) dan bahan yang datanya
+     * belum cukup. Bahan yang stoknya masih mencukupi dilewati.
+     */
+    public function rekomendasiBelanja(): array
+    {
+        $baris = [];
+        $contoh = null; // hasil hitung() salah satu bahan, untuk mengambil tanggal target dan rentang data
+
+        foreach (BahanBaku::orderBy('nama')->get() as $bahan) {
+            $hasil = $this->hitung($bahan);
+            $contoh ??= $hasil;
+
+            if (! $hasil['cukup']) {
+                $baris[] = ['bahan' => $bahan, 'cukup' => false];
+                continue;
+            }
+            if ($hasil['rekomendasi'] <= 0) {
+                continue;
+            }
+
+            $baris[] = [
+                'bahan' => $bahan,
+                'cukup' => true,
+                'metode' => $hasil['metodeDipakai'],
+                'prediksi' => $hasil['prediksiTerpilih'],
+                'stok' => $hasil['stok'],
+                'rekomendasi' => $hasil['rekomendasi'],
+                // Jumlah untuk tombol "Pakai sebagai isian": dibulatkan KE ATAS ke 1 angka desimal
+                // (2,63 -> 2,7) supaya belanjanya tidak kurang. round(..., 6) dulu untuk membuang
+                // sisa pecahan komputer, misalnya 2,7 x 10 = 27,000000000000004 yang tanpa ini menjadi 2,8.
+                'jumlahIsian' => ceil(round($hasil['rekomendasi'] * 10, 6)) / 10,
+            ];
+        }
+
+        return [
+            'baris' => $baris,
+            'adaBahan' => $contoh !== null,
+            'tanggalAwal' => $contoh['tanggalAwal'] ?? null,
+            'tanggalAkhir' => $contoh ? $contoh['tanggalTarget']->copy()->subDay() : null,
+            'tanggalTarget' => $contoh['tanggalTarget'] ?? null,
+            'targetBesok' => $contoh['targetBesok'] ?? false,
+            'minimalHari' => self::PERIODE_N + 1,
+        ];
+    }
+
+    /**
      * Menyimpan hasil ke tabel prediksi: satu baris per varian per tanggal,
      * termasuk prediksi periode berikutnya (nilai aktual dan APE masih kosong).
      * Jika tombol ditekan lagi, baris yang sama diperbarui, bukan digandakan.

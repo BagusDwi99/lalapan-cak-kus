@@ -247,3 +247,8 @@ Satu baris per keputusan tampilan baru, dengan alasannya.
 - 2026-11-17: Filter daftar Barang Masuk (bulan, tahun, bahan) langsung berlaku saat diubah, tanpa tombol Saring, sesuai permintaan.
 - 2026-11-17: Baris belanja dan daftar barang masuk menjadi kartu bertumpuk di bawah 992px, karena tabel 5 kolom tidak muat di samping sidebar desktop.
 
+- 2026-11-17: Panel "Rekomendasi belanja hari ini" di atas formulir Catat Barang Masuk, terbuka secara bawaan dan bisa diciutkan (collapse Bootstrap, tulisan tombol Ciutkan/Tampilkan), karena Owner memakainya sebagai daftar belanja sebelum mengisi nota.
+- 2026-11-17: Angka di panel rekomendasi memakai format yang sama dengan halaman Prediksi (maksimal 2 desimal), supaya angka Disarankan Beli di kedua halaman persis sama; hanya isian dari tombol Pakai sebagai isian yang dibulatkan ke atas 1 desimal.
+- 2026-11-17: Metode (SMA/WMA) tiap bahan ditulis kecil di samping Perkiraan Kebutuhan, karena metode terpilih ditetapkan per bahan dan bisa berbeda antarbahan.
+- 2026-11-17: Pakai sebagai isian tidak menimpa baris yang sudah berisi bahan yang sama dan hanya mengganti baris yang masih kosong, supaya isian Owner tidak hilang; fokus pindah ke Total harga baris baru pertama.
+- 2026-11-17: Tabel rekomendasi bertumpuk (pasangan label dan nilai) di bawah 576px, karena 4 kolom tidak muat di layar 375px.

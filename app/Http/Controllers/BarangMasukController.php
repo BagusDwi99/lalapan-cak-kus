@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\BarangMasukRequest;
 use App\Models\BahanBaku;
 use App\Models\BarangMasuk;
+use App\Services\PrediksiService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -73,8 +74,17 @@ class BarangMasukController extends Controller
     }
 
     // Formulir "Catat Barang Masuk": satu kali belanja, banyak baris bahan.
-    public function create(Request $request)
+    public function create(Request $request, PrediksiService $prediksiService)
     {
+        // Panel "Rekomendasi belanja": dihitung oleh PrediksiService (sama dengan halaman Prediksi).
+        // Jika perhitungan gagal, formulir tetap bisa dipakai; panel menampilkan pesan galat.
+        try {
+            $rekomendasi = $prediksiService->rekomendasiBelanja();
+        } catch (\Throwable $galat) {
+            report($galat); // dicatat di storage/logs supaya penyebabnya bisa diperiksa
+            $rekomendasi = null;
+        }
+
         // Data bahan untuk JavaScript formulir: satuan, stok sekarang, dan harga beli terakhir
         // (untuk info baris dan peringatan harga). Harga rata-rata tidak perlu di sini.
         $daftarBahan = BahanBaku::with('barangMasukTerakhir')->orderBy('nama')->get()->map(fn ($bahan) => [
@@ -96,6 +106,13 @@ class BarangMasukController extends Controller
             'barisAwal' => $barisAwal,
             'tanggalAwal' => old('tanggal', today()->toDateString()),
             'batasHarga' => ['atas' => BarangMasuk::BATAS_HARGA_ATAS, 'bawah' => BarangMasuk::BATAS_HARGA_BAWAH],
+            'rekomendasi' => $rekomendasi,
+            // Untuk tombol "Pakai sebagai isian": hanya bahan yang datanya cukup (punya angka saran).
+            'isianRekomendasi' => collect($rekomendasi['baris'] ?? [])
+                ->where('cukup', true)
+                ->map(fn ($baris) => ['bahan_baku_id' => $baris['bahan']->id, 'jumlah' => $baris['jumlahIsian']])
+                ->values(),
+            'jumlahHariData' => PrediksiService::JUMLAH_HARI,
         ]);
     }
 

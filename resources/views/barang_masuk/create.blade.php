@@ -38,6 +38,25 @@
             .harga-satuan { padding-top: 0; }
             .tombol-hapus-baris { min-height: 44px; }
         }
+        /* Panel rekomendasi belanja */
+        .tombol-ciutkan { padding: 4px 0; text-decoration: none; }
+        .tombol-ciutkan:hover { text-decoration: underline; }
+        .teks-metode { font-size: 12px; color: var(--teks-muted); }
+        /* Tepi kiri dan kanan tabel sejajar dengan teks kartu (20px) */
+        .tabel-rekomendasi :is(th, td):first-child { padding-left: 20px; }
+        .tabel-rekomendasi :is(th, td):last-child { padding-right: 20px; }
+        /* Tabel rekomendasi bertumpuk di layar HP (4 kolom tidak muat di 375px) */
+        @media (max-width: 575.98px) {
+            .tabel-rekomendasi thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+            .tabel-rekomendasi, .tabel-rekomendasi tbody, .tabel-rekomendasi tr { display: block; }
+            .tabel-rekomendasi tr { padding: 8px 0; border-bottom: 1px solid var(--card-border); }
+            .tabel-rekomendasi td { display: flex; justify-content: space-between; gap: 12px; border: 0 !important; padding: 2px 16px !important; text-align: right !important; }
+            .tabel-rekomendasi td::before { content: attr(data-label); color: var(--teks-muted); text-align: left; }
+            .tabel-rekomendasi td:first-child, .tabel-rekomendasi td.sel-kurang { display: block; text-align: left !important; }
+            .tabel-rekomendasi td:first-child { font-weight: 600; }
+            .tabel-rekomendasi td:first-child::before, .tabel-rekomendasi td.sel-kurang::before { content: none; }
+        }
+
         /* Tabel ringkasan di modal: bertumpuk di layar HP */
         @media (max-width: 575.98px) {
             .tabel-ringkasan thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -56,6 +75,103 @@
     <div id="galat-umum" class="alert alert-danger {{ $errors->any() ? '' : 'd-none' }}" role="alert">
         Belum tersimpan. Periksa kembali isian yang ditandai merah.
     </div>
+
+    {{-- Panel rekomendasi belanja. Angkanya dari PrediksiService (sama dengan halaman Prediksi);
+         Blade hanya menampilkan. Ikut tampil lagi jika formulir gagal divalidasi, karena halaman ini dimuat ulang. --}}
+    @php
+        // Angka gaya Indonesia, maksimal 2 angka desimal, sama dengan halaman Prediksi: 2.7 -> "2,7".
+        $angka = fn ($nilai) => Number::format((float) $nilai, maxPrecision: 2, locale: 'id');
+        $namaHari = ($rekomendasi['targetBesok'] ?? false) ? 'besok' : 'hari ini';
+    @endphp
+    <section class="card jarak-bagian" aria-labelledby="judul-rekomendasi">
+        <div class="card-header d-flex justify-content-between align-items-center gap-2">
+            <h2 class="fs-6 fw-semibold mb-0" id="judul-rekomendasi">Rekomendasi belanja {{ $namaHari }}</h2>
+            <button type="button" class="btn btn-link btn-sm tombol-ciutkan" id="tombol-ciutkan"
+                    data-bs-toggle="collapse" data-bs-target="#isi-rekomendasi" aria-expanded="true" aria-controls="isi-rekomendasi">Ciutkan</button>
+        </div>
+        <div class="collapse show" id="isi-rekomendasi">
+            @if ($rekomendasi === null)
+                {{-- Galat: apa yang gagal dan apa yang harus dilakukan --}}
+                <div class="card-body">
+                    <div class="alert alert-danger mb-0" role="alert">
+                        Rekomendasi belanja gagal dihitung. Formulir di bawah tetap bisa dipakai.
+                        Muat ulang halaman ini, atau buka halaman <a href="/prediksi">Prediksi</a> untuk memeriksa data per bahan.
+                    </div>
+                </div>
+            @elseif (! $rekomendasi['adaBahan'])
+                <div class="card-body" style="color: var(--teks-muted);">
+                    Belum ada bahan baku, jadi belum ada yang bisa direkomendasikan.
+                    <a href="/bahan-baku/create">Tambah bahan baku</a> terlebih dahulu.
+                </div>
+            @else
+                @php
+                    $adaKurang = collect($rekomendasi['baris'])->contains('cukup', false);
+                    // Nama metode di catatan: satu nama jika semua bahan yang tampil memakai metode yang sama.
+                    $daftarMetode = collect($rekomendasi['baris'])->where('cukup', true)->pluck('metode')->unique();
+                    $teksMetode = $daftarMetode->count() === 1 ? $daftarMetode->first() : 'SMA/WMA';
+                @endphp
+
+                @if (empty($rekomendasi['baris']))
+                    {{-- Keadaan kosong: semua stok masih cukup --}}
+                    <div class="card-body pb-0">
+                        <p class="mb-0">Stok semua bahan masih cukup untuk perkiraan kebutuhan {{ $namaHari }}. Tidak ada yang perlu dibeli.</p>
+                    </div>
+                @else
+                    <table class="table align-middle mb-0 tabel-rekomendasi">
+                        <caption class="visually-hidden">Bahan yang disarankan dibeli {{ $namaHari }}</caption>
+                        <thead class="table-light">
+                            <tr>
+                                <th scope="col">Bahan</th>
+                                <th scope="col" class="text-end">Perkiraan Kebutuhan</th>
+                                <th scope="col" class="text-end">Stok Sekarang</th>
+                                <th scope="col" class="text-end">Disarankan Beli</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($rekomendasi['baris'] as $baris)
+                                @php $satuan = $baris['bahan']->satuan; @endphp
+                                <tr>
+                                    <td>{{ $baris['bahan']->nama }}</td>
+                                    @if ($baris['cukup'])
+                                        <td class="text-end" data-label="Perkiraan kebutuhan">
+                                            <span>{{ $angka($baris['prediksi']) }} {{ $satuan }} <span class="teks-metode">({{ $baris['metode'] }})</span></span>
+                                        </td>
+                                        <td class="text-end" data-label="Stok sekarang">{{ $angka($baris['stok']) }} {{ $satuan }}</td>
+                                        <td class="text-end fw-semibold" data-label="Disarankan beli">{{ $angka($baris['rekomendasi']) }} {{ $satuan }}</td>
+                                    @else
+                                        {{-- Tanpa angka sama sekali --}}
+                                        <td colspan="3" class="text-end sel-kurang" style="color: var(--teks-muted);">Data belum cukup</td>
+                                    @endif
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                @endif
+
+                <div class="card-body">
+                    <p class="small mb-1" style="color: var(--teks-muted);">
+                        Berdasarkan prediksi {{ $teksMetode }} dari pemakaian {{ $jumlahHariData }} hari terakhir
+                        ({{ $rekomendasi['tanggalAwal']->format('d/m/Y') }} s.d. {{ $rekomendasi['tanggalAkhir']->format('d/m/Y') }}).
+                        Metode tiap bahan dipilih dari MAPE terkecil.
+                    </p>
+                    @if ($adaKurang)
+                        <p class="small mb-1" style="color: var(--teks-muted);">
+                            Data belum cukup: prediksi membutuhkan pemakaian minimal {{ $rekomendasi['minimalHari'] }} hari transaksi.
+                            Lanjutkan pencatatan penjualan di Kasir.
+                        </p>
+                    @endif
+                    @if ($isianRekomendasi->isNotEmpty())
+                        <p class="small mb-3" style="color: var(--teks-muted);">
+                            Pakai sebagai isian mengisi daftar belanja dengan jumlah yang dibulatkan ke atas 1 angka desimal.
+                            Total harga tetap diisi dari nota.
+                        </p>
+                        <button type="button" class="btn btn-saring" id="tombol-pakai-rekomendasi">Pakai sebagai isian</button>
+                        <div class="small mt-2" id="status-rekomendasi" role="status" aria-live="polite"></div>
+                    @endif
+                </div>
+            @endif
+        </div>
+    </section>
 
     <form method="POST" action="/barang-masuk" id="form-belanja" novalidate>
         @csrf
@@ -382,6 +498,41 @@
                 perbaruiSemua();
                 baris.querySelector('.pilih-bahan').focus();
             });
+
+            // ===== Panel rekomendasi belanja =====
+            // Tulisan tombol mengikuti keadaan panel (aria-expanded diatur Bootstrap).
+            const isiRekomendasi = ambil('isi-rekomendasi');
+            isiRekomendasi.addEventListener('shown.bs.collapse', () => { ambil('tombol-ciutkan').textContent = 'Ciutkan'; });
+            isiRekomendasi.addEventListener('hidden.bs.collapse', () => { ambil('tombol-ciutkan').textContent = 'Tampilkan'; });
+
+            // "Pakai sebagai isian": menambah satu baris per bahan yang disarankan, berisi bahan dan jumlahnya
+            // (sudah dibulatkan ke atas 1 desimal oleh server). Total harga dibiarkan kosong untuk diisi dari nota.
+            // Baris yang masih kosong sama sekali diganti; baris yang sudah berisi bahan itu tidak diubah.
+            const isianRekomendasi = @json($isianRekomendasi);
+            const tombolPakai = ambil('tombol-pakai-rekomendasi');
+            if (tombolPakai) {
+                tombolPakai.addEventListener('click', () => {
+                    const kosong = (b) => !b.querySelector('.pilih-bahan').value && !b.querySelector('.isi-jumlah').value && !b.querySelector('.isi-total').value;
+                    semuaBaris().filter(kosong).forEach((b) => b.remove());
+
+                    const sudahAda = semuaBaris().map((b) => b.querySelector('.pilih-bahan').value);
+                    const barisBaru = isianRekomendasi
+                        .filter((r) => !sudahAda.includes(String(r.bahan_baku_id)))
+                        .map((r) => tambahBaris({ bahan_baku_id: r.bahan_baku_id, jumlah: r.jumlah }));
+                    if (!semuaBaris().length) tambahBaris(); // formulir minimal satu baris
+                    perbaruiSemua();
+
+                    const dilewati = isianRekomendasi.length - barisBaru.length;
+                    let pesan = barisBaru.length
+                        ? `${barisBaru.length} bahan ditambahkan ke daftar belanja. Isi total harga dari nota.`
+                        : 'Semua bahan rekomendasi sudah ada di daftar belanja.';
+                    if (barisBaru.length && dilewati) pesan += ` ${dilewati} bahan sudah ada di daftar, jumlahnya tidak diubah.`;
+                    ambil('status-rekomendasi').textContent = pesan;
+
+                    // Fokus ke kolom total harga baris baru pertama, karena itu yang perlu diisi berikutnya.
+                    if (barisBaru.length) barisBaru[0].querySelector('.isi-total').focus();
+                });
+            }
 
             // ===== Periksa dan Simpan: minta pratinjau ke server, lalu tampilkan modal ringkasan =====
             const modal = () => bootstrap.Modal.getOrCreateInstance(ambil('modal-ringkasan'));
