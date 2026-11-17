@@ -103,29 +103,31 @@ class BahanBaku extends Model
      * Moving average cost method: menghitung harga rata-rata baru bahan ini
      * jika menerima barang masuk. Dipanggil saat pencatatan barang masuk.
      *
-     * Rumus:
-     *   harga rata-rata baru = (stok lama x harga rata-rata lama + jumlah masuk x harga beli)
+     * Rumus (memakai total harga dari nota):
+     *   harga rata-rata baru = (stok lama x harga rata-rata lama + total harga)
      *                          / (stok lama + jumlah masuk)
      *
-     * Contoh: stok 10 kg harga rata-rata 12.000, lalu masuk 10 kg harga 14.000.
-     *   (10 x 12.000 + 10 x 14.000) / 20 = 13.000
+     * Setara dengan rumus per satuan (jumlah masuk x harga beli = total harga), tetapi memakai angka
+     * nota apa adanya, jadi tanpa selisih pembulatan harga per satuan (contoh: 100.000 / 3 liter).
+     *
+     * Contoh: stok 10 kg harga rata-rata 12.000, lalu masuk 10 kg dengan total Rp140.000.
+     *   (10 x 12.000 + 140.000) / 20 = 13.000
      */
-    public function hitungHargaRataRataBaru(float $jumlahMasuk, float $hargaBeli): float
+    public function hitungHargaRataRataBaru(float $jumlahMasuk, float $totalHarga): float
     {
         $stokLama = (float) $this->stok;
         $hargaRataRataLama = (float) $this->harga_rata_rata;
 
-        // Jika stok lama kosong, harga rata-rata baru sama dengan harga beli.
+        // Jika stok lama kosong, harga rata-rata baru = harga per satuan pembelian ini.
         if ($stokLama <= 0) {
-            return round($hargaBeli, 2);
+            return round($totalHarga / $jumlahMasuk, 2);
         }
 
-        // Nilai uang stok lama dan nilai uang barang yang baru masuk.
+        // Nilai uang stok lama ditambah nilai uang barang yang baru masuk (total di nota).
         $nilaiStokLama = $stokLama * $hargaRataRataLama;
-        $nilaiBarangMasuk = $jumlahMasuk * $hargaBeli;
 
         // Total nilai dibagi total stok setelah barang masuk.
-        return round(($nilaiStokLama + $nilaiBarangMasuk) / ($stokLama + $jumlahMasuk), 2);
+        return round(($nilaiStokLama + $totalHarga) / ($stokLama + $jumlahMasuk), 2);
     }
 
     // Satu bahan baku dipakai di banyak menu (lewat tabel resep menu_bahan_baku).

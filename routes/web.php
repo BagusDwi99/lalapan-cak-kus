@@ -54,6 +54,8 @@ Route::middleware('auth')->group(function () {
 
         // Barang masuk hanya bisa dilihat dan ditambah, tidak bisa diubah atau dihapus.
         Route::resource('barang-masuk', BarangMasukController::class)->only(['index', 'create', 'store']);
+        // Pratinjau ringkasan sebelum menyimpan (menghitung harga rata-rata baru tanpa menyimpan).
+        Route::post('/barang-masuk/pratinjau', [BarangMasukController::class, 'pratinjau']);
 
         // Tutup buku harian.
         Route::get('/tutup-buku', [TutupBukuController::class, 'index']);

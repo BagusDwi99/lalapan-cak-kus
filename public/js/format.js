@@ -9,8 +9,9 @@ function formatRibuan(angka) {
 // Format rupiah: Rp15.000 (titik ribuan, tanpa desimal, tanpa spasi).
 // Sama persis dengan helper PHP rupiah() di app/helpers.php.
 // Contoh: 15000 -> "Rp15.000", 8797.59 -> "Rp8.798", -2656.96 -> "-Rp2.657".
-function formatRupiah(nilai) {
-    const bulat = Math.round(nilai);
-    const teks = 'Rp' + new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Math.abs(bulat));
-    return bulat < 0 ? '-' + teks : teks;
+// desimal = true: sen ditampilkan hanya jika ada (33333.333 -> "Rp33.333,33", 18900 -> "Rp18.900").
+function formatRupiah(nilai, desimal = false) {
+    const angka = desimal ? Math.round(nilai * 100) / 100 : Math.round(nilai);
+    const teks = 'Rp' + new Intl.NumberFormat('id-ID', { maximumFractionDigits: desimal ? 2 : 0, minimumFractionDigits: desimal && angka % 1 !== 0 ? 2 : 0 }).format(Math.abs(angka));
+    return angka < 0 ? '-' + teks : teks;
 }

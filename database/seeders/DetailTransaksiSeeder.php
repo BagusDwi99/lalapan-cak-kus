@@ -120,7 +120,7 @@ class DetailTransaksiSeeder extends Seeder
                 // Harga rata-rata dihitung ulang lewat method model BahanBaku.
                 // Model sementara (tidak disimpan) dibuat dari kondisi stok dan harga saat ini.
                 $bahanSaatIni = new BahanBaku($kondisiBahan[$id]);
-                $kondisiBahan[$id]['harga_rata_rata'] = $bahanSaatIni->hitungHargaRataRataBaru($jumlah, $hargaBeli);
+                $kondisiBahan[$id]['harga_rata_rata'] = $bahanSaatIni->hitungHargaRataRataBaru($jumlah, $jumlah * $hargaBeli);
                 $kondisiBahan[$id]['stok'] += $jumlah;
 
                 // forceCreate supaya created_at bisa diisi waktu belanja (bukan waktu seeder dijalankan).
@@ -129,6 +129,8 @@ class DetailTransaksiSeeder extends Seeder
                     'tanggal' => Carbon::parse($tanggal)->toDateString(),
                     'jumlah' => $jumlah,
                     'harga_beli' => $hargaBeli,
+                    // Total harga nota = jumlah x harga per satuan.
+                    'total_harga' => round($jumlah * $hargaBeli, 2),
                     // "Foto" harga rata-rata setelah barang masuk ini.
                     'harga_rata_rata_setelah' => $kondisiBahan[$id]['harga_rata_rata'],
                     'created_at' => $waktuBelanja,

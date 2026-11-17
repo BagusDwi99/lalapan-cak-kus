@@ -237,4 +237,13 @@ Satu baris per keputusan tampilan baru, dengan alasannya.
 - 2026-11-17: Di bawah 768px semua tombol dan isian di area isi halaman minimal 44px (aturan di gaya bersama), karena formulir tambah/ubah masih memakai tinggi bawaan 38px.
 - 2026-11-17: Tabel bahan baku tidak lagi dibungkus .table-responsive (tanpa scrollbar di dalam tabel), sama seperti Riwayat Transaksi; tinggi mengikuti jumlah bahan.
 - 2026-11-17: Susunan kartu bertumpuk bahan baku dipakai di bawah 992px (bukan 768px), karena di 768-991px sidebar masih tampil dan tabel 6 kolom (sekitar 600px) lebih lebar dari kartu, sehingga tanpa wadah gulir akan terpotong.
+- 2026-11-17: Catat Barang Masuk berupa satu formulir untuk satu kali belanja dengan banyak baris, karena Owner membeli semua bahan sekaligus setiap pagi dan nota berisi harga total per bahan.
+- 2026-11-17: Kolom yang diisi adalah Total harga (sesuai nota); Harga per satuan hanya tampil dan dihitung otomatis, supaya angka yang diketik sama dengan yang tertulis di nota.
+- 2026-11-17: Harga per satuan boleh tampil dengan sen jika ada (Rp33.333,33 / liter), lewat rupiah(..., desimal: true) dan formatRupiah(..., true); angka uang lain tetap Rp15.000.
+- 2026-11-17: Peringatan harga jauh berbeda (di atas 1,5x atau di bawah 0,5x harga beli terakhir) memakai warna kotak peringatan (kuning kalem), bukan merah, karena tidak memblokir penyimpanan.
+- 2026-11-17: Teks bantuan "Dalam <satuan>, sesuai satuan resep (bukan berat timbangan)" di bawah Jumlah, supaya pembelian per kg untuk bahan bersatuan ekor atau potong tidak salah catat.
+- 2026-11-17: Sebelum menyimpan ada modal ringkasan yang angkanya dihitung server (pratinjau), karena barang masuk tidak bisa diubah setelah disimpan. Enter di kolom isian membuka ringkasan, bukan langsung menyimpan.
+- 2026-11-17: Daftar Barang Masuk dikelompokkan per tanggal belanja dengan total harian di judul kelompok (latar --primary-tipis) dan waktu dicatat kecil di sebelahnya, karena satu kali belanja menghasilkan beberapa baris pada tanggal yang sama.
+- 2026-11-17: Filter daftar Barang Masuk (bulan, tahun, bahan) langsung berlaku saat diubah, tanpa tombol Saring, sesuai permintaan.
+- 2026-11-17: Baris belanja dan daftar barang masuk menjadi kartu bertumpuk di bawah 992px, karena tabel 5 kolom tidak muat di samping sidebar desktop.
 

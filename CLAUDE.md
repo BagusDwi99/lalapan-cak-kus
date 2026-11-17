@@ -31,7 +31,8 @@ Objek penelitian: Warung Lalapan Cak Kus, Ketewel, Sukawati, Gianyar.
    Kategori: utama atau tambahan. Menu berkategori tambahan adalah topping yang dijual
    sebagai baris menu tersendiri supaya stok, HPP, dan data prediksi tetap terhitung otomatis.
 4. menu_bahan_baku — pivot menu dan bahan baku, jumlah pemakaian per porsi
-5. barang_masuk — bahan_baku_id, tanggal, jumlah, harga_beli
+5. barang_masuk — bahan_baku_id, tanggal, jumlah, total_harga (harga total dari nota),
+   harga_beli (= total_harga / jumlah, untuk tampilan), harga_rata_rata_setelah
 6. transaksi — tanggal, total, metode_pembayaran (tunai/qris, default tunai),
    uang_diterima (hanya tunai, null untuk QRIS), user_id
 7. detail_transaksi — transaksi_id, menu_id, jumlah, harga_jual, hpp, laba_kotor
@@ -50,7 +51,11 @@ Objek penelitian: Warung Lalapan Cak Kus, Ketewel, Sukawati, Gianyar.
    dan penetapannya dilakukan per bahan baku.
 2. Moving average cost method untuk harga pokok penjualan.
    Harga rata-rata dihitung ulang SAAT PENCATATAN BARANG MASUK bila harga
-   belinya berbeda, bukan saat penjualan terjadi.
+   belinya berbeda, bukan saat penjualan terjadi. Rumusnya memakai total harga
+   dari nota langsung:
+   ((stok lama x harga rata-rata lama) + total_harga) / (stok lama + jumlah).
+   Setara dengan rumus per satuan, tetapi tanpa selisih pembulatan.
+   Satu kali belanja (banyak bahan) disimpan dalam SATU transaksi basis data.
 
 ## Alur laba
 laba kotor = harga jual - HPP, dihitung per item pada detail_transaksi
