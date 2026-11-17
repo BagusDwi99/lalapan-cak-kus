@@ -211,7 +211,7 @@ Satu baris per keputusan tampilan baru, dengan alasannya.
 - 2026-11-16: Riwayat Transaksi menampilkan satu tanggal per layar (bawaan hari ini), karena kasir mencocokkan transaksi hari berjalan dan daftar 600+ transaksi sekaligus sulit dibaca.
 - 2026-11-16: Semua filter riwayat ada di query string, supaya tetap terpasang saat pindah halaman dan setelah kembali dari rincian (tombol "Kembali ke riwayat" membawa tanggal, filter, dan halaman).
 - 2026-11-16: Filter metode berupa tiga tautan bersambung (Semua, Tunai, QRIS), bukan dropdown, karena sekali klik dan tidak mengirim ulang setiap kali panah keyboard ditekan.
-- 2026-11-16: Pemilih tanggal riwayat langsung membuka tanggal yang dipilih (tanpa tombol), dengan jeda 600 ms dan hanya untuk tanggal lengkap di antara min dan max, karena mengetik tanggal dengan keyboard mengubah nilainya di setiap bagian (misalnya tahun 0002 sebelum 2026). Enter pindah tanpa jeda; kolom kosong dikembalikan ke tanggal yang tampil.
+- 2026-11-17: Pemilih tanggal riwayat langsung membuka tanggal yang dipilih dari kalender (tanpa tombol Buka, tanpa jeda karena tanggal tidak lagi diketik); Clear atau tanggal di luar min/max tidak memindahkan halaman dan tampilan dikembalikan ke tanggal yang dibuka.
 - 2026-11-16: Ringkasan riwayat memakai 4 kartu; Total penjualan paling besar (30px, 22px di HP) sesuai motif angka uang sebagai titik fokus.
 - 2026-11-16: Status tutup buku memakai lencana hijau kalem (#EAF5EE / #1E5B35, warna kotak "Berhasil") untuk "Sudah", dan abu-abu bergaris (#F4F6F9, teks --teks-muted) untuk "Belum", karena belum tutup buku bukan galat.
 - 2026-11-16: Kolom laba dihapus dari daftar riwayat (juga untuk owner), karena kasir membuka halaman yang sama; laba tetap ada di halaman rincian khusus owner dan di Laba Rugi.
@@ -221,3 +221,18 @@ Satu baris per keputusan tampilan baru, dengan alasannya.
 - 2026-11-16: Tabel riwayat tidak lagi dibungkus .table-responsive, supaya tidak ada scrollbar di dalam tabel; tinggi mengikuti jumlah baris (maksimal 20 per halaman) dan kolom Pesanan membungkus teks.
 - 2026-11-16: Pagination bersama boleh turun ke baris kedua (flex-wrap) di layar sempit, karena teks "Menampilkan ..." dan tombol halaman meluber 14px di layar 375px. Di riwayat, tautan halaman setinggi 44px di HP.
 - 2026-11-16: Tautan "Lihat daftar" di kartu Bahan Baku Menipis (dasbor) dihapus, karena daftarnya sudah tampil tepat di bawah kartu.
+- 2026-11-17: Semua kolom tanggal memakai komponen x-input-tanggal: tombol berisi dd/mm/yyyy dan ikon kalender, dengan input date asli tak terlihat (opacity 0) yang membawa yyyy-mm-dd, karena input date bawaan mengikuti bahasa browser (mm/dd/yyyy di browser berbahasa Inggris) sedangkan pengguna terbiasa tanggal/bulan/tahun.
+- 2026-11-17: Kalender dibuka dengan input.showPicker(); cadangannya fokus dan klik input asli, untuk browser yang belum mendukung showPicker.
+- 2026-11-17: Tombol tanggal setinggi minimal 44px di semua ukuran layar (target sentuh), sehingga sedikit lebih tinggi dari tombol 38px di sebelahnya pada baris filter desktop.
+- 2026-11-17: Deretan nomor halaman pagination juga boleh turun baris (flex-wrap), karena di Barang Masuk (24 halaman) deretan itu selebar 718px di layar 375px.
+- 2026-11-17: Daftar bahan baku menampilkan semua bahan tanpa pagination, bahan menipis paling atas, karena jumlah bahan sedikit dan yang perlu dibeli harus terlihat pertama.
+- 2026-11-17: Subjudul daftar bahan baku berisi ringkasan dari data ("8 bahan baku, 5 perlu segera dibeli."), bukan daftar nama kolom, supaya langsung memberi informasi.
+- 2026-11-17: Angka stok dan harga ditulis menyatu dengan satuannya ("16,5 potong", "Rp8.798 / potong"), sehingga kolom Satuan terpisah dihapus.
+- 2026-11-17: Judul kolom tombol di daftar bahan baku adalah "Kelola", bukan "Aksi", karena lebih jelas bagi pengguna awam.
+- 2026-11-17: Konfirmasi hapus memakai modal Bootstrap berbahasa Indonesia, bukan confirm() bawaan browser, supaya bahasanya konsisten, bisa ditutup dengan Escape, dan fokus kembali ke tombol Hapus.
+- 2026-11-17: Pesan berhasil di layout boleh membawa satu tautan langkah berikutnya (session "tautan"), dipakai untuk "Catat barang masuk untuk ..." setelah menambah bahan baku.
+- 2026-11-17: Formulir tambah bahan baku tidak punya stok awal dan harga rata-rata; keterangan biru (alert-info) menjelaskan bahwa stok pertama dicatat lewat Barang Masuk.
+- 2026-11-17: Satuan yang sudah terkunci ditampilkan sebagai teks biasa beserta alasannya, bukan pilihan yang dinonaktifkan, supaya tidak terlihat seperti isian yang bisa diubah.
+- 2026-11-17: Di bawah 768px daftar bahan baku menjadi kartu bertumpuk (pasangan label dan nilai, tombol Ubah dan Hapus 44px); jarak tepi ada di sel supaya latar merah baris menipis penuh selebar kartu.
+- 2026-11-17: Di bawah 768px semua tombol dan isian di area isi halaman minimal 44px (aturan di gaya bersama), karena formulir tambah/ubah masih memakai tinggi bawaan 38px.
+

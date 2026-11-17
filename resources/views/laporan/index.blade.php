@@ -43,12 +43,12 @@
                 <input type="hidden" name="stok_dari" value="{{ $stokDari->toDateString() }}">
                 <input type="hidden" name="stok_sampai" value="{{ $stokSampai->toDateString() }}">
                 <div class="col-auto">
-                    <label for="jual_dari" class="form-label small mb-1">Dari Tanggal</label>
-                    <input type="date" id="jual_dari" name="jual_dari" value="{{ $jualDari->toDateString() }}" class="form-control">
+                    <label for="jual_dari-tombol" class="form-label small mb-1">Dari Tanggal</label>
+                    <x-input-tanggal name="jual_dari" label="Dari tanggal" :value="$jualDari->toDateString()" />
                 </div>
                 <div class="col-auto">
-                    <label for="jual_sampai" class="form-label small mb-1">Sampai Tanggal</label>
-                    <input type="date" id="jual_sampai" name="jual_sampai" value="{{ $jualSampai->toDateString() }}" class="form-control">
+                    <label for="jual_sampai-tombol" class="form-label small mb-1">Sampai Tanggal</label>
+                    <x-input-tanggal name="jual_sampai" label="Sampai tanggal" :value="$jualSampai->toDateString()" />
                 </div>
                 <div class="col-auto">
                     <button type="submit" class="btn btn-saring">Tampilkan</button>
@@ -124,12 +124,12 @@
                 <input type="hidden" name="jual_dari" value="{{ $jualDari->toDateString() }}">
                 <input type="hidden" name="jual_sampai" value="{{ $jualSampai->toDateString() }}">
                 <div class="col-auto">
-                    <label for="stok_dari" class="form-label small mb-1">Dari Tanggal</label>
-                    <input type="date" id="stok_dari" name="stok_dari" value="{{ $stokDari->toDateString() }}" class="form-control">
+                    <label for="stok_dari-tombol" class="form-label small mb-1">Dari Tanggal</label>
+                    <x-input-tanggal name="stok_dari" label="Dari tanggal" :value="$stokDari->toDateString()" />
                 </div>
                 <div class="col-auto">
-                    <label for="stok_sampai" class="form-label small mb-1">Sampai Tanggal</label>
-                    <input type="date" id="stok_sampai" name="stok_sampai" value="{{ $stokSampai->toDateString() }}" class="form-control">
+                    <label for="stok_sampai-tombol" class="form-label small mb-1">Sampai Tanggal</label>
+                    <x-input-tanggal name="stok_sampai" label="Sampai tanggal" :value="$stokSampai->toDateString()" />
                 </div>
                 <div class="col-auto">
                     <button type="submit" class="btn btn-saring">Tampilkan</button>

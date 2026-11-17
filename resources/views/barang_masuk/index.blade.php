@@ -19,12 +19,12 @@
             </select>
         </div>
         <div class="col-md-2">
-            <label for="dari" class="form-label small mb-1">Dari Tanggal</label>
-            <input type="date" id="dari" name="dari" value="{{ $filter['dari'] }}" class="form-control">
+            <label for="dari-tombol" class="form-label small mb-1">Dari Tanggal</label>
+            <x-input-tanggal name="dari" label="Dari tanggal" :value="$filter['dari']" />
         </div>
         <div class="col-md-2">
-            <label for="sampai" class="form-label small mb-1">Sampai Tanggal</label>
-            <input type="date" id="sampai" name="sampai" value="{{ $filter['sampai'] }}" class="form-control">
+            <label for="sampai-tombol" class="form-label small mb-1">Sampai Tanggal</label>
+            <x-input-tanggal name="sampai" label="Sampai tanggal" :value="$filter['sampai']" />
         </div>
         <div class="col-md-auto">
             <button type="submit" class="btn btn-saring">Saring</button>

@@ -22,7 +22,7 @@
                                     data-satuan="{{ $bahan->satuan }}"
                                     data-stok="{{ Number::format($bahan->stok, maxPrecision: 3, locale: 'id') }} {{ $bahan->satuan }}"
                                     data-harga="{{ rupiah($bahan->harga_rata_rata) }}"
-                                    @selected(old('bahan_baku_id') == $bahan->id)>
+                                    @selected($bahanTerpilih == $bahan->id)>
                                 {{ $bahan->nama }}
                             </option>
                         @endforeach
@@ -39,13 +39,13 @@
                 </div>
 
                 <div class="mb-3">
-                    <label for="tanggal" class="form-label">Tanggal</label>
-                    {{-- max = hari ini, supaya kalender tidak menawarkan tanggal masa depan --}}
-                    <input type="date" id="tanggal" name="tanggal" value="{{ old('tanggal', now()->toDateString()) }}"
-                           max="{{ now()->toDateString() }}"
-                           class="form-control @error('tanggal') is-invalid @enderror">
+                    <label for="tanggal-tombol" class="form-label">Tanggal</label>
+                    {{-- Tampil dd/mm/yyyy, dikirim yyyy-mm-dd. max = hari ini, supaya kalender tidak menawarkan tanggal masa depan. --}}
+                    <x-input-tanggal name="tanggal" label="Tanggal" :value="old('tanggal', now()->toDateString())"
+                                     :max="now()->toDateString()" :invalid="$errors->has('tanggal')" />
                     @error('tanggal')
-                        <div class="invalid-feedback">{{ $message }}</div>
+                        {{-- d-block: pesan galat tetap tampil walau tidak bersebelahan langsung dengan isian --}}
+                        <div class="invalid-feedback d-block">{{ $message }}</div>
                     @enderror
                 </div>
 

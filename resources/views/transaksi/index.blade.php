@@ -13,7 +13,7 @@
         /* Baris alat (navigasi tanggal, filter): tombol berjajar dan turun ke baris baru jika sempit */
         .baris-alat { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
         .pilih-tanggal, .cari-total { display: flex; gap: 8px; }
-        .pilih-tanggal .form-control { width: 170px; }
+        .pilih-tanggal .input-tanggal-tombol { width: 170px; }
         .cari-total .input-group { width: 220px; }
 
         /* Status tutup buku hari itu */
@@ -38,7 +38,8 @@
                      [   Lihat (44px)   ] */
         @media (max-width: 767.98px) {
             .pilih-tanggal, .cari-total { flex: 1 1 100%; }
-            .pilih-tanggal .form-control, .cari-total .input-group { width: auto; flex: 1; }
+            .pilih-tanggal .input-tanggal, .cari-total .input-group { width: auto; flex: 1; }
+            .pilih-tanggal .input-tanggal-tombol { width: 100%; }
             /* Tombol navigasi tanggal memenuhi barisnya (urutan tetap sama dengan urutan Tab) */
             .navigasi-tanggal > .btn { flex: 1 1 auto; }
             .baris-alat .btn-group { flex: 1 1 100%; }
@@ -90,15 +91,14 @@
             <div class="baris-alat navigasi-tanggal">
                 <a href="{{ $urlSebelumnya }}" class="btn btn-saring">Hari sebelumnya</a>
                 <div class="pilih-tanggal">
-                    <label for="tanggal" class="visually-hidden">Tanggal transaksi</label>
-                    {{-- Memilih tanggal langsung membuka tanggal itu (diatur JavaScript di bawah).
+                    <label for="tanggal-tombol" class="visually-hidden">Tanggal transaksi</label>
+                    {{-- Memilih tanggal dari kalender langsung membuka tanggal itu (diatur JavaScript di bawah).
                          min = tanggal transaksi paling awal, max = hari ini.
+                         data-tampil   = tanggal yang sedang dibuka,
                          data-url-dasar = alamat riwayat dengan filter lain, tanpa tanggal. --}}
-                    <input type="date" id="tanggal" name="tanggal" class="form-control"
-                           value="{{ $tanggal->toDateString() }}"
-                           min="{{ $tanggalPalingAwal }}" max="{{ today()->toDateString() }}"
-                           data-tampil="{{ $tanggal->toDateString() }}" data-url-dasar="{{ $urlHariIni }}"
-                           aria-describedby="pesan-tanggal">
+                    <x-input-tanggal name="tanggal" label="Tanggal transaksi" id="tanggal"
+                                     :value="$tanggal->toDateString()" :min="$tanggalPalingAwal" :max="today()->toDateString()"
+                                     :data-tampil="$tanggal->toDateString()" :data-url-dasar="$urlHariIni" />
                 </div>
                 {{-- Nonaktif jika yang dibuka hari ini (tidak ada hari berikutnya yang punya transaksi) --}}
                 @if ($urlBerikutnya)
@@ -260,69 +260,38 @@
             });
         })();
 
-        // Pemilih tanggal: memilih tanggal langsung membuka tanggal itu, filter lain tetap terpasang.
-        // Supaya tidak pindah ke tanggal yang salah saat tanggal diketik dengan keyboard:
-        // - hanya pindah jika nilainya tanggal lengkap dan berada di antara min dan max;
-        // - menunggu 600 ms setelah perubahan terakhir (ketikan yang belum selesai tidak memicu pindah);
-        // - Enter langsung pindah tanpa menunggu;
-        // - kolom kosong (tombol Clear di kalender) tidak memicu pindah, isinya dikembalikan.
+        // Pemilih tanggal (komponen x-input-tanggal): memilih tanggal dari kalender langsung membuka tanggal itu,
+        // dengan filter lain tetap terpasang. Tanggal tidak diketik, jadi tidak perlu jeda.
+        // Kalender sudah membatasi min dan max; pemeriksaan di bawah hanya pengaman tambahan.
         (function () {
-            const kolom = document.getElementById('tanggal');
+            const kolom = document.getElementById('tanggal');            // input date asli (yyyy-mm-dd)
+            const wadah = kolom.closest('.input-tanggal');
             const pesan = document.getElementById('pesan-tanggal');
-            const tanggalTampil = kolom.dataset.tampil;   // tanggal yang sedang ditampilkan
-            const urlDasar = kolom.dataset.urlDasar;      // alamat riwayat dengan filter lain, tanpa tanggal
-            const JEDA = 600;
-            let penghitung = null;
+            const tanggalTampil = wadah.dataset.tampil;                  // tanggal yang sedang dibuka
+            const urlDasar = wadah.dataset.urlDasar;                     // alamat riwayat tanpa tanggal
 
-            // Format tanggal untuk pesan, contoh "2026-10-06" -> "6 Oktober 2026".
-            const namaTanggal = (teks) => new Date(teks + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
-
-            // Tanggal lengkap? Kolom date mengembalikan "" selama tanggalnya belum lengkap atau tidak ada,
-            // dan selalu berbentuk YYYY-MM-DD jika lengkap, jadi bisa dibandingkan sebagai teks.
-            const lengkap = (nilai) => /^\d{4}-\d{2}-\d{2}$/.test(nilai);
-            const dalamRentang = (nilai) => nilai >= kolom.min && nilai <= kolom.max;
-
+            // Kembalikan kolom dan teks tombol ke tanggal yang sedang dibuka.
             function kembalikan() {
                 kolom.value = tanggalTampil;
-                pesan.textContent = '';
+                perbaruiTombolTanggal(kolom); // dari public/js/input-tanggal.js
             }
 
-            // Mencoba pindah ke tanggal di kolom. Hasil: pindah, diam (belum lengkap), atau beri pesan.
-            function cobaPindah() {
-                clearTimeout(penghitung);
+            kolom.addEventListener('change', () => {
                 const nilai = kolom.value;
+                pesan.textContent = '';
+                // Dikosongkan lewat tombol Clear di kalender: jangan pindah.
                 if (nilai === '') {
-                    // Dikosongkan (Clear) atau ketikan ditinggal belum lengkap: jangan pindah.
                     kembalikan();
                     return;
                 }
-                if (!lengkap(nilai)) return;
-                if (!dalamRentang(nilai)) {
-                    pesan.textContent = 'Pilih tanggal antara ' + namaTanggal(kolom.min) + ' dan hari ini.';
+                // Format yyyy-mm-dd bisa dibandingkan sebagai teks.
+                if (nilai < kolom.min || nilai > kolom.max) {
+                    pesan.textContent = 'Pilih tanggal antara ' + formatTanggal(kolom.min) + ' dan hari ini.';
+                    kembalikan();
                     return;
                 }
-                pesan.textContent = '';
-                if (nilai === tanggalTampil) return; // sudah di tanggal ini
+                if (nilai === tanggalTampil) return;
                 window.location.href = urlDasar + (urlDasar.includes('?') ? '&' : '?') + 'tanggal=' + nilai;
-            }
-
-            // Setiap perubahan (dari kalender atau ketikan) menunda perpindahan 600 ms.
-            kolom.addEventListener('input', () => {
-                clearTimeout(penghitung);
-                penghitung = setTimeout(cobaPindah, JEDA);
-            });
-
-            // Enter: langsung pindah. preventDefault supaya formulir Cari tidak ikut terkirim.
-            kolom.addEventListener('keydown', (event) => {
-                if (event.key === 'Enter') {
-                    event.preventDefault();
-                    cobaPindah();
-                }
-            });
-
-            // Kolom ditinggalkan dalam keadaan kosong: kembalikan ke tanggal yang sedang ditampilkan.
-            kolom.addEventListener('blur', () => {
-                if (kolom.value === '') kembalikan();
             });
         })();
     </script>

@@ -9,27 +9,36 @@ use Illuminate\Http\Request;
 // Mengatur halaman daftar, tambah, ubah, dan hapus bahan baku.
 class BahanBakuController extends Controller
 {
-    // Halaman daftar bahan baku, dengan pencarian dan pagination.
+    // Halaman daftar bahan baku: semua bahan tanpa pagination (jumlahnya sedikit),
+    // bahan yang menipis paling atas lalu menurut nama.
     public function index(Request $request)
     {
         $cari = $request->query('cari');
 
         $daftarBahanBaku = BahanBaku::query()
+            // Barang masuk terbaru ikut dimuat untuk kolom Harga Beli Terakhir.
+            ->with('barangMasukTerakhir')
             // when(): filter nama hanya dijalankan jika kolom pencarian diisi.
             ->when($cari, fn ($query) => $query->where('nama', 'like', "%{$cari}%"))
+            // (stok <= stok_minimum) bernilai 1 untuk bahan menipis, 0 untuk yang aman; DESC = menipis di atas.
+            ->orderByRaw('(stok <= stok_minimum) DESC')
             ->orderBy('nama')
-            ->paginate(10)
-            // withQueryString(): kata pencarian tetap terbawa saat pindah halaman.
-            ->withQueryString();
+            ->get();
 
-        return view('bahan_baku.index', compact('daftarBahanBaku', 'cari'));
+        // Ringkasan untuk subjudul, dari seluruh bahan (bukan hasil pencarian).
+        $ringkasan = [
+            'jumlah' => BahanBaku::count(),
+            'menipis' => BahanBaku::stokMenipis()->count(),
+        ];
+
+        return view('bahan_baku.index', compact('daftarBahanBaku', 'cari', 'ringkasan'));
     }
 
     // Formulir tambah bahan baku.
     public function create()
     {
         // Objek kosong supaya formulir tambah dan ubah bisa memakai tampilan yang sama.
-        $bahanBaku = new BahanBaku(['stok' => 0, 'stok_minimum' => 0, 'harga_rata_rata' => 0]);
+        $bahanBaku = new BahanBaku(['stok' => 0, 'harga_rata_rata' => 0]);
 
         return view('bahan_baku.create', compact('bahanBaku'));
     }
@@ -37,24 +46,34 @@ class BahanBakuController extends Controller
     // Menyimpan bahan baku baru. Validasi sudah dijalankan oleh BahanBakuRequest.
     public function store(BahanBakuRequest $request)
     {
-        // validated() hanya berisi kolom yang lolos validasi: nama, satuan, stok, stok_minimum.
-        // harga_rata_rata tidak ada di sini, jadi tetap bernilai bawaan 0.
-        $bahanBaku = BahanBaku::create($request->validated());
+        // validated() berisi nama, satuan, dan stok_minimum. Stok dan harga rata-rata selalu mulai dari 0:
+        // stok awal tanpa harga beli akan mencampur harga rata-rata dengan nilai 0, sehingga HPP terlalu kecil
+        // dan laba terlihat lebih besar dari kenyataan. Stok pertama dicatat lewat Barang Masuk.
+        $bahanBaku = BahanBaku::create($request->validated() + ['stok' => 0, 'harga_rata_rata' => 0]);
 
+        // Pesan berhasil beserta tautan ke formulir Barang Masuk dengan bahan ini sudah terpilih.
         return redirect('/bahan-baku')
-            ->with('berhasil', "Bahan baku {$bahanBaku->nama} berhasil ditambahkan.");
+            ->with('berhasil', "Bahan baku {$bahanBaku->nama} berhasil ditambahkan.")
+            ->with('tautan', [
+                'url' => '/barang-masuk/create?bahan_baku_id=' . $bahanBaku->id,
+                'teks' => "Catat barang masuk untuk {$bahanBaku->nama}",
+            ]);
     }
 
     // Formulir ubah bahan baku.
     public function edit(BahanBaku $bahanBaku)
     {
-        return view('bahan_baku.edit', compact('bahanBaku'));
+        return view('bahan_baku.edit', [
+            'bahanBaku' => $bahanBaku,
+            // Satuan dikunci jika sudah dipakai di resep, pembelian, atau stoknya lebih dari 0.
+            'satuanTerkunci' => $bahanBaku->satuanTerkunci(),
+        ]);
     }
 
     // Menyimpan perubahan bahan baku.
     public function update(BahanBakuRequest $request, BahanBaku $bahanBaku)
     {
-        // Saat mengubah, validated() hanya berisi nama, satuan, dan stok_minimum.
+        // validated() hanya berisi nama, satuan, dan stok_minimum.
         // Stok dan harga rata-rata tidak ikut berubah.
         $bahanBaku->update($request->validated());
 

@@ -3,7 +3,7 @@
 @section('judul', 'Tambah Bahan Baku')
 
 @section('konten')
-    <x-kepala-halaman judul="Tambah Bahan Baku" keterangan="Stok awal hanya diisi sekali; selanjutnya stok berubah lewat barang masuk dan penjualan" />
+    <x-kepala-halaman judul="Tambah Bahan Baku" keterangan="Bahan baru mulai dari stok 0. Stok bertambah lewat Barang Masuk dan berkurang lewat penjualan." />
 
     <div class="card kartu-form">
         <div class="card-body">

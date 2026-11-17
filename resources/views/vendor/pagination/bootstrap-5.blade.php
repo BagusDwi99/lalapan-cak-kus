@@ -10,7 +10,7 @@
             dari {{ $paginator->total() }} data
         </div>
 
-        <ul class="pagination mb-0">
+        <ul class="pagination flex-wrap mb-0">
             {{-- Tombol ke halaman sebelumnya --}}
             @if ($paginator->onFirstPage())
                 <li class="page-item disabled"><span class="page-link">&lsaquo; Sebelumnya</span></li>

@@ -42,10 +42,13 @@ class BarangMasukController extends Controller
     }
 
     // Formulir pencatatan barang masuk.
-    public function create()
+    public function create(Request $request)
     {
         return view('barang_masuk.create', [
             'daftarBahan' => BahanBaku::orderBy('nama')->get(),
+            // Bahan yang langsung terpilih: dari isian sebelumnya (validasi gagal), atau dari tautan
+            // "Catat barang masuk untuk ..." setelah menambah bahan baku (?bahan_baku_id=...).
+            'bahanTerpilih' => old('bahan_baku_id', $request->query('bahan_baku_id')),
         ]);
     }
 

@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -14,6 +15,9 @@ class BahanBaku extends Model
 {
     // Nama tabel ditulis manual karena Laravel akan menebak "bahan_bakus" (bahasa Inggris).
     protected $table = 'bahan_baku';
+
+    // Pilihan satuan di formulir bahan baku. Data lama yang memakai satuan lain tetap boleh dipakai.
+    public const DAFTAR_SATUAN = ['kg', 'gram', 'liter', 'ml', 'potong', 'ekor', 'butir', 'buah', 'bungkus', 'ikat'];
 
     // Kolom yang boleh diisi lewat create() atau update().
     protected $fillable = [
@@ -143,5 +147,24 @@ class BahanBaku extends Model
     public function prediksi(): HasMany
     {
         return $this->hasMany(Prediksi::class);
+    }
+
+    // Barang masuk paling baru (tanggal terbaru; jika tanggalnya sama, yang terakhir dicatat).
+    // Dipakai untuk kolom Harga Beli Terakhir di daftar bahan baku.
+    public function barangMasukTerakhir(): HasOne
+    {
+        return $this->hasOne(BarangMasuk::class)->ofMany(['tanggal' => 'max', 'id' => 'max']);
+    }
+
+    /**
+     * Apakah satuan bahan ini sudah tidak boleh diubah.
+     * Terkunci jika sudah punya barang masuk, sudah dipakai di resep menu, atau stoknya lebih dari 0,
+     * karena angka-angka itu sudah dicatat dalam satuan lama (contoh: 1 kg tidak sama dengan 1 gram).
+     */
+    public function satuanTerkunci(): bool
+    {
+        return $this->barangMasuk()->exists()
+            || $this->menu()->exists()
+            || (float) $this->stok > 0;
     }
 }

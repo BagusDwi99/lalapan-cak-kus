@@ -14,6 +14,8 @@
     {{-- Fungsi format bersama (formatRupiah). Dimuat di head supaya sudah siap
          sebelum skrip di dalam isi halaman dijalankan. --}}
     <script src="{{ asset('js/format.js') }}"></script>
+    {{-- Perilaku kolom tanggal (komponen x-input-tanggal), tampil dd/mm/yyyy di semua browser --}}
+    <script src="{{ asset('js/input-tanggal.js') }}"></script>
 </head>
 <body>
 @php
@@ -98,6 +100,10 @@
         @if (session('berhasil'))
             <div class="alert alert-success alert-dismissible fade show">
                 {{ session('berhasil') }}
+                {{-- Tautan langkah berikutnya (tidak wajib), contoh: ->with('tautan', ['url' => ..., 'teks' => ...]) --}}
+                @if (session('tautan'))
+                    <a href="{{ session('tautan')['url'] }}" class="alert-link ms-1">{{ session('tautan')['teks'] }}</a>
+                @endif
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
             </div>
         @endif

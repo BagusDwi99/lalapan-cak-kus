@@ -221,8 +221,10 @@
             .tata-utama { flex-direction: column; }
             .sidebar { position: static; width: auto; height: auto; overflow: visible; padding: 12px 16px; }
             .isi-halaman { margin-left: 0; padding: 16px; }
-            /* Target sentuh minimal 44px */
+            /* Target sentuh minimal 44px: tombol menu, dan semua tombol serta isian di area isi halaman */
             .btn-menu-hp, .sidebar .nav-link, .btn-keluar { min-height: 44px; }
+            .isi-halaman .btn, .isi-halaman .form-control, .isi-halaman .form-select { min-height: 44px; }
+            .isi-halaman .btn { display: inline-flex; align-items: center; justify-content: center; }
             .sidebar .nav-link { display: flex; align-items: center; }
         }
 
@@ -262,6 +264,20 @@
             --bs-btn-hover-color: #fff; --bs-btn-hover-bg: var(--primary); --bs-btn-hover-border-color: var(--primary);
             --bs-btn-active-color: #fff; --bs-btn-active-bg: var(--primary-gelap); --bs-btn-active-border-color: var(--primary-gelap);
             --bs-btn-focus-shadow-rgb: 31, 78, 121;
+        }
+
+        /* ---------- Kolom tanggal (komponen x-input-tanggal): tombol dd/mm/yyyy + input date asli tak terlihat ---------- */
+        .input-tanggal { position: relative; }
+        .input-tanggal-tombol {
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+            min-height: 44px; text-align: left; white-space: nowrap; cursor: pointer; background-color: #fff;
+        }
+        .input-tanggal-tombol svg { flex-shrink: 0; color: var(--teks-muted); }
+        /* Input asli menumpuk tepat di belakang tombol: opacity 0 (bukan display: none) supaya kalender
+           bisa dibuka dan muncul di posisi tombol. pointer-events: none supaya klik mengenai tombol. */
+        .input-tanggal-asli {
+            position: absolute; inset: 0; width: 100%; height: 100%;
+            opacity: 0; pointer-events: none; border: 0; padding: 0;
         }
 
         /* Lencana kategori menu */
