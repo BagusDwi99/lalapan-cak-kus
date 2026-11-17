@@ -26,6 +26,12 @@ class BahanBakuRequest extends FormRequest
     {
         $data = [];
 
+        // Nama: buang spasi di awal dan akhir, dan gabungkan spasi ganda menjadi satu.
+        // Contoh: "  Telur   Ayam " -> "Telur Ayam". \s+ = satu atau lebih spasi/tab berturut-turut.
+        if ($this->has('nama')) {
+            $data['nama'] = trim(preg_replace('/\s+/u', ' ', (string) $this->input('nama')));
+        }
+
         // Stok minimum boleh ditulis dengan koma desimal gaya Indonesia: "4,3" -> "4.3".
         // Jika ada koma, titik dianggap pemisah ribuan dan dibuang dulu ("1.234,5" -> "1234.5").
         if ($this->has('stok_minimum')) {
@@ -58,11 +64,13 @@ class BahanBakuRequest extends FormRequest
         }
 
         return [
-            // Spasi di awal dan akhir sudah dibuang otomatis oleh Laravel (TrimStrings).
-            // min:2 = minimal 2 karakter. regex /\p{L}/u = wajib ada minimal satu huruf (huruf apa pun).
+            // Spasi sudah dirapikan di prepareForValidation(). min:2 = minimal 2 karakter.
+            // Regex: diawali huruf (\p{L} = huruf apa pun), lalu hanya huruf, spasi, tanda hubung,
+            // dan tanda kurung. Contoh sah: "Tempe", "Cabai (rawit)", "Kol-Kubis". Tidak sah: "Tempe123", "//".
+            // Flag u: membaca teks sebagai UTF-8 supaya huruf seperti é tetap dianggap huruf.
             // unique: nama tidak boleh sama dengan bahan lain; ignore() supaya nama milik data itu
             // sendiri tidak dihitung sebagai duplikat saat mengubah.
-            'nama' => ['required', 'string', 'min:2', 'max:255', 'regex:/\p{L}/u', Rule::unique('bahan_baku', 'nama')->ignore($bahanBaku)],
+            'nama' => ['required', 'string', 'min:2', 'max:255', 'regex:/^\p{L}[\p{L}\s\-()]*$/u', Rule::unique('bahan_baku', 'nama')->ignore($bahanBaku)],
             'satuan' => ['required', 'string', Rule::in($satuanSah)],
             'stok_minimum' => ['required', 'numeric', 'min:0', 'max:9999999'],
         ];
@@ -93,7 +101,7 @@ class BahanBakuRequest extends FormRequest
             'max.numeric' => ':attribute terlalu besar.',
             'max.string' => ':attribute maksimal :max karakter.',
             'nama.min' => 'Nama bahan baku minimal 2 karakter.',
-            'nama.regex' => 'Nama bahan baku harus berisi huruf.',
+            'nama.regex' => 'Nama bahan baku hanya boleh berisi huruf, spasi, tanda hubung (-), dan tanda kurung.',
             'nama.unique' => 'Bahan baku dengan nama ini sudah ada.',
             'satuan.in' => 'Pilih satuan dari daftar.',
         ];

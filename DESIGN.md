@@ -235,4 +235,6 @@ Satu baris per keputusan tampilan baru, dengan alasannya.
 - 2026-11-17: Satuan yang sudah terkunci ditampilkan sebagai teks biasa beserta alasannya, bukan pilihan yang dinonaktifkan, supaya tidak terlihat seperti isian yang bisa diubah.
 - 2026-11-17: Di bawah 768px daftar bahan baku menjadi kartu bertumpuk (pasangan label dan nilai, tombol Ubah dan Hapus 44px); jarak tepi ada di sel supaya latar merah baris menipis penuh selebar kartu.
 - 2026-11-17: Di bawah 768px semua tombol dan isian di area isi halaman minimal 44px (aturan di gaya bersama), karena formulir tambah/ubah masih memakai tinggi bawaan 38px.
+- 2026-11-17: Tabel bahan baku tidak lagi dibungkus .table-responsive (tanpa scrollbar di dalam tabel), sama seperti Riwayat Transaksi; tinggi mengikuti jumlah bahan.
+- 2026-11-17: Susunan kartu bertumpuk bahan baku dipakai di bawah 992px (bukan 768px), karena di 768-991px sidebar masih tampil dan tabel 6 kolom (sekitar 600px) lebih lebar dari kartu, sehingga tanpa wadah gulir akan terpotong.
 

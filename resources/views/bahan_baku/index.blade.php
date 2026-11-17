@@ -23,9 +23,11 @@
         .tabel-bahan .sel-kelola { white-space: nowrap; }
         .tabel-bahan .belum-ada { color: var(--teks-muted); }
 
-        /* ===== Layar sempit (HP): setiap bahan menjadi kartu bertumpuk, tanpa geser ke samping =====
+        /* ===== Layar sempit (HP dan tablet, di bawah 992px): setiap bahan menjadi kartu bertumpuk =====
+           Batasnya 992px, bukan 768px: di 768-991px sidebar masih tampil dan tabel 6 kolom (sekitar 600px)
+           lebih lebar dari kartu, padahal tabel tidak lagi dibungkus wadah yang bisa digulir.
            Nama dan lencana di atas, lalu pasangan "label  nilai", lalu tombol Ubah dan Hapus (44px). */
-        @media (max-width: 767.98px) {
+        @media (max-width: 991.98px) {
             .tabel-bahan thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
             .tabel-bahan, .tabel-bahan tbody { display: block; }
             .tabel-bahan tr { display: block; border-bottom: 1px solid var(--card-border); }
@@ -60,7 +62,7 @@
         </form>
 
         <div class="card">
-            <div class="table-responsive">
+            {{-- Tabel langsung di dalam kartu, tanpa pembungkus yang bisa digulir: tinggi mengikuti jumlah bahan. --}}
                 <table class="table table-hover align-middle mb-0 tabel-bahan">
                     <caption class="visually-hidden">Daftar bahan baku, yang perlu segera dibeli di paling atas</caption>
                     <thead class="table-light">
@@ -121,7 +123,6 @@
                         @endforelse
                     </tbody>
                 </table>
-            </div>
         </div>
 
         <p class="small mt-2" style="color: var(--teks-muted);">
