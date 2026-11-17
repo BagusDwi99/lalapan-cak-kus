@@ -35,7 +35,7 @@
         <div class="form-text terjemahan-satuan"></div>
     </td>
     <td class="kol-modal">
-        <span class="label-baris">Modal</span>
+        <span class="label-baris">Perkiraan modal</span>
         <span class="modal-baris">-</span>
     </td>
     <td class="kol-hapus">

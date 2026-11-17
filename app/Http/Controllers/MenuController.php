@@ -11,36 +11,48 @@ use Illuminate\Support\Facades\DB;
 // Mengatur halaman daftar, tambah, ubah, dan hapus menu beserta komposisinya.
 class MenuController extends Controller
 {
-    // Halaman daftar menu dengan modal (HPP) dan untung per porsi.
-    // Menu yang masih dijual di atas, menu yang tidak dijual paling bawah; masing-masing menurut nama.
+    // Halaman daftar menu dengan resep, modal (HPP), dan untung per porsi.
+    // Semua menu tanpa pagination (jumlahnya sedikit), dikelompokkan: Menu Utama, Tambahan,
+    // lalu Tidak dijual paling bawah. Pencarian nama dilakukan di browser saat diketik.
     public function index(Request $request)
     {
-        $cari = $request->query('cari');
-
-        $daftarMenu = Menu::query()
+        $semuaMenu = Menu::query()
             // with('bahanBaku'): ambil komposisi sekaligus, supaya tidak query berulang per menu.
             ->with('bahanBaku')
-            ->when($cari, fn ($query) => $query->where('nama', 'like', "%{$cari}%"))
-            ->orderByDesc('dijual')
             ->orderBy('nama')
-            ->paginate(10)
-            ->withQueryString();
+            ->get();
 
         // Perkiraan HPP dan laba hanya untuk owner, sama seperti di modul transaksi.
         $tampilkanLaba = $request->user()->bolehLihatLaba();
 
-        // Hitung perkiraan HPP (method model Menu) dan laba kotor untuk setiap menu di halaman ini.
+        // Hitung perkiraan HPP (method model Menu) dan laba kotor untuk setiap menu.
         // Nilainya hanya untuk ditampilkan, tidak disimpan ke basis data.
         // Untuk kasir tidak dihitung sama sekali, jadi angkanya tidak pernah sampai ke tampilan.
         if ($tampilkanLaba) {
-            foreach ($daftarMenu as $menu) {
+            foreach ($semuaMenu as $menu) {
                 $menu->perkiraan_hpp = $menu->hitungHppPerPorsi();
                 $menu->perkiraan_laba = $menu->harga_jual - $menu->perkiraan_hpp;
                 $menu->persen_untung = Menu::hitungPersenUntung($menu->perkiraan_laba, (float) $menu->harga_jual);
             }
         }
 
-        return view('menu.index', compact('daftarMenu', 'cari', 'tampilkanLaba'));
+        // Tiga kelompok sesuai urutan tampil. Kelompok yang kosong tidak ditampilkan.
+        $kelompok = [
+            'Menu Utama' => $semuaMenu->filter(fn ($menu) => $menu->dijual && $menu->kategori === 'utama'),
+            'Tambahan' => $semuaMenu->filter(fn ($menu) => $menu->dijual && $menu->kategori === 'tambahan'),
+            'Tidak dijual' => $semuaMenu->reject(fn ($menu) => $menu->dijual),
+        ];
+
+        // Ringkasan untuk subjudul. Jumlah rugi hanya dihitung untuk owner (butuh HPP).
+        $menuDijual = $semuaMenu->where('dijual', true);
+        $ringkasan = [
+            'jumlah' => $semuaMenu->count(),
+            'dijual' => $menuDijual->count(),
+            'tidakDijual' => $semuaMenu->count() - $menuDijual->count(),
+            'rugi' => $tampilkanLaba ? $menuDijual->filter(fn ($menu) => $menu->perkiraan_laba < 0)->count() : null,
+        ];
+
+        return view('menu.index', compact('kelompok', 'ringkasan', 'tampilkanLaba'));
     }
 
     // Formulir tambah menu.

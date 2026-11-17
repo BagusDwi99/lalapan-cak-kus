@@ -1,6 +1,7 @@
 {{--
     Isian formulir yang dipakai bersama oleh halaman tambah dan ubah menu.
-    Variabel: $menu, $komposisi (baris-baris komposisi), $daftarBahan (bahan baku beserta harga rata-ratanya).
+    Variabel: $menu, $komposisi (baris-baris komposisi), $daftarBahan (bahan baku beserta harga rata-ratanya),
+    $labelSimpan (tulisan tombol simpan).
     Halaman ini khusus owner, jadi harga rata-rata bahan boleh dikirim ke browser untuk menghitung modal.
 --}}
 @php
@@ -21,7 +22,9 @@
     .label-baris { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     /* Lebar tetap untuk kolom kecil, sisanya untuk nama bahan (kartu formulir hanya 640px) */
     .tabel-komposisi .kol-modal { width: 125px; text-align: right; }
-    .tabel-komposisi .kol-jumlah { width: 175px; }
+    .tabel-komposisi .kol-jumlah { width: 190px; }
+    /* Kotak satuan selebar tetap (muat "bungkus"), supaya semua kotak input jumlah sama lebar */
+    .tabel-komposisi .satuan-bahan { flex: 0 0 88px; justify-content: center; }
     .tabel-komposisi .kol-hapus { width: 76px; text-align: right; }
     .tabel-komposisi td { vertical-align: top; }
     .tabel-komposisi .modal-baris { display: inline-block; padding-top: 7px; }
@@ -41,6 +44,18 @@
     .ringkasan-menu .rugi { color: var(--danger); }
     .catatan-belum-lengkap { padding: 8px 12px; border-radius: 8px; background: #FDF6E3; color: #7A5C18; border: 1px solid #E8D9A8; }
 
+    /* Layar lebar (>= 1200px): ringkasan pindah ke kolom kanan dan tetap terlihat saat halaman digulir (sticky).
+       Semua isian ada di kolom kiri. grid-row span 20 membuat ringkasan menempati seluruh tinggi kolom kiri,
+       sehingga bisa "menempel" sepanjang formulir. Di layar kecil ringkasan tetap di bawah tabel komposisi. */
+    @media (min-width: 1200px) {
+        .kartu-form.kartu-form-menu { max-width: 1040px; }
+        .tata-letak-menu { display: grid; grid-template-columns: minmax(0, 1fr) 320px; column-gap: 32px; }
+        .tata-letak-menu > * { grid-column: 1; }
+        /* Tombol tidak melebar sepenuh kolom (bawaan grid meregangkan setiap isi kolom) */
+        .tata-letak-menu > #tombol-tambah-bahan { justify-self: start; }
+        .tata-letak-menu > .ringkasan-menu { grid-column: 2; grid-row: 1 / span 20; align-self: start; position: sticky; top: 24px; margin-bottom: 0 !important; }
+    }
+
     /* HP: setiap baris komposisi menjadi kartu bertumpuk dengan label terlihat */
     @media (max-width: 575.98px) {
         .tabel-komposisi thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -54,6 +69,9 @@
         .tabel-komposisi .tombol-hapus-baris { min-height: 44px; width: 100%; }
     }
 </style>
+
+{{-- Pembungkus tata letak: satu kolom di layar kecil, dua kolom (isian | ringkasan) di layar >= 1200px --}}
+<div class="tata-letak-menu">
 
 <div class="mb-3">
     <label for="nama" class="form-label">Nama Menu</label>
@@ -112,7 +130,8 @@
         <tr>
             <th scope="col">Bahan Baku</th>
             <th scope="col" class="kol-jumlah">Jumlah per Porsi</th>
-            <th scope="col" class="kol-modal">Modal</th>
+            {{-- "Perkiraan": angka di kolom ini memakai tanda ≈ karena dihitung dari harga rata-rata saat ini --}}
+            <th scope="col" class="kol-modal">Perkiraan Modal</th>
             <th scope="col" class="kol-hapus"><span class="visually-hidden">Hapus baris</span></th>
         </tr>
     </thead>
@@ -130,11 +149,13 @@
 <section class="ringkasan-menu mb-3" aria-labelledby="judul-ringkasan-menu">
     <h3 class="fs-6 fw-semibold mb-2" id="judul-ringkasan-menu">Ringkasan per porsi</h3>
     <dl>
-        <div class="baris"><dt>Modal per Porsi</dt><dd id="ringkasan-modal">-</dd></div>
         <div class="baris"><dt>Harga Jual</dt><dd id="ringkasan-harga">-</dd></div>
+        <div class="baris"><dt>Modal per Porsi</dt><dd id="ringkasan-modal">-</dd></div>
         <div class="baris"><dt>Untung per Porsi</dt><dd id="ringkasan-untung">-</dd></div>
-        <div class="baris"><dt>Persentase Untung</dt><dd id="ringkasan-persen">-</dd></div>
+        <div class="baris"><dt>Untung dari harga jual</dt><dd id="ringkasan-persen">-</dd></div>
     </dl>
+    {{-- Contoh "Dari setiap Rp10.000 penjualan, untungnya sekitar Rp7.300." Diisi JavaScript dari persentase di atas. --}}
+    <p class="small mt-1 mb-0" id="ringkasan-per-10000" style="color: var(--teks-muted);"></p>
     <p class="small catatan-belum-lengkap mt-2 mb-0 d-none" id="ringkasan-belum-lengkap">
         Ringkasan belum lengkap: ada bahan yang belum punya harga (belum ada barang masuk), jadi modal sebenarnya lebih besar.
     </p>
@@ -146,6 +167,13 @@
         Perubahan harga dan resep berlaku untuk transaksi berikutnya. Transaksi sebelumnya tidak berubah.
     </p>
 @endif
+
+<div class="d-flex flex-wrap gap-2">
+    <button type="submit" class="btn btn-primary">{{ $labelSimpan }}</button>
+    <a href="/menu" class="btn btn-outline-secondary">Batal</a>
+</div>
+
+</div>{{-- akhir .tata-letak-menu --}}
 
 {{-- Cetakan baris kosong. Tidak tampil di layar; JavaScript menyalinnya
      setiap kali tombol "Tambah Bahan" ditekan. __INDEX__ diganti nomor baris. --}}
@@ -259,6 +287,13 @@
             ambil('ringkasan-persen').textContent = r.persen !== null ? r.persen + '%' : '-';
             ambil('ringkasan-untung').classList.toggle('rugi', r.untung !== null && r.untung < 0);
             ambil('ringkasan-persen').classList.toggle('rugi', r.persen !== null && r.untung < 0);
+
+            // Penjelasan persentase dalam rupiah: persen x Rp100 = untung dari setiap Rp10.000 penjualan.
+            let teks10000 = '';
+            if (r.persen > 0) teks10000 = `Dari setiap Rp10.000 penjualan, untungnya sekitar ${formatRupiah(r.persen * 100)}.`;
+            else if (r.persen < 0) teks10000 = `Dari setiap Rp10.000 penjualan, ruginya sekitar ${formatRupiah(-r.persen * 100)}.`;
+            else if (r.persen === 0) teks10000 = 'Dari setiap Rp10.000 penjualan, hampir tidak ada untung.';
+            ambil('ringkasan-per-10000').textContent = teks10000;
             ambil('ringkasan-belum-lengkap').classList.toggle('d-none', !r.belumLengkap);
 
             const peringatan = ambil('peringatan-rugi');
@@ -290,6 +325,9 @@
                 const tombol = baris.querySelector('.tombol-hapus-baris');
                 const pilihan = baris.querySelector('.pilih-bahan').selectedOptions[0];
                 tombol.disabled = tunggal;
+                // Keterangan saat tombol nonaktif (tampil saat kursor di atas tombol)
+                if (tunggal) tombol.title = 'Menu harus punya minimal satu bahan.';
+                else tombol.removeAttribute('title');
                 tombol.setAttribute('aria-label', 'Hapus ' + (pilihan && pilihan.value ? pilihan.text : 'baris kosong'));
             });
         }
