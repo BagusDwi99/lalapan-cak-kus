@@ -27,7 +27,7 @@ Objek penelitian: Warung Lalapan Cak Kus, Ketewel, Sukawati, Gianyar.
 ## Sepuluh tabel
 1. users — owner dan admin/kasir, ada kolom peran
 2. bahan_baku — nama, satuan, stok, stok_minimum, harga_rata_rata
-3. menu — nama, kategori, harga_jual
+3. menu — nama, kategori, harga_jual, dijual (boolean, default true)
    Kategori: utama atau tambahan. Menu berkategori tambahan adalah topping yang dijual
    sebagai baris menu tersendiri supaya stok, HPP, dan data prediksi tetap terhitung otomatis.
 4. menu_bahan_baku — pivot menu dan bahan baku, jumlah pemakaian per porsi
@@ -106,6 +106,16 @@ Pakai istilah ini persis, jangan diganti sinonim:
   Rute ubah dan hapus memang sengaja tidak dibuat.
 - Transaksi dan barang masuk ditolak kalau tanggalnya sudah ada di tutup_buku.
 - biaya_operasional BOLEH diubah dan dihapus, karena sifatnya beban bulanan.
+
+## Status jual menu (kolom dijual)
+- Menu yang pernah terjual TIDAK BOLEH dihapus supaya riwayat utuh. Untuk berhenti
+  menjual, owner mengubah statusnya menjadi Tidak dijual (kotak centang "Masih dijual").
+- Halaman Kasir hanya menampilkan menu yang dijual (Menu::dijual()). TransaksiRequest
+  menolak menu yang tidak dijual walaupun dikirim lewat request langsung:
+  "Menu <nama> sudah tidak dijual."
+- Riwayat transaksi, laporan, dan laba rugi tetap menampilkan menu lama apa adanya
+  (tidak memakai scope dijual).
+- Di daftar menu, menu yang tidak dijual tampil paling bawah, abu-abu, lencana "Tidak dijual".
 
 ## Hak akses
 - Kasir HANYA boleh mengakses: Dasbor, Kasir (mencatat transaksi penjualan),

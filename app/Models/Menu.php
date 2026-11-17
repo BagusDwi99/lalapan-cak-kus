@@ -16,11 +16,20 @@ class Menu extends Model
         'nama',
         'kategori', // 'utama' atau 'tambahan' (topping)
         'harga_jual',
+        'dijual', // true = tampil di halaman Kasir; false = sudah berhenti dijual
     ];
 
     protected $casts = [
         'harga_jual' => 'decimal:2',
+        'dijual' => 'boolean',
     ];
+
+    // Scope: hanya menu yang masih dijual (untuk halaman Kasir). Cara pakai: Menu::dijual()->get()
+    // Riwayat transaksi, laporan, dan laba rugi TIDAK memakai scope ini, supaya menu lama tetap tampil.
+    public function scopeDijual(Builder $query): void
+    {
+        $query->where('dijual', true);
+    }
 
     // Scope: hanya menu utama. Cara pakai: Menu::utama()->get()
     public function scopeUtama(Builder $query): void
@@ -114,5 +123,20 @@ class Menu extends Model
         }
 
         return round($hpp, 2);
+    }
+
+    /**
+     * Persentase untung terhadap harga jual, dibulatkan ke bilangan bulat.
+     * Rumus: untung per porsi / harga jual x 100. Contoh: 2.820,74 / 15.000 x 100 = 18,8 -> 19.
+     * Formulir menu menghitung hal yang sama di browser dengan pembulatan yang sama
+     * (bilangan negatif dibulatkan menjauhi nol, seperti round() di PHP).
+     */
+    public static function hitungPersenUntung(float $untungPerPorsi, float $hargaJual): ?int
+    {
+        if ($hargaJual <= 0) {
+            return null;
+        }
+
+        return (int) round($untungPerPorsi / $hargaJual * 100);
     }
 }

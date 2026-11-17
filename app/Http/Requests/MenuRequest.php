@@ -17,6 +17,36 @@ class MenuRequest extends FormRequest
         return true;
     }
 
+    // Merapikan isian sebelum divalidasi:
+    // - Harga jual diketik dengan titik ribuan ("13.000") -> 13000.
+    // - Jumlah per porsi boleh memakai koma desimal ("0,15") -> 0.15. Jika ada koma, titik dianggap ribuan.
+    // - Kotak centang "Masih dijual": tercentang = true, tidak tercentang (tidak terkirim) = false.
+    protected function prepareForValidation(): void
+    {
+        $data = ['dijual' => $this->boolean('dijual')];
+
+        if (is_string($this->harga_jual)) {
+            $harga = str_replace([' ', 'Rp', '.'], '', $this->harga_jual);
+            $data['harga_jual'] = str_replace(',', '.', $harga);
+        }
+
+        if (is_array($this->komposisi)) {
+            $data['komposisi'] = array_map(function ($baris) {
+                if (is_array($baris) && is_string($baris['jumlah'] ?? null)) {
+                    $jumlah = str_replace(' ', '', $baris['jumlah']);
+                    if (str_contains($jumlah, ',')) {
+                        $jumlah = str_replace(',', '.', str_replace('.', '', $jumlah));
+                    }
+                    $baris['jumlah'] = $jumlah;
+                }
+
+                return $baris;
+            }, $this->komposisi);
+        }
+
+        $this->merge($data);
+    }
+
     public function rules(): array
     {
         return [
@@ -24,6 +54,7 @@ class MenuRequest extends FormRequest
             // in: hanya boleh salah satu dari dua pilihan ini.
             'kategori' => ['required', Rule::in(['utama', 'tambahan'])],
             'harga_jual' => ['required', 'numeric', 'gt:0', 'max:9999999999'],
+            'dijual' => ['required', 'boolean'],
 
             // Minimal satu baris komposisi.
             'komposisi' => ['required', 'array', 'min:1'],
@@ -32,7 +63,9 @@ class MenuRequest extends FormRequest
             // exists: bahan baku harus benar-benar ada di tabel bahan_baku.
             // distinct: bahan baku yang sama tidak boleh dipilih di dua baris.
             'komposisi.*.bahan_baku_id' => ['required', 'integer', 'exists:bahan_baku,id', 'distinct'],
-            'komposisi.*.jumlah' => ['required', 'numeric', 'gt:0', 'max:999999'],
+            // decimal:0,3: paling banyak 3 angka di belakang koma, sama dengan kolom jumlah decimal(10,3).
+            // Tanpa ini 0,1234 tersimpan 0,123 sehingga modal di formulir berbeda dengan di daftar.
+            'komposisi.*.jumlah' => ['required', 'numeric', 'gt:0', 'max:999999', 'decimal:0,3'],
         ];
     }
 
@@ -53,6 +86,7 @@ class MenuRequest extends FormRequest
             'komposisi.*.bahan_baku_id.integer' => 'Pilihan bahan baku tidak valid.',
             'komposisi.*.bahan_baku_id.exists' => 'Bahan baku tidak ditemukan.',
             'komposisi.*.bahan_baku_id.distinct' => 'Bahan baku ini sudah dipilih di baris lain.',
+            'komposisi.*.jumlah.decimal' => 'Jumlah per porsi paling banyak 3 angka di belakang koma.',
         ];
     }
 
@@ -62,14 +96,14 @@ class MenuRequest extends FormRequest
             'nama' => 'Nama menu',
             'kategori' => 'Kategori',
             'harga_jual' => 'Harga jual',
-            'komposisi.*.jumlah' => 'Jumlah pemakaian',
+            'komposisi.*.jumlah' => 'Jumlah per porsi',
         ];
     }
 
-    // Data untuk tabel menu: hanya nama dan harga jual.
+    // Data untuk tabel menu: nama, kategori, harga jual, dan status jual.
     public function dataMenu(): array
     {
-        return $this->safe()->only(['nama', 'kategori', 'harga_jual']);
+        return $this->safe()->only(['nama', 'kategori', 'harga_jual', 'dijual']);
     }
 
     // Data untuk tabel pivot menu_bahan_baku, dalam bentuk yang dipahami sync():

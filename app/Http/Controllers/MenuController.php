@@ -11,7 +11,8 @@ use Illuminate\Support\Facades\DB;
 // Mengatur halaman daftar, tambah, ubah, dan hapus menu beserta komposisinya.
 class MenuController extends Controller
 {
-    // Halaman daftar menu dengan perkiraan HPP dan laba kotor per porsi.
+    // Halaman daftar menu dengan modal (HPP) dan untung per porsi.
+    // Menu yang masih dijual di atas, menu yang tidak dijual paling bawah; masing-masing menurut nama.
     public function index(Request $request)
     {
         $cari = $request->query('cari');
@@ -20,6 +21,7 @@ class MenuController extends Controller
             // with('bahanBaku'): ambil komposisi sekaligus, supaya tidak query berulang per menu.
             ->with('bahanBaku')
             ->when($cari, fn ($query) => $query->where('nama', 'like', "%{$cari}%"))
+            ->orderByDesc('dijual')
             ->orderBy('nama')
             ->paginate(10)
             ->withQueryString();
@@ -34,6 +36,7 @@ class MenuController extends Controller
             foreach ($daftarMenu as $menu) {
                 $menu->perkiraan_hpp = $menu->hitungHppPerPorsi();
                 $menu->perkiraan_laba = $menu->harga_jual - $menu->perkiraan_hpp;
+                $menu->persen_untung = Menu::hitungPersenUntung($menu->perkiraan_laba, (float) $menu->harga_jual);
             }
         }
 
@@ -79,7 +82,8 @@ class MenuController extends Controller
         // [['bahan_baku_id' => 1, 'jumlah' => 1], ['bahan_baku_id' => 6, 'jumlah' => 0.15], ...]
         $komposisiLama = $menu->bahanBaku->map(fn ($bahan) => [
             'bahan_baku_id' => $bahan->id,
-            'jumlah' => $bahan->pivot->jumlah + 0, // + 0 mengubah "0.150" menjadi 0.15
+            // + 0 mengubah "0.150" menjadi 0.15, lalu titik diganti koma supaya tampil gaya Indonesia ("0,15").
+            'jumlah' => str_replace('.', ',', (string) ($bahan->pivot->jumlah + 0)),
         ])->all();
 
         $komposisi = old('komposisi', $komposisiLama);
@@ -111,9 +115,10 @@ class MenuController extends Controller
         $jumlahTerjual = $menu->detailTransaksi()->count();
 
         if ($jumlahTerjual > 0) {
+            // Riwayat penjualan harus utuh, jadi menu tidak dihapus. Untuk berhenti menjual, ubah statusnya.
             return back()->with('gagal',
-                "Menu {$menu->nama} tidak dapat dihapus karena sudah pernah terjual "
-                . "(tercatat di {$jumlahTerjual} transaksi). Data ini dibutuhkan untuk laporan penjualan dan laba.");
+                'Menu ini sudah pernah terjual sehingga tidak bisa dihapus. '
+                . 'Ubah statusnya menjadi Tidak dijual agar tidak tampil di halaman Kasir.');
         }
 
         $nama = $menu->nama;
@@ -124,9 +129,16 @@ class MenuController extends Controller
         return redirect('/menu')->with('berhasil', "Menu {$nama} berhasil dihapus.");
     }
 
-    // Daftar bahan baku untuk pilihan dropdown di formulir.
+    // Daftar bahan baku untuk pilihan dropdown dan perhitungan modal di formulir.
+    // Harga rata-rata ikut dikirim ke browser (sebagai JSON) supaya modal per porsi terhitung langsung.
+    // Aman karena halaman menu khusus owner (middleware peran:owner); kasir tidak pernah membuka halaman ini.
     private function daftarBahan()
     {
-        return BahanBaku::orderBy('nama')->get(['id', 'nama', 'satuan']);
+        return BahanBaku::orderBy('nama')->get(['id', 'nama', 'satuan', 'harga_rata_rata'])->map(fn ($bahan) => [
+            'id' => $bahan->id,
+            'nama' => $bahan->nama,
+            'satuan' => $bahan->satuan,
+            'harga_rata_rata' => (float) $bahan->harga_rata_rata,
+        ]);
     }
 }

@@ -16,7 +16,9 @@ class KasirController extends Controller
     {
         // Data untuk halaman kasir. Sengaja hanya nama, harga jual, stok, dan komposisi:
         // HPP, harga rata-rata, dan laba TIDAK dikirim ke browser.
-        $semuaMenu = Menu::with('bahanBaku')->orderBy('nama')->get();
+        // Hanya menu yang masih dijual (kolom dijual). Menu yang sudah berhenti dijual tidak tampil di sini,
+        // tetapi tetap tampil di riwayat transaksi, laporan, dan laba rugi.
+        $semuaMenu = Menu::dijual()->with('bahanBaku')->orderBy('nama')->get();
 
         $daftarMenu = $semuaMenu->map(function ($menu) {
             return [

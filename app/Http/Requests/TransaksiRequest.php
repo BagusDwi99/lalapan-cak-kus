@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Menu;
 use App\Models\TutupBuku;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -64,14 +65,22 @@ class TransaksiRequest extends FormRequest
         ];
     }
 
-    // Pemeriksaan tambahan setelah aturan di atas: tolak jika hari ini sudah ditutup buku,
-    // supaya rekap di tutup_buku tetap sama dengan transaksi yang tercatat.
+    // Pemeriksaan tambahan setelah aturan di atas:
+    // 1. Tolak jika hari ini sudah ditutup buku, supaya rekap di tutup_buku tetap sama dengan transaksi yang tercatat.
+    // 2. Tolak menu yang sudah tidak dijual, walaupun dikirim lewat permintaan langsung (bukan dari halaman Kasir).
     public function after(): array
     {
         return [
             function (Validator $validator) {
                 if (TutupBuku::whereDate('tanggal', today())->exists()) {
                     $validator->errors()->add('tanggal', 'Hari ini sudah ditutup buku, transaksi tidak dapat dicatat.');
+                }
+            },
+            function (Validator $validator) {
+                $idMenu = collect($this->input('item', []))->pluck('menu_id')->filter(fn ($id) => is_numeric($id));
+                $tidakDijual = Menu::whereIn('id', $idMenu)->where('dijual', false)->orderBy('nama')->pluck('nama');
+                foreach ($tidakDijual as $nama) {
+                    $validator->errors()->add('item', "Menu {$nama} sudah tidak dijual.");
                 }
             },
         ];

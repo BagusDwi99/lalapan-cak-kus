@@ -1,14 +1,59 @@
 {{--
     Isian formulir yang dipakai bersama oleh halaman tambah dan ubah menu.
-    Variabel: $menu, $komposisi (baris-baris komposisi), $daftarBahan (pilihan bahan baku).
+    Variabel: $menu, $komposisi (baris-baris komposisi), $daftarBahan (bahan baku beserta harga rata-ratanya).
+    Halaman ini khusus owner, jadi harga rata-rata bahan boleh dikirim ke browser untuk menghitung modal.
 --}}
 @php
-    // Daftar satuan per bahan, contoh: [1 => 'potong', 6 => 'kg'].
-    $satuanBahan = $daftarBahan->pluck('satuan', 'id');
-
     // Nomor untuk baris baru yang ditambahkan lewat JavaScript, dimulai setelah nomor terbesar.
     $indeksBerikutnya = empty($komposisi) ? 0 : max(array_map('intval', array_keys($komposisi))) + 1;
+
+    // Harga jual awal: isian sebelumnya (teks asli, contoh "13.000") atau dari basis data dengan titik ribuan.
+    $hargaAwal = old('harga_jual', $menu->exists ? number_format((float) $menu->harga_jual, 0, ',', '.') : '');
+
+    // Status jual awal: isian sebelumnya ("1"/"0"), dari basis data, atau tercentang untuk menu baru.
+    $dijualAwal = (bool) old('dijual', $menu->exists ? $menu->dijual : true);
 @endphp
+
+{{-- Gaya khusus formulir menu --}}
+<style>
+    /* Label isian di baris komposisi: tidak terlihat di layar lebar (sudah ada judul kolom),
+       tetap dibaca pembaca layar, dan terlihat di HP saat tabel bertumpuk */
+    .label-baris { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    /* Lebar tetap untuk kolom kecil, sisanya untuk nama bahan (kartu formulir hanya 640px) */
+    .tabel-komposisi .kol-modal { width: 125px; text-align: right; }
+    .tabel-komposisi .kol-jumlah { width: 175px; }
+    .tabel-komposisi .kol-hapus { width: 76px; text-align: right; }
+    .tabel-komposisi td { vertical-align: top; }
+    .tabel-komposisi .modal-baris { display: inline-block; padding-top: 7px; }
+    /* Harga rata-rata bahan masih 0: teks peringatan kuning kalem (tidak memblokir) */
+    .teks-belum-ada-harga { color: #7A5C18; font-size: 13px; padding-top: 0 !important; }
+
+    /* Kotak centang Masih dijual: label ikut bisa diklik, target sentuh minimal 44px */
+    .kotak-dijual .form-check-label { min-height: 44px; display: inline-flex; align-items: center; cursor: pointer; }
+    .kotak-dijual .form-check-input { margin-top: 14px; }
+
+    /* Ringkasan modal dan untung */
+    .ringkasan-menu { background: #F7F9FB; border: 1px solid var(--card-border); border-radius: 8px; padding: 14px 16px; }
+    .ringkasan-menu dl { margin: 0; }
+    .ringkasan-menu .baris { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
+    .ringkasan-menu dt { font-weight: 400; color: var(--teks-muted); }
+    .ringkasan-menu dd { margin: 0; font-weight: 600; text-align: right; }
+    .ringkasan-menu .rugi { color: var(--danger); }
+    .catatan-belum-lengkap { padding: 8px 12px; border-radius: 8px; background: #FDF6E3; color: #7A5C18; border: 1px solid #E8D9A8; }
+
+    /* HP: setiap baris komposisi menjadi kartu bertumpuk dengan label terlihat */
+    @media (max-width: 575.98px) {
+        .tabel-komposisi thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+        .tabel-komposisi, .tabel-komposisi tbody, .tabel-komposisi tr, .tabel-komposisi td { display: block; width: auto !important; }
+        .tabel-komposisi tr { padding: 12px 0; border-bottom: 1px solid var(--card-border); }
+        .tabel-komposisi td { border: 0 !important; padding: 4px 0 !important; text-align: left !important; }
+        .label-baris { position: static; width: auto; height: auto; overflow: visible; clip: auto; display: block; margin-bottom: 4px; font-size: 13px; color: var(--teks-muted); }
+        .tabel-komposisi .kol-modal { display: flex; justify-content: space-between; }
+        .tabel-komposisi .kol-modal .label-baris { margin: 0; }
+        .tabel-komposisi .modal-baris { padding-top: 0; text-align: right; }
+        .tabel-komposisi .tombol-hapus-baris { min-height: 44px; width: 100%; }
+    }
+</style>
 
 <div class="mb-3">
     <label for="nama" class="form-label">Nama Menu</label>
@@ -32,14 +77,28 @@
     @enderror
 </div>
 
-<div class="mb-4">
-    <label for="harga_jual" class="form-label">Harga Jual (Rp)</label>
-    <input type="number" id="harga_jual" name="harga_jual" step="1" min="0"
-           value="{{ old('harga_jual', $menu->exists ? $menu->harga_jual + 0 : '') }}"
-           class="form-control @error('harga_jual') is-invalid @enderror">
-    @error('harga_jual')
-        <div class="invalid-feedback">{{ $message }}</div>
-    @enderror
+<div class="mb-3">
+    <label for="harga_jual" class="form-label">Harga Jual</label>
+    {{-- Teks biasa tanpa panah: titik ribuan muncul saat diketik (13000 -> 13.000).
+         Titiknya dibuang lagi di MenuRequest, jadi yang tersimpan angka murni 13000. --}}
+    <div class="input-group has-validation" style="max-width: 260px;">
+        <span class="input-group-text">Rp</span>
+        <input type="text" id="harga_jual" name="harga_jual" value="{{ $hargaAwal }}" inputmode="numeric" autocomplete="off"
+               placeholder="contoh: 13.000" class="form-control @error('harga_jual') is-invalid @enderror">
+        @error('harga_jual')
+            <div class="invalid-feedback">{{ $message }}</div>
+        @enderror
+    </div>
+</div>
+
+<div class="mb-4 form-check kotak-dijual">
+    {{-- Isian tersembunyi "0" dikirim jika kotak tidak dicentang (kotak yang tidak dicentang tidak ikut terkirim) --}}
+    <input type="hidden" name="dijual" value="0">
+    <input type="checkbox" id="dijual" name="dijual" value="1" class="form-check-input" @checked($dijualAwal) aria-describedby="bantuan-dijual">
+    <label for="dijual" class="form-check-label">Masih dijual</label>
+    <div class="form-text mt-0" id="bantuan-dijual">
+        Hapus centang untuk berhenti menjual menu ini. Menu tidak tampil di halaman Kasir, tetapi riwayat penjualannya tetap ada.
+    </div>
 </div>
 
 <h2 class="h5">Komposisi Bahan Baku per Porsi</h2>
@@ -48,13 +107,13 @@
     <div class="alert alert-danger py-2">{{ $message }}</div>
 @enderror
 
-<table class="table align-middle mb-2">
+<table class="table mb-2 tabel-komposisi">
     <thead class="table-light">
         <tr>
-            <th>Bahan Baku</th>
-            <th style="width: 170px;">Jumlah per Porsi</th>
-            <th style="width: 90px;">Satuan</th>
-            <th style="width: 80px;"></th>
+            <th scope="col">Bahan Baku</th>
+            <th scope="col" class="kol-jumlah">Jumlah per Porsi</th>
+            <th scope="col" class="kol-modal">Modal</th>
+            <th scope="col" class="kol-hapus"><span class="visually-hidden">Hapus baris</span></th>
         </tr>
     </thead>
     <tbody id="daftar-komposisi">
@@ -64,7 +123,29 @@
     </tbody>
 </table>
 
-<button type="button" id="tombol-tambah-bahan" class="btn btn-outline-primary btn-sm mb-4">+ Tambah Bahan</button>
+<button type="button" id="tombol-tambah-bahan" class="btn btn-outline-primary btn-sm mb-4">Tambah Bahan</button>
+
+{{-- Ringkasan: terhitung langsung setiap kali harga jual atau komposisi berubah.
+     Rumus modal sama dengan Menu::hitungHppPerPorsi(): jumlah (pemakaian x harga rata-rata), dibulatkan 2 desimal. --}}
+<section class="ringkasan-menu mb-3" aria-labelledby="judul-ringkasan-menu">
+    <h3 class="fs-6 fw-semibold mb-2" id="judul-ringkasan-menu">Ringkasan per porsi</h3>
+    <dl>
+        <div class="baris"><dt>Modal per Porsi</dt><dd id="ringkasan-modal">-</dd></div>
+        <div class="baris"><dt>Harga Jual</dt><dd id="ringkasan-harga">-</dd></div>
+        <div class="baris"><dt>Untung per Porsi</dt><dd id="ringkasan-untung">-</dd></div>
+        <div class="baris"><dt>Persentase Untung</dt><dd id="ringkasan-persen">-</dd></div>
+    </dl>
+    <p class="small catatan-belum-lengkap mt-2 mb-0 d-none" id="ringkasan-belum-lengkap">
+        Ringkasan belum lengkap: ada bahan yang belum punya harga (belum ada barang masuk), jadi modal sebenarnya lebih besar.
+    </p>
+    <div class="alert alert-danger mt-2 mb-0 d-none" id="peringatan-rugi" role="status"></div>
+</section>
+
+@if ($menu->exists)
+    <p class="small mb-3" style="color: var(--teks-muted);">
+        Perubahan harga dan resep berlaku untuk transaksi berikutnya. Transaksi sebelumnya tidak berubah.
+    </p>
+@endif
 
 {{-- Cetakan baris kosong. Tidak tampil di layar; JavaScript menyalinnya
      setiap kali tombol "Tambah Bahan" ditekan. __INDEX__ diganti nomor baris. --}}
@@ -72,43 +153,226 @@
     @include('menu._baris_komposisi', ['i' => '__INDEX__', 'baris' => []])
 </template>
 
+{{-- Modal konfirmasi jika menu rugi. Bisa ditutup dengan Kembali, tombol X, atau Escape. --}}
+<div class="modal fade" id="modal-rugi" tabindex="-1" aria-labelledby="judul-modal-rugi" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="judul-modal-rugi">Harga jual di bawah modal</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kembali"></button>
+            </div>
+            <div class="modal-body" id="teks-modal-rugi"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Kembali</button>
+                <button type="button" class="btn btn-danger" id="tombol-tetap-simpan">Tetap Simpan</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
-    const daftarKomposisi = document.getElementById('daftar-komposisi');
-    const templateBaris = document.getElementById('template-baris');
-    let indeksBerikutnya = {{ $indeksBerikutnya }};
+    (function () {
+        // Bahan baku dari server: id, nama, satuan, harga rata-rata saat ini.
+        const daftarBahan = @json($daftarBahan);
+        const petaBahan = new Map(daftarBahan.map((bahan) => [String(bahan.id), bahan]));
 
-    // Tombol Hapus dinonaktifkan jika tinggal satu baris (minimal satu bahan).
-    function perbaruiTombolHapus() {
-        const semuaBaris = daftarKomposisi.querySelectorAll('.baris-komposisi');
-        semuaBaris.forEach(function (baris) {
-            baris.querySelector('.tombol-hapus-baris').disabled = semuaBaris.length === 1;
+        const ambil = (id) => document.getElementById(id);
+        const daftarKomposisi = ambil('daftar-komposisi');
+        const kolomHarga = ambil('harga_jual');
+        const form = kolomHarga.form;
+        const semuaBaris = () => [...daftarKomposisi.querySelectorAll('.baris-komposisi')];
+        let indeksBerikutnya = {{ $indeksBerikutnya }};
+
+        // Angka gaya Indonesia: 150 -> "150", 1.5 -> "1,5".
+        const angkaID = (nilai) => new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 }).format(nilai);
+
+        // Pembulatan seperti round() di PHP: angka setengah dibulatkan menjauhi nol (-18,5 -> -19).
+        const bulatkan = (nilai, desimal) => {
+            const faktor = 10 ** desimal;
+            return Math.sign(nilai) * Math.round(Math.abs(nilai) * faktor) / faktor;
+        };
+
+        // Jumlah boleh memakai koma desimal ("0,15"). Jika ada koma, titik dianggap pemisah ribuan.
+        function bacaJumlah(teks) {
+            let bersih = teks.replace(/\s/g, '');
+            if (bersih.includes(',')) bersih = bersih.replace(/\./g, '').replace(',', '.');
+            const angka = parseFloat(bersih);
+            return isNaN(angka) ? NaN : angka;
+        }
+        // Harga jual: hanya angka ("13.000" -> 13000).
+        function bacaHarga(teks) {
+            const angka = teks.replace(/\D/g, '');
+            return angka === '' ? NaN : Number(angka);
+        }
+
+        // Satu baris: satuan, terjemahan satuan, dan modal baris (jumlah x harga rata-rata).
+        function perbaruiBaris(baris) {
+            const bahan = petaBahan.get(baris.querySelector('.pilih-bahan').value);
+            const jumlah = bacaJumlah(baris.querySelector('.isi-jumlah').value);
+            baris.querySelector('.satuan-bahan').textContent = bahan ? bahan.satuan : 'satuan';
+
+            // Terjemahan supaya takaran tidak salah: 0,15 kg = 150 gram, 0,05 liter = 50 ml.
+            const terjemahan = { kg: 'gram', liter: 'ml' }[bahan ? bahan.satuan : ''];
+            baris.querySelector('.terjemahan-satuan').textContent = terjemahan && jumlah > 0 ? `= ${angkaID(jumlah * 1000)} ${terjemahan}` : '';
+
+            const sel = baris.querySelector('.modal-baris');
+            sel.classList.remove('teks-belum-ada-harga');
+            if (!bahan || !(jumlah > 0)) {
+                sel.textContent = '-';
+            } else if (bahan.harga_rata_rata <= 0) {
+                sel.textContent = 'Belum ada harga (belum ada barang masuk)';
+                sel.classList.add('teks-belum-ada-harga');
+            } else {
+                sel.textContent = '≈ ' + formatRupiah(jumlah * bahan.harga_rata_rata);
+            }
+        }
+
+        // Hitung ringkasan dengan rumus yang sama seperti Menu::hitungHppPerPorsi() dan Menu::hitungPersenUntung().
+        function hitungRingkasan() {
+            let jumlahModal = 0;
+            let adaBahan = false;
+            let belumLengkap = false;
+            semuaBaris().forEach((baris) => {
+                const bahan = petaBahan.get(baris.querySelector('.pilih-bahan').value);
+                const jumlah = bacaJumlah(baris.querySelector('.isi-jumlah').value);
+                if (!bahan || !(jumlah > 0)) return;
+                adaBahan = true;
+                if (bahan.harga_rata_rata <= 0) belumLengkap = true;
+                jumlahModal += jumlah * bahan.harga_rata_rata;
+            });
+            const modal = bulatkan(jumlahModal, 2);
+            const harga = bacaHarga(kolomHarga.value);
+            const lengkap = adaBahan && harga > 0;
+            const untung = lengkap ? harga - modal : null;
+            return {
+                adaBahan, belumLengkap, modal, harga, untung,
+                persen: lengkap ? bulatkan(untung / harga * 100, 0) : null,
+                rugi: lengkap && modal >= harga,
+            };
+        }
+
+        function perbaruiRingkasan() {
+            const r = hitungRingkasan();
+            ambil('ringkasan-modal').textContent = r.adaBahan ? formatRupiah(r.modal) : '-';
+            ambil('ringkasan-harga').textContent = r.harga > 0 ? formatRupiah(r.harga) : '-';
+            ambil('ringkasan-untung').textContent = r.untung !== null ? formatRupiah(r.untung) : '-';
+            ambil('ringkasan-persen').textContent = r.persen !== null ? r.persen + '%' : '-';
+            ambil('ringkasan-untung').classList.toggle('rugi', r.untung !== null && r.untung < 0);
+            ambil('ringkasan-persen').classList.toggle('rugi', r.persen !== null && r.untung < 0);
+            ambil('ringkasan-belum-lengkap').classList.toggle('d-none', !r.belumLengkap);
+
+            const peringatan = ambil('peringatan-rugi');
+            peringatan.textContent = !r.rugi ? ''
+                : (r.modal > r.harga
+                    ? `Harga jual lebih kecil dari modal. Menu ini rugi ${formatRupiah(r.modal - r.harga)} per porsi.`
+                    : 'Harga jual sama dengan modal. Menu ini tidak menghasilkan untung.');
+            peringatan.classList.toggle('d-none', !r.rugi);
+        }
+
+        // Bahan yang sudah dipilih di satu baris tidak bisa dipilih di baris lain.
+        function kunciPilihan() {
+            const pilihanSemua = semuaBaris().map((b) => b.querySelector('.pilih-bahan'));
+            const terpilih = pilihanSemua.map((p) => p.value).filter(Boolean);
+            pilihanSemua.forEach((pilih) => {
+                [...pilih.options].forEach((opsi) => {
+                    if (opsi.value) opsi.disabled = opsi.value !== pilih.value && terpilih.includes(opsi.value);
+                });
+            });
+        }
+
+        function perbaruiSemua() {
+            semuaBaris().forEach(perbaruiBaris);
+            kunciPilihan();
+            perbaruiRingkasan();
+            // Tombol Hapus dinonaktifkan jika tinggal satu baris (minimal satu bahan).
+            const tunggal = semuaBaris().length === 1;
+            semuaBaris().forEach((baris) => {
+                const tombol = baris.querySelector('.tombol-hapus-baris');
+                const pilihan = baris.querySelector('.pilih-bahan').selectedOptions[0];
+                tombol.disabled = tunggal;
+                tombol.setAttribute('aria-label', 'Hapus ' + (pilihan && pilihan.value ? pilihan.text : 'baris kosong'));
+            });
+        }
+
+        // ===== Kejadian =====
+        // Harga jual: hanya angka, tampil dengan titik ribuan. Paling banyak 10 angka.
+        kolomHarga.addEventListener('input', () => {
+            const angka = kolomHarga.value.replace(/\D/g, '').slice(0, 10);
+            kolomHarga.value = angka === '' ? '' : formatRibuan(Number(angka));
+            perbaruiRingkasan();
         });
-    }
 
-    // Tambah baris: salin cetakan, ganti __INDEX__ dengan nomor baru, tempel di akhir tabel.
-    document.getElementById('tombol-tambah-bahan').addEventListener('click', function () {
-        const html = templateBaris.innerHTML.replaceAll('__INDEX__', indeksBerikutnya);
-        indeksBerikutnya++;
-        daftarKomposisi.insertAdjacentHTML('beforeend', html);
-        perbaruiTombolHapus();
-    });
+        daftarKomposisi.addEventListener('input', (event) => {
+            if (!event.target.classList.contains('isi-jumlah')) return;
+            // Hanya angka, koma, dan titik.
+            event.target.value = event.target.value.replace(/[^\d.,]/g, '');
+            perbaruiBaris(event.target.closest('.baris-komposisi'));
+            perbaruiRingkasan();
+        });
 
-    // Hapus baris: buang baris tempat tombol Hapus diklik.
-    daftarKomposisi.addEventListener('click', function (event) {
-        if (event.target.classList.contains('tombol-hapus-baris')) {
-            event.target.closest('tr').remove();
-            perbaruiTombolHapus();
-        }
-    });
+        daftarKomposisi.addEventListener('change', (event) => {
+            if (event.target.classList.contains('pilih-bahan')) perbaruiSemua();
+        });
 
-    // Ganti bahan baku: tampilkan satuan dari atribut data-satuan pilihan yang dipilih.
-    daftarKomposisi.addEventListener('change', function (event) {
-        if (event.target.classList.contains('pilih-bahan')) {
-            const pilihan = event.target.selectedOptions[0];
-            const kolomSatuan = event.target.closest('tr').querySelector('.satuan-bahan');
-            kolomSatuan.textContent = pilihan.dataset.satuan || '-';
-        }
-    });
+        // Tambah baris: salin cetakan, ganti __INDEX__ dengan nomor baru, tempel di akhir tabel.
+        ambil('tombol-tambah-bahan').addEventListener('click', () => {
+            const html = ambil('template-baris').innerHTML.replaceAll('__INDEX__', indeksBerikutnya);
+            indeksBerikutnya++;
+            daftarKomposisi.insertAdjacentHTML('beforeend', html);
+            perbaruiSemua();
+            semuaBaris().at(-1).querySelector('.pilih-bahan').focus();
+        });
 
-    perbaruiTombolHapus();
+        // Hapus baris, lalu fokus pindah ke baris tetangga supaya pengguna keyboard tidak kehilangan posisi.
+        daftarKomposisi.addEventListener('click', (event) => {
+            const tombol = event.target.closest('.tombol-hapus-baris');
+            if (!tombol) return;
+            const baris = tombol.closest('.baris-komposisi');
+            const tetangga = baris.previousElementSibling || baris.nextElementSibling;
+            baris.remove();
+            perbaruiSemua();
+            if (tetangga) tetangga.querySelector('.pilih-bahan').focus();
+        });
+
+        // ===== Simpan: jika rugi, minta konfirmasi dulu =====
+        // Dicari saat dibutuhkan: skrip ini berjalan sebelum tombol Simpan (di bawah partial ini) selesai dimuat.
+        const tombolSimpan = () => form.querySelector('button[type=submit]');
+        const modalRugi = () => bootstrap.Modal.getOrCreateInstance(ambil('modal-rugi'));
+        let sudahDikonfirmasi = false;
+        let sedangMenyimpan = false;
+
+        form.addEventListener('submit', (event) => {
+            if (sedangMenyimpan) { event.preventDefault(); return; }
+            const r = hitungRingkasan();
+            if (r.rugi && !sudahDikonfirmasi) {
+                event.preventDefault();
+                ambil('teks-modal-rugi').textContent = r.modal > r.harga
+                    ? `Menu ini akan rugi ${formatRupiah(r.modal - r.harga)} per porsi. Tetap simpan?`
+                    : 'Harga jual sama dengan modal, menu ini tidak menghasilkan untung. Tetap simpan?';
+                modalRugi().show();
+                return;
+            }
+            // Mencegah tersimpan dua kali jika tombol diklik berulang.
+            sedangMenyimpan = true;
+            tombolSimpan().disabled = true;
+            tombolSimpan().textContent = 'Menyimpan...';
+        });
+
+        ambil('tombol-tetap-simpan').addEventListener('click', () => {
+            sudahDikonfirmasi = true;
+            modalRugi().hide();
+            form.requestSubmit();
+        });
+
+        // Modal ditutup tanpa menyimpan (Kembali, X, atau Escape): fokus kembali ke tombol Simpan.
+        ambil('modal-rugi').addEventListener('hidden.bs.modal', () => {
+            if (!sedangMenyimpan) tombolSimpan().focus();
+        });
+
+        // ===== Mulai =====
+        // Harga dari isian sebelumnya ("13000" atau "13.000") dirapikan menjadi "13.000".
+        const hargaAwal = bacaHarga(kolomHarga.value);
+        kolomHarga.value = isNaN(hargaAwal) ? '' : formatRibuan(hargaAwal);
+        perbaruiSemua();
+    })();
 </script>
