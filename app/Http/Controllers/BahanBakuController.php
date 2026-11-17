@@ -4,34 +4,32 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\BahanBakuRequest;
 use App\Models\BahanBaku;
-use Illuminate\Http\Request;
 
 // Mengatur halaman daftar, tambah, ubah, dan hapus bahan baku.
 class BahanBakuController extends Controller
 {
     // Halaman daftar bahan baku: semua bahan tanpa pagination (jumlahnya sedikit),
-    // bahan yang menipis paling atas lalu menurut nama.
-    public function index(Request $request)
+    // bahan habis paling atas, lalu stok menipis, lalu sisanya menurut nama.
+    public function index()
     {
-        $cari = $request->query('cari');
-
+        // Semua bahan dikirim ke tampilan. Pencarian nama dilakukan di browser (langsung saat diketik),
+        // karena jumlah bahan sedikit dan semuanya sudah tampil di satu halaman.
         $daftarBahanBaku = BahanBaku::query()
             // Barang masuk terbaru ikut dimuat untuk kolom Harga Beli Terakhir.
             ->with('barangMasukTerakhir')
-            // when(): filter nama hanya dijalankan jika kolom pencarian diisi.
-            ->when($cari, fn ($query) => $query->where('nama', 'like', "%{$cari}%"))
-            // (stok <= stok_minimum) bernilai 1 untuk bahan menipis, 0 untuk yang aman; DESC = menipis di atas.
-            ->orderByRaw('(stok <= stok_minimum) DESC')
+            // Urutan: habis (stok 0) paling atas, lalu stok menipis, lalu sisanya; di dalam kelompok menurut nama.
+            ->orderByRaw('CASE WHEN stok <= 0 THEN 0 WHEN stok <= stok_minimum THEN 1 ELSE 2 END')
             ->orderBy('nama')
             ->get();
 
-        // Ringkasan untuk subjudul, dari seluruh bahan (bukan hasil pencarian).
+        // Ringkasan untuk subjudul. "Perlu segera dibeli" = stok menipis yang belum habis.
         $ringkasan = [
-            'jumlah' => BahanBaku::count(),
-            'menipis' => BahanBaku::stokMenipis()->count(),
+            'jumlah' => $daftarBahanBaku->count(),
+            'habis' => $daftarBahanBaku->filter(fn ($bahan) => $bahan->statusStok() === 'habis')->count(),
+            'menipis' => $daftarBahanBaku->filter(fn ($bahan) => $bahan->statusStok() === 'menipis')->count(),
         ];
 
-        return view('bahan_baku.index', compact('daftarBahanBaku', 'cari', 'ringkasan'));
+        return view('bahan_baku.index', compact('daftarBahanBaku', 'ringkasan'));
     }
 
     // Formulir tambah bahan baku.

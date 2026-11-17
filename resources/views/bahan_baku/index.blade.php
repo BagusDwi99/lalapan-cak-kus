@@ -8,12 +8,17 @@
         $denganSatuan = fn ($nilai, $satuan) => Number::format((float) $nilai, maxPrecision: 3, locale: 'id') . ' ' . $satuan;
 
         // Subjudul berisi ringkasan nyata dari data, bukan daftar nama kolom.
+        // Contoh: "8 bahan baku: 1 habis, 4 perlu segera dibeli." Bagian yang nol tidak ditulis.
+        $bagian = array_filter([
+            $ringkasan['habis'] ? "{$ringkasan['habis']} habis" : null,
+            $ringkasan['menipis'] ? "{$ringkasan['menipis']} perlu segera dibeli" : null,
+        ]);
         if ($ringkasan['jumlah'] === 0) {
             $subjudul = 'Belum ada bahan baku.';
-        } elseif ($ringkasan['menipis'] === 0) {
+        } elseif (! $bagian) {
             $subjudul = "{$ringkasan['jumlah']} bahan baku, semua stok masih di atas stok minimum.";
         } else {
-            $subjudul = "{$ringkasan['jumlah']} bahan baku, {$ringkasan['menipis']} perlu segera dibeli.";
+            $subjudul = "{$ringkasan['jumlah']} bahan baku: " . implode(', ', $bagian) . '.';
         }
     @endphp
 
@@ -22,6 +27,11 @@
         .tabel-bahan .sel-nama { font-weight: 600; }
         .tabel-bahan .sel-kelola { white-space: nowrap; }
         .tabel-bahan .belum-ada { color: var(--teks-muted); }
+        /* Habis: merah lebih tegas daripada Stok menipis. Lencana merah tua (kontras teks putih 8:1)
+           dan latar baris merah muda yang lebih pekat daripada baris stok menipis. */
+        .badge-habis { background: var(--danger-gelap); color: #fff; }
+        .tabel-bahan tr.baris-habis { --bs-table-bg: #F7D4DD; --bs-table-hover-bg: #F2C4D0; }
+        .kolom-cari { max-width: 420px; }
 
         /* ===== Layar sempit (HP dan tablet, di bawah 992px): setiap bahan menjadi kartu bertumpuk =====
            Batasnya 992px, bukan 768px: di 768-991px sidebar masih tampil dan tabel 6 kolom (sekitar 600px)
@@ -51,20 +61,20 @@
             <a href="/bahan-baku/create" class="btn btn-primary">Tambah Bahan Baku</a>
         </x-kepala-halaman>
 
-        {{-- Pencarian memakai GET supaya kata pencarian tampil di alamat URL --}}
-        <form method="GET" action="/bahan-baku" class="d-flex gap-2 jarak-bagian" style="max-width: 420px;" role="search">
-            <label for="cari" class="visually-hidden">Cari nama bahan baku</label>
-            <input type="text" id="cari" name="cari" value="{{ $cari }}" class="form-control" placeholder="Cari nama bahan baku">
-            <button type="submit" class="btn btn-saring">Cari</button>
-            @if ($cari)
-                <a href="/bahan-baku" class="btn btn-saring">Reset</a>
-            @endif
-        </form>
+        {{-- Pencarian langsung di browser saat diketik (tanpa memuat ulang), jadi bukan formulir dan tanpa tombol Cari.
+             type="search": Escape mengosongkan kolom. Hasilnya diumumkan ke pembaca layar lewat #status-cari. --}}
+        @if ($daftarBahanBaku->isNotEmpty())
+            <div class="kolom-cari jarak-bagian" role="search">
+                <label for="cari" class="visually-hidden">Cari nama bahan baku</label>
+                <input type="search" id="cari" class="form-control" placeholder="Cari nama bahan baku" autocomplete="off" aria-describedby="status-cari">
+                <div id="status-cari" class="visually-hidden" role="status" aria-live="polite"></div>
+            </div>
+        @endif
 
         <div class="card">
             {{-- Tabel langsung di dalam kartu, tanpa pembungkus yang bisa digulir: tinggi mengikuti jumlah bahan. --}}
                 <table class="table table-hover align-middle mb-0 tabel-bahan">
-                    <caption class="visually-hidden">Daftar bahan baku, yang perlu segera dibeli di paling atas</caption>
+                    <caption class="visually-hidden">Daftar bahan baku: yang habis paling atas, lalu yang stoknya menipis</caption>
                     <thead class="table-light">
                         <tr>
                             <th scope="col">Bahan Baku</th>
@@ -77,16 +87,19 @@
                     </thead>
                     <tbody>
                         @forelse ($daftarBahanBaku as $bahanBaku)
-                            {{-- Stok di bawah atau sama dengan stok minimum: baris merah dan lencana "Stok menipis" --}}
+                            {{-- Stok 0: lencana "Habis" (merah tua). 0 < stok <= stok minimum: lencana "Stok menipis".
+                                 data-nama dipakai pencarian di browser. --}}
                             @php
-                                $stokMenipis = (float) $bahanBaku->stok <= (float) $bahanBaku->stok_minimum;
+                                $status = $bahanBaku->statusStok();
                                 $terakhir = $bahanBaku->barangMasukTerakhir;
                             @endphp
 
-                            <tr class="{{ $stokMenipis ? 'table-danger' : '' }}">
+                            <tr class="baris-data {{ $status ? 'table-danger' : '' }} {{ $status === 'habis' ? 'baris-habis' : '' }}" data-nama="{{ $bahanBaku->nama }}">
                                 <td class="sel-nama">
                                     {{ $bahanBaku->nama }}
-                                    @if ($stokMenipis)
+                                    @if ($status === 'habis')
+                                        <span class="badge badge-habis ms-1">Habis</span>
+                                    @elseif ($status === 'menipis')
                                         <span class="badge bg-danger ms-1">Stok menipis</span>
                                     @endif
                                 </td>
@@ -112,15 +125,16 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="sel-kosong">
-                                    @if ($cari)
-                                        Bahan baku dengan nama "{{ $cari }}" tidak ditemukan. Periksa ejaannya atau tekan Reset.
-                                    @else
-                                        Belum ada bahan baku. Tambahkan lewat tombol Tambah Bahan Baku.
-                                    @endif
-                                </td>
+                                <td colspan="6" class="sel-kosong">Belum ada bahan baku. Tambahkan lewat tombol Tambah Bahan Baku.</td>
                             </tr>
                         @endforelse
+                    </tbody>
+                    {{-- Tampil (hidden dilepas) jika kata pencarian tidak cocok dengan bahan mana pun.
+                         tbody terpisah supaya baris data terakhir tetap baris terakhir di tbody pertama. --}}
+                    <tbody>
+                        <tr id="baris-tidak-cocok" hidden>
+                            <td colspan="6" class="sel-kosong"></td>
+                        </tr>
                     </tbody>
                 </table>
         </div>
@@ -162,5 +176,31 @@
             document.getElementById('judul-modal-hapus').textContent = 'Hapus bahan baku ' + tombol.dataset.nama + '?';
             document.getElementById('form-hapus').action = tombol.dataset.url;
         });
+
+        // Pencarian langsung: setiap kali kolom cari berubah, baris yang namanya tidak mengandung
+        // kata itu disembunyikan. Tidak peka huruf besar/kecil ("AYAM" = "ayam").
+        const kolomCari = document.getElementById('cari');
+        if (kolomCari) {
+            kolomCari.addEventListener('input', () => {
+                const kata = kolomCari.value.trim();
+                const kataKecil = kata.toLocaleLowerCase('id');
+                let jumlahCocok = 0;
+                document.querySelectorAll('.tabel-bahan tr.baris-data').forEach((baris) => {
+                    const cocok = baris.dataset.nama.toLocaleLowerCase('id').includes(kataKecil);
+                    baris.hidden = !cocok;
+                    if (cocok) jumlahCocok++;
+                });
+
+                // Baris pesan jika tidak ada yang cocok. Kata diisi lewat textContent supaya aman.
+                const barisKosong = document.getElementById('baris-tidak-cocok');
+                barisKosong.hidden = jumlahCocok > 0;
+                barisKosong.querySelector('td').textContent = `Tidak ada bahan baku bernama "${kata}".`;
+
+                // Diumumkan pembaca layar (tidak terlihat di layar).
+                document.getElementById('status-cari').textContent = kata === ''
+                    ? ''
+                    : (jumlahCocok ? `${jumlahCocok} bahan baku cocok.` : `Tidak ada bahan baku bernama "${kata}".`);
+            });
+        }
     </script>
 @endsection

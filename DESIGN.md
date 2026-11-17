@@ -252,3 +252,6 @@ Satu baris per keputusan tampilan baru, dengan alasannya.
 - 2026-11-17: Metode (SMA/WMA) tiap bahan ditulis kecil di samping Perkiraan Kebutuhan, karena metode terpilih ditetapkan per bahan dan bisa berbeda antarbahan.
 - 2026-11-17: Pakai sebagai isian tidak menimpa baris yang sudah berisi bahan yang sama dan hanya mengganti baris yang masih kosong, supaya isian Owner tidak hilang; fokus pindah ke Total harga baris baru pertama.
 - 2026-11-17: Tabel rekomendasi bertumpuk (pasangan label dan nilai) di bawah 576px, karena 4 kolom tidak muat di layar 375px.
+- 2026-11-17: Bahan dengan stok 0 diberi lencana "Habis" berwarna merah tua (--danger-gelap, kontras 8,1:1) dan latar baris merah muda yang lebih pekat (#F7D4DD), supaya lebih tegas daripada "Stok menipis" (merah --danger, latar --danger-tipis). Urutan: habis, lalu stok menipis, lalu sisanya menurut nama.
+- 2026-11-17: Subjudul bahan baku menjadi "8 bahan baku: 1 habis, 4 perlu segera dibeli."; bagian yang bernilai nol tidak ditulis.
+- 2026-11-17: Pencarian bahan baku menyaring baris langsung di browser saat diketik (tanpa tombol Cari dan tanpa memuat ulang), karena semua bahan sudah tampil di satu halaman. Kolom type="search" (Escape mengosongkan), jumlah hasil diumumkan ke pembaca layar lewat role="status".

@@ -44,6 +44,19 @@ class BahanBaku extends Model
         $query->whereColumn('stok', '<=', 'stok_minimum');
     }
 
+    // Status stok untuk penanda di daftar bahan baku:
+    // 'habis' jika stok 0, 'menipis' jika 0 < stok <= stok minimum, null jika stok masih aman.
+    public function statusStok(): ?string
+    {
+        $stok = (float) $this->stok;
+
+        if ($stok <= 0) {
+            return 'habis';
+        }
+
+        return $stok <= (float) $this->stok_minimum ? 'menipis' : null;
+    }
+
     /**
      * Pemakaian bahan baku per hari, diturunkan dari transaksi penjualan
      * (transaksi -> detail_transaksi -> menu_bahan_baku). Data ini menjadi masukan peramalan.
