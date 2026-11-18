@@ -19,6 +19,9 @@ class MenuController extends Controller
         $semuaMenu = Menu::query()
             // with('bahanBaku'): ambil komposisi sekaligus, supaya tidak query berulang per menu.
             ->with('bahanBaku')
+            // pernah_terjual = true jika menu ini ada di detail_transaksi. Dipakai untuk menyembunyikan
+            // tombol Hapus (menu yang pernah terjual tidak boleh dihapus). destroy() tetap memeriksa ulang.
+            ->withExists('detailTransaksi as pernah_terjual')
             ->orderBy('nama')
             ->get();
 

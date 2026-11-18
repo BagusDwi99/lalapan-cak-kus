@@ -30,17 +30,20 @@ class TransaksiService
             $idMenu = array_column($daftarItem, 'menu_id');
             $daftarMenu = Menu::with('bahanBaku')->findMany($idMenu)->keyBy('id');
 
-            // 2. Hitung total kebutuhan tiap bahan baku untuk seluruh item.
+            // 2. Hitung pemakaian tiap bahan untuk SETIAP item (nanti disimpan ke pemakaian_bahan),
+            //    lalu total kebutuhan tiap bahan untuk seluruh item = jumlah pemakaian itu.
             //    Contoh: 3 Ayam Goreng + 2 Soto Ayam -> Ayam Potong = 3 x 1 + 2 x 0,5 = 4 potong.
-            $kebutuhan = []; // [bahan_baku_id => jumlah yang dibutuhkan]
-            foreach ($daftarItem as $item) {
+            //    Dibulatkan 3 angka di belakang koma, sama seperti kolom stok,
+            //    supaya 0,1 x 3 tidak terbaca 0,30000000000000004.
+            $pemakaianPerItem = []; // [urutan item => [bahan_baku_id => jumlah]]
+            $kebutuhan = [];        // [bahan_baku_id => jumlah yang dibutuhkan]
+            foreach ($daftarItem as $urutan => $item) {
                 foreach ($daftarMenu[$item['menu_id']]->bahanBaku as $bahan) {
-                    $kebutuhan[$bahan->id] = ($kebutuhan[$bahan->id] ?? 0) + $bahan->pivot->jumlah * $item['jumlah'];
+                    $pakai = round($bahan->pivot->jumlah * $item['jumlah'], 3);
+                    $pemakaianPerItem[$urutan][$bahan->id] = $pakai;
+                    $kebutuhan[$bahan->id] = round(($kebutuhan[$bahan->id] ?? 0) + $pakai, 3);
                 }
             }
-            // Dibulatkan 3 angka di belakang koma, sama seperti kolom stok,
-            // supaya 0,1 x 3 tidak terbaca 0,30000000000000004.
-            $kebutuhan = array_map(fn ($jumlah) => round($jumlah, 3), $kebutuhan);
 
             // 3. Baca bahan baku sambil dikunci (lockForUpdate).
             //    Transaksi lain yang memakai bahan yang sama harus menunggu sampai transaksi ini selesai,
@@ -101,9 +104,19 @@ class TransaksiService
                 'uang_diterima' => $uangDiterima,
                 'user_id' => $userId,
             ]);
-            $transaksi->detailTransaksi()->createMany($daftarDetail);
+            $detailTersimpan = $transaksi->detailTransaksi()->createMany($daftarDetail);
 
-            // 8. Kurangi stok tiap bahan baku. Harga rata-rata TIDAK diubah.
+            // 8. Catat pemakaian bahan per baris detail (pemakaian_bahan), dengan jumlah yang sama persis
+            //    dengan yang dipotong dari stok di langkah 9. Disimpan sekarang (bukan dihitung ulang dari resep
+            //    nanti), jadi perubahan resep di kemudian hari tidak mengubah riwayat pemakaian dan MAPE.
+            //    createMany() mengembalikan detail dengan urutan yang sama seperti $daftarItem.
+            foreach ($detailTersimpan->values() as $urutan => $detail) {
+                foreach ($pemakaianPerItem[$urutan] ?? [] as $idBahan => $jumlah) {
+                    $detail->pemakaianBahan()->create(['bahan_baku_id' => $idBahan, 'jumlah' => $jumlah]);
+                }
+            }
+
+            // 9. Kurangi stok tiap bahan baku sebesar total pemakaiannya. Harga rata-rata TIDAK diubah.
             foreach ($kebutuhan as $idBahan => $jumlahDibutuhkan) {
                 $bahan = $daftarBahan[$idBahan];
                 $bahan->update(['stok' => round($bahan->stok - $jumlahDibutuhkan, 3)]);

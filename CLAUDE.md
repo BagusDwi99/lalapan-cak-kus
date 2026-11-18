@@ -19,17 +19,28 @@ Objek penelitian: Warung Lalapan Cak Kus, Ketewel, Sukawati, Gianyar.
   app/Services/MovingAverageService.php. Moving average cost berada di
   BahanBaku::hitungHargaRataRataBaru(), dan HPP per porsi di
   Menu::hitungHppPerPorsi(). Jangan menaruh rumus di controller atau Blade.
-- Jangan menambah tabel di luar sepuluh tabel di bawah.
+- Jangan menambah tabel di luar sebelas tabel di bawah.
 - Jangan menambah fitur yang tidak diminta.
 - Buat kode sesederhana mungkin. Ini skripsi S1, bukan aplikasi produksi.
 - Jelaskan setiap kode yang dibuat dengan bahasa yang mudah dipahami.
 
-## Sepuluh tabel
+## Sebelas tabel
 1. users — owner dan admin/kasir, ada kolom peran
 2. bahan_baku — nama, satuan, stok, stok_minimum, harga_rata_rata
 3. menu — nama, kategori, harga_jual, dijual (boolean, default true)
    Kategori: utama atau tambahan. Menu berkategori tambahan adalah topping yang dijual
    sebagai baris menu tersendiri supaya stok, HPP, dan data prediksi tetap terhitung otomatis.
+   SEMUA harga menu belum termasuk nasi. Nasi Putih dijual terpisah sebagai menu tambahan,
+   jadi resep lauk dan soto TIDAK memakai Beras (Nasi Goreng tetap memakai Beras).
+   Menu tambahan:
+   - Nasi Putih Rp5.000 = Beras 0,15 kg (sudah ada di basis data; takaran DATA SEMENTARA)
+   - Telur Rebus Rp4.000 (untuk bakso dan soto) = Telur Ayam 1 butir (di seeder, belum di basis data)
+   - Bakso Sapi Tulang Rp5.000 = Tulang Sapi 1 potong (di seeder, belum di basis data)
+   Bahan Telur Ayam (butir) dan Tulang Sapi (potong) belum ada di basis data. Takaran dan stok
+   minimum di seeder masih perkiraan sampai ada data asli dari pemilik warung.
+   Di halaman Kasir harga kartu tambahan ditulis "+Rp5.000"; di keranjang dan ringkasan
+   menu utama tampil lebih dulu, menu tambahan di bawahnya dengan label "Tambahan".
+   Menu terlaris di Dasbor hanya menghitung menu utama.
 4. menu_bahan_baku — pivot menu dan bahan baku, jumlah pemakaian per porsi
 5. barang_masuk — bahan_baku_id, tanggal, jumlah, total_harga (harga total dari nota),
    harga_beli (= total_harga / jumlah, untuk tampilan), harga_rata_rata_setelah
@@ -41,6 +52,9 @@ Objek penelitian: Warung Lalapan Cak Kus, Ketewel, Sukawati, Gianyar.
    nilai_prediksi, nilai_aktual, ape
 10. tutup_buku — tanggal, total_penjualan, total_tunai, total_qris, total_laba
     (total_tunai + total_qris = total_penjualan)
+11. pemakaian_bahan — detail_transaksi_id, bahan_baku_id, jumlah (decimal 10,3, sama dengan stok)
+    Jumlah bahan yang BENAR-BENAR dipotong dari stok untuk satu baris detail_transaksi,
+    disimpan saat transaksi terjadi (prinsipnya sama dengan hpp di detail_transaksi).
 
 ## Metode Moving Average punya dua peran
 1. Peramalan kebutuhan bahan baku.
@@ -83,8 +97,20 @@ laba bersih = laba kotor - biaya operasional, dihitung per periode bulanan
   memakai stok <= stok_minimum per bahan.
 
 ## Sumber data prediksi
-Pemakaian bahan baku harian TIDAK diinput manual. Diturunkan dari
-transaksi -> detail_transaksi -> menu_bahan_baku.
+Pemakaian bahan baku harian TIDAK diinput manual. Diambil dari
+transaksi -> detail_transaksi -> pemakaian_bahan (SUM pemakaian_bahan.jumlah per tanggal
+transaksi, di BahanBaku::getPemakaianHarian), BUKAN dari resep menu_bahan_baku yang berlaku
+sekarang. Akibatnya mengubah resep tidak mengubah riwayat pemakaian, MAPE, maupun prediksi.
+
+Aturan pemakaian_bahan:
+- TransaksiService menyimpan satu baris per (detail x bahan) dengan jumlah = porsi x resep saat itu,
+  dibulatkan 3 desimal, di dalam DB::transaction yang sama dengan pemotongan stok.
+  Total pemakaian per bahan dalam satu transaksi SAMA PERSIS dengan pengurangan stoknya.
+- Baris pemakaian tidak diubah walaupun resep berubah. Ikut terhapus jika detailnya terhapus.
+- Bahan baku yang punya riwayat pemakaian tidak boleh dihapus.
+- Pemakaian sebelum 18 November 2026 dibentuk dari resep per 18 November 2026 (data uji).
+  Pada tanggal itu lauk dan soto sudah tidak memakai Beras, sedangkan Nasi Putih belum
+  pernah terjual, sehingga riwayat Beras sebelum 18 November 2026 hanya berasal dari Nasi Goreng.
 
 ## Kriteria interpretasi MAPE (kriteria Lewis)
 Pakai istilah ini persis, jangan diganti sinonim:
@@ -106,6 +132,19 @@ Pakai istilah ini persis, jangan diganti sinonim:
   Rute ubah dan hapus memang sengaja tidak dibuat.
 - Transaksi dan barang masuk ditolak kalau tanggalnya sudah ada di tutup_buku.
 - biaya_operasional BOLEH diubah dan dihapus, karena sifatnya beban bulanan.
+
+## Biaya operasional
+- Nama biaya di data: Sewa Tempat, Listrik, Gas LPG, Air, Gaji Karyawan (bukan "Gaji Kasir").
+  Gaji Karyawan = total gaji semua karyawan bulan itu.
+- Satu nama hanya satu baris per bulan. Listrik, air, sewa diisi tagihan sebulan.
+- Biaya yang dibayar berkali-kali (contoh gas): setiap pembelian dicatat lewat form tambah.
+  Jika nama sudah ada di bulan yang sama, TIDAK ditolak: muncul modal konfirmasi
+  "Gas LPG November 2026 sudah tercatat Rp600.000. Tambahkan Rp22.000 sehingga menjadi Rp622.000?"
+  (Batal / Tambahkan). Penambahan dilakukan di server dalam DB::transaction dengan lockForUpdate.
+- Di form ubah, mengganti nama menjadi nama yang sudah ada di bulan yang sama tetap ditolak,
+  dengan tautan ke biaya itu.
+- Mengubah atau menghapus biaya bulan lalu mengubah laba bersih bulan itu di Laporan Laba Rugi,
+  jadi form ubah dan modal hapus menampilkan peringatannya.
 
 ## Status jual menu (kolom dijual)
 - Menu yang pernah terjual TIDAK BOLEH dihapus supaya riwayat utuh. Untuk berhenti

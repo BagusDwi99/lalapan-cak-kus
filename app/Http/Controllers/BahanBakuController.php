@@ -98,6 +98,13 @@ class BahanBakuController extends Controller
                 . 'Riwayat ini dibutuhkan untuk perhitungan harga rata-rata dan laporan.');
         }
 
+        // Ditolak jika sudah punya riwayat pemakaian dari transaksi penjualan (data peramalan).
+        if ($bahanBaku->pemakaianBahan()->exists()) {
+            return back()->with('gagal',
+                "Bahan baku {$bahanBaku->nama} tidak dapat dihapus karena sudah punya riwayat pemakaian dari transaksi penjualan. "
+                . 'Riwayat ini dibutuhkan untuk prediksi kebutuhan stok.');
+        }
+
         // Ditolak jika sudah punya riwayat prediksi.
         if ($bahanBaku->prediksi()->exists()) {
             return back()->with('gagal',

@@ -11,7 +11,7 @@ class MenuSeeder extends Seeder
     public function run(): void
     {
         $daftarMenu = [
-            // Menu utama: dijual sendiri.
+            // Menu utama: dijual sendiri. Harga menu utama belum termasuk nasi.
             ['nama' => 'Ayam Goreng',      'kategori' => 'utama', 'harga_jual' => 15000],
             ['nama' => 'Lele Goreng',      'kategori' => 'utama', 'harga_jual' => 11000],
             ['nama' => 'Bebek Goreng',     'kategori' => 'utama', 'harga_jual' => 30000],
@@ -20,11 +20,12 @@ class MenuSeeder extends Seeder
             ['nama' => 'Bakso Sapi',       'kategori' => 'utama', 'harga_jual' => 12000],
             ['nama' => 'Nasi Goreng',      'kategori' => 'utama', 'harga_jual' => 13000],
 
-            // Menu tambahan (topping berbayar untuk bakso dan soto), dijual sebagai baris menu
-            // tersendiri. Komposisinya ada di MenuBahanBakuSeeder.
-            ['nama' => 'Bakso Telur',       'kategori' => 'tambahan', 'harga_jual' => 4000],
+            // Menu tambahan (topping berbayar), dijual sebagai baris menu tersendiri.
+            // Nasi Putih dijual terpisah (harga lauk belum termasuk nasi).
+            // Telur Rebus dipakai untuk bakso dan soto. Komposisinya ada di MenuBahanBakuSeeder.
+            ['nama' => 'Nasi Putih',        'kategori' => 'tambahan', 'harga_jual' => 5000],
+            ['nama' => 'Telur Rebus',       'kategori' => 'tambahan', 'harga_jual' => 4000],
             ['nama' => 'Bakso Sapi Tulang', 'kategori' => 'tambahan', 'harga_jual' => 5000],
-            ['nama' => 'Telur',             'kategori' => 'tambahan', 'harga_jual' => 4000],
         ];
 
         foreach ($daftarMenu as $menu) {

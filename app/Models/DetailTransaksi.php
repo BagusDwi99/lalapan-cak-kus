@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 // Model untuk tabel detail_transaksi (rincian menu dalam satu nota).
 class DetailTransaksi extends Model
@@ -36,5 +37,11 @@ class DetailTransaksi extends Model
     public function menu(): BelongsTo
     {
         return $this->belongsTo(Menu::class);
+    }
+
+    // Bahan baku yang dipotong dari stok untuk baris ini, dicatat saat transaksi terjadi.
+    public function pemakaianBahan(): HasMany
+    {
+        return $this->hasMany(PemakaianBahan::class);
     }
 }

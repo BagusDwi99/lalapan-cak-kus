@@ -58,11 +58,12 @@ class BahanBaku extends Model
     }
 
     /**
-     * Pemakaian bahan baku per hari, diturunkan dari transaksi penjualan
-     * (transaksi -> detail_transaksi -> menu_bahan_baku). Data ini menjadi masukan peramalan.
+     * Pemakaian bahan baku per hari, dari catatan pemakaian yang disimpan SAAT TRANSAKSI TERJADI
+     * (transaksi -> detail_transaksi -> pemakaian_bahan). Data ini menjadi masukan peramalan.
      *
-     * Pemakaian satu hari = jumlah dari (porsi terjual x pemakaian bahan per porsi)
-     * untuk seluruh menu yang terjual hari itu.
+     * Pemakaian satu hari = jumlah pemakaian_bahan.jumlah untuk bahan ini dari seluruh transaksi hari itu,
+     * yaitu jumlah yang benar-benar dipotong dari stok. Resep yang berlaku sekarang (menu_bahan_baku)
+     * TIDAK dipakai, jadi mengubah resep tidak mengubah riwayat pemakaian maupun hasil MAPE.
      *
      * Hasil: array [tanggal => pemakaian], urut dari tanggal terlama ke terbaru,
      * contoh ['2026-10-07' => 34.5, '2026-10-08' => 33, ...].
@@ -89,18 +90,22 @@ class BahanBaku extends Model
         //
         // LEFT JOIN (bukan JOIN) dan syarat bahan baku diletakkan DI DALAM join,
         // bukan di WHERE. Akibatnya tanggal yang transaksinya tidak memakai bahan ini
-        // tidak hilang: kolom menu_bahan_baku-nya kosong (NULL), SUM-nya kosong,
+        // tidak hilang: kolom pemakaian_bahan-nya kosong (NULL), SUM-nya kosong,
         // lalu COALESCE mengubahnya menjadi 0.
         $pemakaianPerTanggal = DB::table('transaksi')
             ->leftJoin('detail_transaksi', 'detail_transaksi.transaksi_id', '=', 'transaksi.id')
-            ->leftJoin('menu_bahan_baku', function ($join) use ($bahanBakuId) {
-                $join->on('menu_bahan_baku.menu_id', '=', 'detail_transaksi.menu_id')
-                    ->where('menu_bahan_baku.bahan_baku_id', '=', $bahanBakuId);
+            ->leftJoin('pemakaian_bahan', function ($join) use ($bahanBakuId) {
+                $join->on('pemakaian_bahan.detail_transaksi_id', '=', 'detail_transaksi.id')
+                    ->where('pemakaian_bahan.bahan_baku_id', '=', $bahanBakuId);
             })
-            ->whereBetween('transaksi.tanggal', [$awal->toDateString(), $akhir->toDateString()])
-            ->groupBy('transaksi.tanggal')
-            ->orderBy('transaksi.tanggal')
-            ->selectRaw('transaksi.tanggal, COALESCE(SUM(detail_transaksi.jumlah * menu_bahan_baku.jumlah), 0) AS pemakaian')
+            // DATE(...) dan whereDate: yang dibandingkan hanya bagian tanggalnya. Di MySQL kolom tanggal
+            // memang bertipe DATE (hasilnya sama), tetapi di SQLite (dipakai feature test) tanggal tersimpan
+            // beserta jamnya, contoh "2026-11-18 00:00:00".
+            ->whereDate('transaksi.tanggal', '>=', $awal->toDateString())
+            ->whereDate('transaksi.tanggal', '<=', $akhir->toDateString())
+            ->groupByRaw('DATE(transaksi.tanggal)')
+            ->orderByRaw('DATE(transaksi.tanggal)')
+            ->selectRaw('DATE(transaksi.tanggal) AS tanggal, COALESCE(SUM(pemakaian_bahan.jumlah), 0) AS pemakaian')
             ->pluck('pemakaian', 'tanggal');
 
         // Ubah nilai teks dari basis data menjadi angka. Urutan tanggal sudah dari query.
@@ -162,6 +167,12 @@ class BahanBaku extends Model
     public function prediksi(): HasMany
     {
         return $this->hasMany(Prediksi::class);
+    }
+
+    // Satu bahan baku punya banyak catatan pemakaian (dipotong saat transaksi penjualan).
+    public function pemakaianBahan(): HasMany
+    {
+        return $this->hasMany(PemakaianBahan::class);
     }
 
     // Barang masuk paling baru (tanggal terbaru; jika tanggalnya sama, yang terakhir dicatat).

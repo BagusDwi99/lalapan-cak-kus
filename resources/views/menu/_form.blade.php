@@ -30,6 +30,11 @@
     .tabel-komposisi .modal-baris { display: inline-block; padding-top: 7px; }
     /* Harga rata-rata bahan masih 0: teks peringatan kuning kalem (tidak memblokir) */
     .teks-belum-ada-harga { color: #7A5C18; font-size: 13px; padding-top: 0 !important; }
+    /* Peringatan takaran tidak wajar (kg/liter >= 1 per porsi): kuning kalem, tidak memblokir simpan.
+       Garis bawah baris isian dihapus saat peringatan tampil, supaya peringatan menyatu dengan barisnya. */
+    .peringatan-takaran { padding: 8px 12px; font-size: 13px; border-radius: 8px; background: #FDF6E3; color: #7A5C18; border: 1px solid #E8D9A8; }
+    .tabel-komposisi .baris-takaran > td { padding-top: 0; }
+    .baris-komposisi:has(> .baris-takaran:not([hidden])) > .baris-utama > td { border-bottom: 0; }
 
     /* Kotak centang Masih dijual: label ikut bisa diklik, target sentuh minimal 44px */
     .kotak-dijual .form-check-label { min-height: 44px; display: inline-flex; align-items: center; cursor: pointer; }
@@ -60,7 +65,7 @@
     @media (max-width: 575.98px) {
         .tabel-komposisi thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
         .tabel-komposisi, .tabel-komposisi tbody, .tabel-komposisi tr, .tabel-komposisi td { display: block; width: auto !important; }
-        .tabel-komposisi tr { padding: 12px 0; border-bottom: 1px solid var(--card-border); }
+        .tabel-komposisi .baris-komposisi { padding: 12px 0; border-bottom: 1px solid var(--card-border); }
         .tabel-komposisi td { border: 0 !important; padding: 4px 0 !important; text-align: left !important; }
         .label-baris { position: static; width: auto; height: auto; overflow: visible; clip: auto; display: block; margin-bottom: 4px; font-size: 13px; color: var(--teks-muted); }
         .tabel-komposisi .kol-modal { display: flex; justify-content: space-between; }
@@ -125,7 +130,8 @@
     <div class="alert alert-danger py-2">{{ $message }}</div>
 @enderror
 
-<table class="table mb-2 tabel-komposisi">
+{{-- id daftar-komposisi ada di tabel: setiap baris komposisi adalah satu <tbody> (lihat _baris_komposisi) --}}
+<table class="table mb-2 tabel-komposisi" id="daftar-komposisi">
     <thead class="table-light">
         <tr>
             <th scope="col">Bahan Baku</th>
@@ -135,11 +141,9 @@
             <th scope="col" class="kol-hapus"><span class="visually-hidden">Hapus baris</span></th>
         </tr>
     </thead>
-    <tbody id="daftar-komposisi">
-        @foreach ($komposisi as $i => $baris)
-            @include('menu._baris_komposisi', ['i' => $i, 'baris' => $baris])
-        @endforeach
-    </tbody>
+    @foreach ($komposisi as $i => $baris)
+        @include('menu._baris_komposisi', ['i' => $i, 'baris' => $baris])
+    @endforeach
 </table>
 
 <button type="button" id="tombol-tambah-bahan" class="btn btn-outline-primary btn-sm mb-4">Tambah Bahan</button>
@@ -151,8 +155,9 @@
     <dl>
         <div class="baris"><dt>Harga Jual</dt><dd id="ringkasan-harga">-</dd></div>
         <div class="baris"><dt>Modal per Porsi</dt><dd id="ringkasan-modal">-</dd></div>
-        <div class="baris"><dt>Untung per Porsi</dt><dd id="ringkasan-untung">-</dd></div>
-        <div class="baris"><dt>Untung dari harga jual</dt><dd id="ringkasan-persen">-</dd></div>
+        {{-- Label berubah menjadi "Rugi ..." jika untung negatif (diatur JavaScript) --}}
+        <div class="baris"><dt id="label-untung">Untung per Porsi</dt><dd id="ringkasan-untung">-</dd></div>
+        <div class="baris"><dt id="label-persen">Untung dari harga jual</dt><dd id="ringkasan-persen">-</dd></div>
     </dl>
     {{-- Contoh "Dari setiap Rp10.000 penjualan, untungnya sekitar Rp7.300." Diisi JavaScript dari persentase di atas. --}}
     <p class="small mt-1 mb-0" id="ringkasan-per-10000" style="color: var(--teks-muted);"></p>
@@ -160,6 +165,8 @@
         Ringkasan belum lengkap: ada bahan yang belum punya harga (belum ada barang masuk), jadi modal sebenarnya lebih besar.
     </p>
     <div class="alert alert-danger mt-2 mb-0 d-none" id="peringatan-rugi" role="status"></div>
+    {{-- Modal tiap baris tampil dibulatkan ke rupiah, sedangkan total dijumlah dari angka sebelum dibulatkan --}}
+    <p class="small mt-2 mb-0" style="color: var(--teks-muted);">Modal per baris dibulatkan, sehingga jumlahnya bisa selisih Rp1 dari total.</p>
 </section>
 
 @if ($menu->exists)
@@ -191,7 +198,7 @@
             </div>
             <div class="modal-body" id="teks-modal-rugi"></div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Kembali</button>
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" id="tombol-kembali-rugi">Kembali</button>
                 <button type="button" class="btn btn-danger" id="tombol-tetap-simpan">Tetap Simpan</button>
             </div>
         </div>
@@ -213,6 +220,8 @@
 
         // Angka gaya Indonesia: 150 -> "150", 1.5 -> "1,5".
         const angkaID = (nilai) => new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 }).format(nilai);
+        // Jumlah per porsi apa adanya (sampai 3 desimal): 1.5 -> "1,5", 0.125 -> "0,125".
+        const jumlahID = (nilai) => new Intl.NumberFormat('id-ID', { maximumFractionDigits: 3 }).format(nilai);
 
         // Pembulatan seperti round() di PHP: angka setengah dibulatkan menjauhi nol (-18,5 -> -19).
         const bulatkan = (nilai, desimal) => {
@@ -242,6 +251,15 @@
             // Terjemahan supaya takaran tidak salah: 0,15 kg = 150 gram, 0,05 liter = 50 ml.
             const terjemahan = { kg: 'gram', liter: 'ml' }[bahan ? bahan.satuan : ''];
             baris.querySelector('.terjemahan-satuan').textContent = terjemahan && jumlah > 0 ? `= ${angkaID(jumlah * 1000)} ${terjemahan}` : '';
+
+            // Peringatan takaran tidak wajar: hanya satuan kg dan liter, jika 1 atau lebih per porsi.
+            // Tidak memblokir simpan (bisa saja memang benar), hanya mengingatkan kemungkinan salah ketik.
+            const takaranBesar = Boolean(terjemahan) && jumlah >= 1;
+            const barisTakaran = baris.querySelector('.baris-takaran');
+            barisTakaran.hidden = !takaranBesar;
+            barisTakaran.querySelector('.peringatan-takaran').textContent = takaranBesar
+                ? `${jumlahID(jumlah)} ${bahan.satuan} untuk satu porsi cukup banyak. Pastikan bukan salah ketik (misal 0,15 ${bahan.satuan} = 150 ${terjemahan}).`
+                : '';
 
             const sel = baris.querySelector('.modal-baris');
             sel.classList.remove('teks-belum-ada-harga');
@@ -283,10 +301,14 @@
             const r = hitungRingkasan();
             ambil('ringkasan-modal').textContent = r.adaBahan ? formatRupiah(r.modal) : '-';
             ambil('ringkasan-harga').textContent = r.harga > 0 ? formatRupiah(r.harga) : '-';
-            ambil('ringkasan-untung').textContent = r.untung !== null ? formatRupiah(r.untung) : '-';
-            ambil('ringkasan-persen').textContent = r.persen !== null ? r.persen + '%' : '-';
-            ambil('ringkasan-untung').classList.toggle('rugi', r.untung !== null && r.untung < 0);
-            ambil('ringkasan-persen').classList.toggle('rugi', r.persen !== null && r.untung < 0);
+            // Untung negatif: label menjadi "Rugi ..." dan angkanya tanpa tanda minus (tetap merah).
+            const rugiPerPorsi = r.untung !== null && r.untung < 0;
+            ambil('label-untung').textContent = rugiPerPorsi ? 'Rugi per Porsi' : 'Untung per Porsi';
+            ambil('label-persen').textContent = rugiPerPorsi ? 'Rugi dari harga jual' : 'Untung dari harga jual';
+            ambil('ringkasan-untung').textContent = r.untung !== null ? formatRupiah(Math.abs(r.untung)) : '-';
+            ambil('ringkasan-persen').textContent = r.persen !== null ? Math.abs(r.persen) + '%' : '-';
+            ambil('ringkasan-untung').classList.toggle('rugi', rugiPerPorsi);
+            ambil('ringkasan-persen').classList.toggle('rugi', rugiPerPorsi);
 
             // Penjelasan persentase dalam rupiah: persen x Rp100 = untung dari setiap Rp10.000 penjualan.
             let teks10000 = '';
@@ -366,7 +388,9 @@
             const tombol = event.target.closest('.tombol-hapus-baris');
             if (!tombol) return;
             const baris = tombol.closest('.baris-komposisi');
-            const tetangga = baris.previousElementSibling || baris.nextElementSibling;
+            const daftar = semuaBaris();
+            const urutan = daftar.indexOf(baris);
+            const tetangga = daftar[urutan - 1] || daftar[urutan + 1];
             baris.remove();
             perbaruiSemua();
             if (tetangga) tetangga.querySelector('.pilih-bahan').focus();
@@ -401,6 +425,9 @@
             modalRugi().hide();
             form.requestSubmit();
         });
+
+        // Modal terbuka: fokus awal pada Kembali (pilihan aman), supaya Enter tidak langsung menyimpan.
+        ambil('modal-rugi').addEventListener('shown.bs.modal', () => ambil('tombol-kembali-rugi').focus());
 
         // Modal ditutup tanpa menyimpan (Kembali, X, atau Escape): fokus kembali ke tombol Simpan.
         ambil('modal-rugi').addEventListener('hidden.bs.modal', () => {

@@ -34,6 +34,11 @@
         .kartu-menu:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
         .kartu-menu-nama { font-weight: 600; font-size: 15px; line-height: 1.3; }
         .kartu-menu-harga { color: var(--teks-muted); }
+        /* Label kecil "Tambahan" di keranjang dan ringkasan (warna sama dengan lencana Tambahan, kontras 6,13:1) */
+        .label-tambahan {
+            display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 4px; vertical-align: 1px;
+            font-size: 11px; font-weight: 600; background: #FBF2E8; color: #8A4B10;
+        }
         .kartu-menu-tombol {
             margin-top: auto; padding: 4px 14px; border: 1px solid var(--primary); border-radius: 6px;
             color: var(--primary); font-size: 13px; font-weight: 500;
@@ -161,7 +166,8 @@
                                         data-id="{{ $menu['id'] }}" data-nama="{{ mb_strtolower($menu['nama']) }}" @disabled($habis)
                                         aria-label="{{ $habis ? $menu['nama'] . ', habis' : 'Tambah ' . $menu['nama'] }}">
                                     <span class="kartu-menu-nama">{{ $menu['nama'] }}</span>
-                                    <span class="kartu-menu-harga">{{ rupiah($menu['harga']) }}</span>
+                                    {{-- Menu tambahan (contoh Nasi Putih) ditulis "+Rp5.000": harganya menambah menu utama --}}
+                                    <span class="kartu-menu-harga">{{ ($menu['kategori'] === 'tambahan' ? '+' : '') . rupiah($menu['harga']) }}</span>
                                     {{-- Teks peringatan sisa porsi, diisi JavaScript jika sisa porsi menu sudah sedikit --}}
                                     <span class="teks-menipis d-none"></span>
                                     {{-- Dua-duanya selalu ada; JavaScript menampilkan salah satu --}}
@@ -510,6 +516,20 @@
                 return tombol;
             }
 
+            // Urutan tampil keranjang: menu utama lebih dulu, menu tambahan di bawahnya.
+            // Di dalam tiap kelompok urutannya tetap sesuai urutan dipilih. Isi keranjang sendiri tidak diubah.
+            const urutanTampil = () => [
+                ...keranjang.filter((item) => petaMenu.get(item.id).kategori !== 'tambahan'),
+                ...keranjang.filter((item) => petaMenu.get(item.id).kategori === 'tambahan'),
+            ];
+
+            // Nama menu, ditambah label kecil "Tambahan" untuk menu tambahan.
+            function isiNamaMenu(elemen, menu) {
+                elemen.textContent = menu.nama;
+                if (menu.kategori === 'tambahan') elemen.append(buat('span', 'label-tambahan', 'Tambahan'));
+                return elemen;
+            }
+
             // Menggambar ulang seluruh daftar pesanan dari isi keranjang.
             // Dipanggil hanya saat baris bertambah atau berkurang. Perubahan jumlah cukup memanggil
             // perbaruiAngka(), supaya kotak jumlah yang sedang diketik tidak ikut digambar ulang.
@@ -520,14 +540,14 @@
                     wadah.append(buat('div', 'pesanan-kosong', 'Belum ada item. Pilih menu di sebelah kiri.'));
                 }
 
-                keranjang.forEach((item) => {
+                urutanTampil().forEach((item) => {
                     const menu = petaMenu.get(item.id);
                     const baris = buat('div', 'baris-pesanan');
                     baris.dataset.id = item.id;
 
                     // Baris atas: nama menu di kiri, subtotal di kanan (subtotal diisi perbaruiAngka)
                     const atas = buat('div', 'baris-pesanan-atas');
-                    atas.append(buat('span', 'baris-pesanan-nama', menu.nama), buat('span', 'fw-semibold subtotal-baris'));
+                    atas.append(isiNamaMenu(buat('span', 'baris-pesanan-nama'), menu), buat('span', 'fw-semibold subtotal-baris'));
 
                     // Kotak jumlah yang bisa diketik langsung
                     const inputJumlah = buat('input', 'form-control form-control-sm input-jumlah');
@@ -869,14 +889,14 @@
                 ambil('isian-metode').value = metode;
                 ambil('isian-uang').value = metode === 'tunai' ? uang : '';
 
-                // Daftar menu seperti nota: nama, jumlah, harga, subtotal
+                // Daftar menu seperti nota: nama, jumlah, harga, subtotal. Menu utama dulu, tambahan di bawahnya.
                 const isi = ambil('ringkasan-isi');
                 isi.replaceChildren();
-                keranjang.forEach((item) => {
+                urutanTampil().forEach((item) => {
                     const menu = petaMenu.get(item.id);
                     const tr = buat('tr');
                     tr.append(
-                        buat('td', '', menu.nama),
+                        isiNamaMenu(buat('td'), menu),
                         buat('td', 'text-end', String(item.jumlah)),
                         buat('td', 'text-end', formatRupiah(menu.harga)),
                         buat('td', 'text-end', formatRupiah(menu.harga * item.jumlah)),

@@ -3,9 +3,12 @@
     modal baris, dan tombol hapus.
     $i     = nomor urut baris (untuk nama isian komposisi[$i][...])
     $baris = isi baris, contoh ['bahan_baku_id' => 6, 'jumlah' => '0,15']
-    Satuan, terjemahan satuan, dan modal baris diisi JavaScript di _form.blade.php.
+    Satuan, terjemahan satuan, modal baris, dan peringatan takaran diisi JavaScript di _form.blade.php.
+    Satu baris komposisi = satu <tbody> berisi dua <tr>: isian, lalu peringatan takaran selebar tabel
+    (tersembunyi jika takaran wajar).
 --}}
-<tr class="baris-komposisi">
+<tbody class="baris-komposisi">
+<tr class="baris-utama">
     <td class="kol-bahan">
         <label class="label-baris" for="bahan-{{ $i }}">Bahan baku</label>
         <select id="bahan-{{ $i }}" name="komposisi[{{ $i }}][bahan_baku_id]"
@@ -42,3 +45,7 @@
         <button type="button" class="btn btn-outline-danger btn-sm tombol-hapus-baris">Hapus</button>
     </td>
 </tr>
+<tr class="baris-takaran" hidden>
+    <td colspan="4"><div class="peringatan-takaran" role="status"></div></td>
+</tr>
+</tbody>

@@ -138,17 +138,25 @@
                             <td class="text-end" data-label="Harga jual">{{ rupiah($menu->harga_jual) }}</td>
                             @if ($tampilkanLaba)
                                 <td class="text-end" data-label="Modal per porsi">{{ rupiah($menu->perkiraan_hpp) }}</td>
-                                {{-- Contoh "Rp2.821 (19%)". Rugi (untung negatif) ditampilkan merah. --}}
+                                {{-- Contoh "Rp2.821 (19%)". Rugi ditulis "Rugi Rp1.206 (10%)" berwarna merah, tanpa tanda minus
+                                     (sama dengan label di formulir menu). --}}
                                 <td class="text-end {{ $menu->perkiraan_laba < 0 ? 'text-danger fw-semibold' : '' }}" data-label="Untung per porsi">
-                                    {{ rupiah($menu->perkiraan_laba) }} ({{ $menu->persen_untung }}%)
+                                    @if ($menu->perkiraan_laba < 0)
+                                        Rugi {{ rupiah(abs($menu->perkiraan_laba)) }} ({{ abs($menu->persen_untung) }}%)
+                                    @else
+                                        {{ rupiah($menu->perkiraan_laba) }} ({{ $menu->persen_untung }}%)
+                                    @endif
                                 </td>
                             @endif
                             <td class="text-center sel-kelola">
                                 <a href="/menu/{{ $menu->id }}/edit" class="btn btn-sm btn-outline-primary" aria-label="Ubah {{ $menu->nama }}">Ubah</a>
-                                {{-- Membuka modal konfirmasi. Nama dan alamat hapus dibawa lewat data-* --}}
-                                <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#modal-hapus"
-                                        data-nama="{{ $menu->nama }}" data-url="/menu/{{ $menu->id }}"
-                                        aria-label="Hapus {{ $menu->nama }}">Hapus</button>
+                                {{-- Tombol Hapus hanya untuk menu yang belum pernah terjual (riwayat penjualan harus utuh).
+                                     Membuka modal konfirmasi; nama dan alamat hapus dibawa lewat data-* --}}
+                                @unless ($menu->pernah_terjual)
+                                    <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#modal-hapus"
+                                            data-nama="{{ $menu->nama }}" data-url="/menu/{{ $menu->id }}"
+                                            aria-label="Hapus {{ $menu->nama }}">Hapus</button>
+                                @endunless
                             </td>
                         </tr>
                     @endforeach
@@ -170,6 +178,9 @@
             Modal setiap transaksi dicatat saat penjualan terjadi.
         </p>
     @endif
+    <p class="small mt-1 mb-0" style="color: var(--teks-muted);">
+        Menu yang sudah pernah terjual tidak bisa dihapus. Untuk berhenti menjualnya, ubah statusnya menjadi Tidak dijual.
+    </p>
 
     {{-- Modal konfirmasi hapus (satu untuk semua baris). Bisa ditutup dengan Batal, tombol X, atau Escape. --}}
     <div class="modal fade" id="modal-hapus" tabindex="-1" aria-labelledby="judul-modal-hapus" aria-hidden="true">
@@ -180,7 +191,7 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
                 </div>
                 <div class="modal-body">
-                    Menu yang sudah pernah terjual tidak bisa dihapus. Untuk berhenti menjualnya, ubah statusnya menjadi Tidak dijual.
+                    Menu ini belum pernah terjual, jadi bisa dihapus beserta resepnya. Menu yang sudah dihapus tidak bisa dikembalikan.
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>

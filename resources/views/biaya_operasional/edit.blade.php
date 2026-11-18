@@ -3,7 +3,7 @@
 @section('judul', 'Ubah Biaya Operasional')
 
 @section('konten')
-    <x-kepala-halaman judul="Ubah Biaya Operasional" keterangan="Nama biaya tidak boleh sama dalam satu periode" />
+    <x-kepala-halaman judul="Ubah Biaya Operasional" keterangan="Catat beban bulanan warung seperti sewa, listrik, gas, air, dan gaji." />
 
     <div class="card kartu-form">
         <div class="card-body">
@@ -12,8 +12,10 @@
                 @method('PUT')
                 @include('biaya_operasional._form')
 
-                <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
-                <a href="/biaya-operasional" class="btn btn-secondary">Batal</a>
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+                    <a href="/biaya-operasional" class="btn btn-outline-secondary">Batal</a>
+                </div>
             </form>
         </div>
     </div>

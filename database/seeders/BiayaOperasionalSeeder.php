@@ -23,18 +23,18 @@ class BiayaOperasionalSeeder extends Seeder
         // Sewa dan gaji tetap; listrik, gas, dan air sedikit berbeda tiap bulan.
         $daftarBiaya = [
             $bulanLalu => [
-                'Sewa Tempat' => 2000000,
-                'Listrik'     => 430000,
-                'Gas LPG'     => 580000,
-                'Air'         => 140000,
-                'Gaji Kasir'  => 2500000,
+                'Sewa Tempat'   => 2000000,
+                'Listrik'       => 430000,
+                'Gas LPG'       => 580000,
+                'Air'           => 140000,
+                'Gaji Karyawan' => 2500000,
             ],
             $bulanIni => [
-                'Sewa Tempat' => 2000000,
-                'Listrik'     => 450000,
-                'Gas LPG'     => 600000,
-                'Air'         => 150000,
-                'Gaji Kasir'  => 2500000,
+                'Sewa Tempat'   => 2000000,
+                'Listrik'       => 450000,
+                'Gas LPG'       => 600000,
+                'Air'           => 150000,
+                'Gaji Karyawan' => 2500000,
             ],
         ];
 

@@ -6,6 +6,7 @@ use App\Models\BahanBaku;
 use App\Models\BarangMasuk;
 use App\Models\DetailTransaksi;
 use App\Models\Menu;
+use App\Models\PemakaianBahan;
 use App\Models\Transaksi;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
@@ -44,9 +45,8 @@ class DetailTransaksiSeeder extends Seeder
         // DATA SEMENTARA: batas belanja dan harga beli ini perkiraan, akan diganti data asli
         // dari pemilik warung. Harganya dibuat tetap (tidak diacak) supaya urutan angka acak
         // harga beli bahan lain di atas tidak ikut berubah.
-        'Pentol Bakso Telur' => ['batas' => 40, 'kelipatan' => 1, 'harga' => 2500, 'tetap' => true],
-        'Tulang Sapi'        => ['batas' => 20, 'kelipatan' => 1, 'harga' => 3000, 'tetap' => true],
-        'Telur Ayam'         => ['batas' => 30, 'kelipatan' => 1, 'harga' => 2000, 'tetap' => true],
+        'Tulang Sapi' => ['batas' => 20, 'kelipatan' => 1, 'harga' => 3000, 'tetap' => true],
+        'Telur Ayam'  => ['batas' => 30, 'kelipatan' => 1, 'harga' => 2000, 'tetap' => true],
     ];
 
     public function run(): void
@@ -154,6 +154,17 @@ class DetailTransaksiSeeder extends Seeder
                 $porsiHariIni[$namaMenu] = mt_rand($min, $maks);
             }
 
+            //    Nasi Putih (menu tambahan) dibeli bersama lauk dan soto, jadi porsinya mendekati jumlah
+            //    porsi Ayam Goreng, Lele Goreng, Bebek Goreng, Ikan Laut Goreng, dan Soto Ayam.
+            //    Dikurangi 10% (dibulatkan) untuk pembeli yang tidak memakai nasi. Tanpa angka acak baru,
+            //    supaya porsi menu lain tetap sama dengan sebelum Nasi Putih ditambahkan.
+            //    DATA SEMENTARA: perbandingan ini perkiraan, akan diganti data asli dari pemilik warung.
+            $porsiLauk = 0;
+            foreach (['Ayam Goreng', 'Lele Goreng', 'Bebek Goreng', 'Ikan Laut Goreng', 'Soto Ayam'] as $namaLauk) {
+                $porsiLauk += $porsiHariIni[$namaLauk];
+            }
+            $porsiHariIni['Nasi Putih'] = (int) round($porsiLauk * 0.9);
+
             // 4. Bagikan porsi-porsi itu ke nota hari ini secara acak.
             //    Setiap porsi dijadikan satu "kartu" berisi nama menu, lalu dikocok.
             $kartu = [];
@@ -184,7 +195,7 @@ class DetailTransaksiSeeder extends Seeder
                     $hpp = $hppPerPorsi[$namaMenu];
 
                     // Waktu pencatatan detail sama dengan waktu notanya.
-                    DetailTransaksi::forceCreate([
+                    $detail = DetailTransaksi::forceCreate([
                         'transaksi_id' => $nota->id,
                         'menu_id' => $m->id,
                         'jumlah' => $jumlah,
@@ -197,8 +208,18 @@ class DetailTransaksiSeeder extends Seeder
 
                     $total += $m->harga_jual * $jumlah;
 
+                    // Kurangi stok dan catat pemakaiannya di pemakaian_bahan (sama seperti TransaksiService),
+                    // supaya data peramalan tidak bergantung pada resep yang berlaku nanti.
                     foreach ($m->bahanBaku as $bahan) {
-                        $kondisiBahan[$bahan->id]['stok'] -= $bahan->pivot->jumlah * $jumlah;
+                        $pakai = round($bahan->pivot->jumlah * $jumlah, 3);
+                        $kondisiBahan[$bahan->id]['stok'] -= $pakai;
+                        PemakaianBahan::forceCreate([
+                            'detail_transaksi_id' => $detail->id,
+                            'bahan_baku_id' => $bahan->id,
+                            'jumlah' => $pakai,
+                            'created_at' => $nota->created_at,
+                            'updated_at' => $nota->created_at,
+                        ]);
                     }
                 }
 
