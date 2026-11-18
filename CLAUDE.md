@@ -102,15 +102,23 @@ transaksi -> detail_transaksi -> pemakaian_bahan (SUM pemakaian_bahan.jumlah per
 transaksi, di BahanBaku::getPemakaianHarian), BUKAN dari resep menu_bahan_baku yang berlaku
 sekarang. Akibatnya mengubah resep tidak mengubah riwayat pemakaian, MAPE, maupun prediksi.
 
+Semua perhitungan pemakaian MASA LALU membaca pemakaian_bahan: peramalan
+(BahanBaku::getPemakaianHarian) dan laporan persediaan (LaporanService::persediaan).
+Resep menu_bahan_baku hanya untuk perhitungan KE DEPAN: pemotongan stok dan pencatatan
+pemakaian saat transaksi, sisa porsi di Kasir, modal per porsi di daftar dan form menu.
+
 Aturan pemakaian_bahan:
 - TransaksiService menyimpan satu baris per (detail x bahan) dengan jumlah = porsi x resep saat itu,
   dibulatkan 3 desimal, di dalam DB::transaction yang sama dengan pemotongan stok.
   Total pemakaian per bahan dalam satu transaksi SAMA PERSIS dengan pengurangan stoknya.
 - Baris pemakaian tidak diubah walaupun resep berubah. Ikut terhapus jika detailnya terhapus.
 - Bahan baku yang punya riwayat pemakaian tidak boleh dihapus.
-- Pemakaian sebelum 18 November 2026 dibentuk dari resep per 18 November 2026 (data uji).
-  Pada tanggal itu lauk dan soto sudah tidak memakai Beras, sedangkan Nasi Putih belum
-  pernah terjual, sehingga riwayat Beras sebelum 18 November 2026 hanya berasal dari Nasi Goreng.
+- Pemakaian transaksi sebelum 18 November 2026 dibentuk dari resep yang BERLAKU SAAT TRANSAKSI
+  (rekonstruksi, migration 2026_11_18_000018). Resep awal = MenuBahanBakuSeeder commit 2d79fa2
+  (lauk dan soto masih memakai Beras 0,15 kg, Nasi Goreng Beras 0,2 kg), berlaku sampai
+  17/11/2026 21:57:01. Semua transaksi yang tersisa sebelum tabel pemakaian_bahan dibuat
+  (18/11/2026 12:00:50) dicatat sebelum batas itu. Hasilnya cocok persis dengan stok:
+  stok awal seeder (0) + total barang_masuk - total pemakaian_bahan = stok sekarang, untuk semua bahan.
 
 ## Kriteria interpretasi MAPE (kriteria Lewis)
 Pakai istilah ini persis, jangan diganti sinonim:
@@ -126,6 +134,20 @@ Pakai istilah ini persis, jangan diganti sinonim:
   0,3 untuk dua periode sebelumnya, 0,2 untuk tiga periode sebelumnya.
 - Alasan n dikunci sama: perbandingan SMA dan WMA hanya sah kalau
   jumlah periodenya identik. Yang boleh berbeda hanya cara pembobotan.
+
+## Transaksi Harian dan tutup buku
+- Halaman /transaksi-harian menggabungkan riwayat transaksi dan tutup buku. Alamat lama
+  /transaksi, /riwayat-transaksi, dan /tutup-buku dialihkan ke sana. Rincian tetap /transaksi/{id}.
+- Ringkasan hari itu: jumlah transaksi, total penjualan, tunai, QRIS; laba kotor khusus owner.
+- Tanggal yang boleh ditutup (dicek di TutupBukuController): hari ini atau sebelumnya,
+  belum pernah ditutup, dan punya minimal satu transaksi. Tombol hanya untuk owner,
+  lewat modal konfirmasi (fokus awal Kembali). Setelah berhasil, pop up stok minimum tampil.
+- Tanggal yang sudah ditutup menampilkan angka yang dibekukan dari tabel tutup_buku.
+- Owner melihat pemberitahuan tanggal sebelumnya yang punya transaksi tetapi belum ditutup
+  (lima terbaru, dengan tautan ke tiap tanggal).
+- TransaksiService menolak transaksi untuk tanggal yang sudah tutup buku:
+  "Hari ini sudah tutup buku. Transaksi tidak bisa ditambahkan." (TransaksiRequest juga
+  memeriksa hal yang sama untuk formulir Kasir).
 
 ## Pencatatan yang bersifat final
 - barang_masuk dan transaksi TIDAK BISA diubah atau dihapus, seperti jurnal.
@@ -156,17 +178,37 @@ Pakai istilah ini persis, jangan diganti sinonim:
   (tidak memakai scope dijual).
 - Di daftar menu, menu yang tidak dijual tampil paling bawah, abu-abu, lencana "Tidak dijual".
 
+## Laporan
+- Satu halaman /laporan dengan tiga tab: Penjualan, Persediaan, Laba Rugi. Tab aktif disimpan
+  di alamat (?tab=penjualan|persediaan|laba-rugi). Alamat lama /laba-rugi dialihkan ke
+  /laporan?tab=laba-rugi (bulan dan tahun ikut terbawa).
+- Penjualan dan Persediaan memakai rentang tanggal; Laba Rugi memakai bulan dan tahun.
+  Penyaring langsung berjalan saat diubah (tanpa tombol Tampilkan). Cetak hanya tab yang terbuka.
+- Tab Penjualan: kartu Total Penjualan, Total Tunai, Total QRIS, Laba Kotor; tabel Menu Utama
+  lalu Tambahan, masing-masing dengan subtotal, lalu Total Keseluruhan.
+- Tab Laba Rugi: rugi ditulis "Rugi Bersih Rp1.742.322" (merah, tanpa minus); keterangan bulan
+  berjalan; peringatan jika bulan itu belum punya biaya operasional; kolom pembanding bulan
+  sebelumnya (tidak tampil jika bulan sebelumnya tanpa transaksi dan tanpa biaya).
+
 ## Hak akses
-- Kasir HANYA boleh mengakses: Dasbor, Kasir (mencatat transaksi penjualan),
-  dan Riwayat Transaksi (daftar dan detail).
-- Semua halaman lain khusus owner: Bahan Baku, Menu, Barang Masuk, Tutup Buku,
-  Biaya Operasional, Laba Rugi, Prediksi, Laporan, termasuk formulir tambah/ubah
-  dan aksi simpan/hapusnya. Dilindungi middleware peran:owner di routes/web.php
-  (kasir mendapat 403), bukan sekadar menu disembunyikan.
-- Sidebar dan Dasbor kasir hanya menampilkan menu dan tautan ke halaman yang
+- Kasir HANYA boleh mengakses: Kasir (mencatat transaksi penjualan) dan Transaksi Harian
+  (daftar, ringkasan, status tutup buku, dan rincian transaksi). Kasir tidak punya Dasbor:
+  setelah login (dan saat membuka / atau /dasbor) kasir langsung diarahkan ke /kasir
+  (User::halamanAwal()). Owner tetap ke /dasbor.
+  Bagian kasir di dasbor.blade.php dan DasborService::dataKasir() belum dihapus, karena daftar
+  bahan baku menipis (stok <= stok_minimum) belum ada di halaman Kasir maupun Transaksi Harian.
+- Semua halaman lain khusus owner: Bahan Baku, Menu, Barang Masuk,
+  Biaya Operasional, Prediksi, Laporan (termasuk tab Laba Rugi), termasuk formulir tambah/ubah
+  dan aksi simpan/hapusnya, serta aksi tutup buku (POST /transaksi-harian/tutup-buku).
+  Dilindungi middleware peran:owner di routes/web.php (kasir mendapat 403),
+  bukan sekadar menu disembunyikan.
+- Sidebar kasir hanya menampilkan menu dan tautan ke halaman yang
   boleh dibukanya. Pengecekan peran dilakukan di Blade (dirender di server).
+  Urutan sidebar owner: Dasbor; Kasir, Transaksi Harian; DATA (Bahan Baku, Menu,
+  Barang Masuk, Biaya Operasional); ANALISIS (Prediksi Kebutuhan Stok, Laporan).
+  Kasir hanya melihat Kasir dan Transaksi Harian, tanpa judul kelompok.
 - Kasir TIDAK BOLEH melihat HPP, laba kotor, dan laba bersih di mana pun,
-  termasuk di Dasbor dan Riwayat Transaksi.
+  termasuk di Kasir dan Transaksi Harian.
   Penyaringan dilakukan di sisi server lewat User::bolehLihatLaba(),
   bukan disembunyikan dengan CSS.
 

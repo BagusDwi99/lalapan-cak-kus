@@ -19,23 +19,23 @@
 </head>
 <body>
 @php
-    // Daftar menu sidebar.
-    // url    = alamat halaman
-    // aktif  = pola alamat untuk menandai menu yang sedang dibuka (tanda * = termasuk sub-halaman)
-    // owner  = true jika menu hanya tampil untuk owner (kasir hanya melihat Dasbor, Kasir, Riwayat Transaksi)
+    // Daftar menu sidebar, disusun per kelompok.
+    // url      = alamat halaman
+    // aktif    = pola alamat untuk menandai menu yang sedang dibuka (tanda * = termasuk sub-halaman;
+    //            'transaksi*' juga cocok untuk rincian /transaksi/{id})
+    // owner    = true jika menu hanya tampil untuk owner (kasir hanya melihat Kasir dan Transaksi Harian)
+    // kelompok = judul kecil di atas kelompok menu (null = tanpa judul). Judul hanya tampil untuk owner.
     $daftarMenu = [
-        ['judul' => 'Dasbor',                   'url' => '/dasbor',            'aktif' => 'dasbor*',            'owner' => false],
-        // Kasir paling atas setelah Dasbor karena paling sering dipakai.
-        ['judul' => 'Kasir',                    'url' => '/kasir',             'aktif' => 'kasir*',             'owner' => false],
-        ['judul' => 'Bahan Baku',               'url' => '/bahan-baku',        'aktif' => 'bahan-baku*',        'owner' => true],
-        ['judul' => 'Menu',                     'url' => '/menu',              'aktif' => 'menu*',              'owner' => true],
-        ['judul' => 'Barang Masuk',             'url' => '/barang-masuk',      'aktif' => 'barang-masuk*',      'owner' => true],
-        ['judul' => 'Riwayat Transaksi',        'url' => '/transaksi',         'aktif' => 'transaksi*',         'owner' => false],
-        ['judul' => 'Biaya Operasional',        'url' => '/biaya-operasional', 'aktif' => 'biaya-operasional*', 'owner' => true],
-        ['judul' => 'Prediksi Kebutuhan Stok',  'url' => '/prediksi',          'aktif' => 'prediksi*',          'owner' => true],
-        ['judul' => 'Laba Rugi',                'url' => '/laba-rugi',         'aktif' => 'laba-rugi*',         'owner' => true],
-        ['judul' => 'Laporan',                  'url' => '/laporan',           'aktif' => 'laporan*',           'owner' => true],
-        ['judul' => 'Tutup Buku',               'url' => '/tutup-buku',        'aktif' => 'tutup-buku*',        'owner' => true],
+        ['judul' => 'Dasbor',                   'url' => '/dasbor',            'aktif' => 'dasbor*',            'owner' => true,  'kelompok' => null],
+        // Pekerjaan harian: paling sering dipakai.
+        ['judul' => 'Kasir',                    'url' => '/kasir',             'aktif' => 'kasir*',             'owner' => false, 'kelompok' => null],
+        ['judul' => 'Transaksi Harian',         'url' => '/transaksi-harian',  'aktif' => 'transaksi*',         'owner' => false, 'kelompok' => null],
+        ['judul' => 'Bahan Baku',               'url' => '/bahan-baku',        'aktif' => 'bahan-baku*',        'owner' => true,  'kelompok' => 'Data'],
+        ['judul' => 'Menu',                     'url' => '/menu',              'aktif' => 'menu*',              'owner' => true,  'kelompok' => 'Data'],
+        ['judul' => 'Barang Masuk',             'url' => '/barang-masuk',      'aktif' => 'barang-masuk*',      'owner' => true,  'kelompok' => 'Data'],
+        ['judul' => 'Biaya Operasional',        'url' => '/biaya-operasional', 'aktif' => 'biaya-operasional*', 'owner' => true,  'kelompok' => 'Data'],
+        ['judul' => 'Prediksi Kebutuhan Stok',  'url' => '/prediksi',          'aktif' => 'prediksi*',          'owner' => true,  'kelompok' => 'Analisis'],
+        ['judul' => 'Laporan',                  'url' => '/laporan',           'aktif' => 'laporan*',           'owner' => true,  'kelompok' => 'Analisis'],
     ];
 
     $pengguna = auth()->user();
@@ -47,7 +47,8 @@
     <aside class="sidebar d-flex flex-column flex-shrink-0 d-print-none">
         <div class="d-flex align-items-start justify-content-between gap-2">
             <div>
-                <a href="/dasbor" class="sidebar-nama">Lalapan Cak Kus</a>
+                {{-- Nama warung menuju halaman awal: owner ke Dasbor, kasir ke Kasir --}}
+                <a href="{{ $pengguna->halamanAwal() }}" class="sidebar-nama">Lalapan Cak Kus</a>
                 <div class="sidebar-sub">Sistem Pencatatan Stok &amp; Laba</div>
             </div>
             {{-- Hanya tampil di HP: membuka dan menutup daftar halaman (collapse Bootstrap) --}}
@@ -61,11 +62,19 @@
 
         {{-- flex-grow-1 mendorong bagian pengguna ke bawah sidebar --}}
         <ul class="nav flex-column flex-grow-1">
+            @php $kelompokSebelumnya = null; @endphp
             @foreach ($daftarMenu as $menu)
                 {{-- Lewati menu khusus owner jika pengguna bukan owner --}}
                 @if ($menu['owner'] && $pengguna->peran !== 'owner')
                     @continue
                 @endif
+
+                {{-- Judul kelompok kecil (DATA, ANALISIS) di awal setiap kelompok baru.
+                     Kasir tidak pernah melihatnya karena semua menu berkelompok khusus owner. --}}
+                @if ($menu['kelompok'] && $menu['kelompok'] !== $kelompokSebelumnya)
+                    <li class="sidebar-kelompok" role="presentation">{{ $menu['kelompok'] }}</li>
+                @endif
+                @php $kelompokSebelumnya = $menu['kelompok']; @endphp
 
                 <li class="nav-item">
                     {{-- request()->is() bernilai true jika alamat yang dibuka cocok dengan pola --}}

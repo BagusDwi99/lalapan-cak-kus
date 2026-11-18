@@ -185,6 +185,11 @@
         .sidebar-nama { color: #fff; font-size: 16px; font-weight: 700; text-decoration: none; line-height: 1.25; }
         .sidebar-nama:hover { color: #fff; }
         .sidebar-sub { font-size: 12px; color: #9FB0C9; margin-top: 2px; }
+        /* Judul kelompok menu (DATA, ANALISIS): kecil dan kapital, warna sama dengan sidebar-sub (kontras 7,26:1 di latar sidebar) */
+        .sidebar-kelompok {
+            margin-top: 14px; padding: 0 12px 4px; font-size: 11px; font-weight: 600;
+            letter-spacing: .08em; text-transform: uppercase; color: #9FB0C9; list-style: none;
+        }
         .sidebar-garis { border-color: rgba(255, 255, 255, .12); opacity: 1; margin: 16px 0; }
         .sidebar .nav-link {
             color: var(--sidebar-text); font-size: 14px; padding: 9px 12px;

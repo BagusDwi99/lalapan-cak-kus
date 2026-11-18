@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\BahanBaku;
 use App\Models\Menu;
 use App\Models\Transaksi;
+use App\Models\TutupBuku;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Number;
 use Illuminate\Validation\ValidationException;
@@ -26,6 +27,13 @@ class TransaksiService
     {
         // Semua langkah di dalam DB::transaction berhasil semua atau batal semua.
         return DB::transaction(function () use ($tanggal, $daftarItem, $userId, $metodePembayaran, $uangDiterima) {
+            // 0. Tanggal yang sudah tutup buku tidak boleh mendapat transaksi baru, supaya angka yang sudah
+            //    dibekukan di tutup_buku tetap sama dengan transaksi yang tercatat. Diperiksa di sini (bukan hanya
+            //    di TransaksiRequest), jadi berlaku untuk semua jalur penyimpanan transaksi.
+            if (TutupBuku::whereDate('tanggal', $tanggal)->exists()) {
+                throw ValidationException::withMessages(['tanggal' => 'Hari ini sudah tutup buku. Transaksi tidak bisa ditambahkan.']);
+            }
+
             // 1. Ambil menu yang dipesan beserta komposisinya.
             $idMenu = array_column($daftarItem, 'menu_id');
             $daftarMenu = Menu::with('bahanBaku')->findMany($idMenu)->keyBy('id');

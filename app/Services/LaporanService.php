@@ -15,8 +15,12 @@ class LaporanService
 {
     /**
      * Laporan penjualan per menu dalam rentang tanggal.
-     * Hasil: ['baris' => [...], 'totalTunai' => ..., 'totalQris' => ..., 'total' => [...]],
-     * baris diurutkan dari penjualan terbesar.
+     * Hasil:
+     *   'baris'          => semua menu, diurutkan dari penjualan terbesar (dipakai juga oleh dasbor)
+     *   'kelompok'       => ['utama' => [...], 'tambahan' => [...]], masing-masing berisi
+     *                       'baris' (urut dari penjualan terbesar) dan 'subtotal'
+     *   'totalPenjualan' => jumlah kolom total di tabel transaksi (= totalTunai + totalQris)
+     *   'totalTunai', 'totalQris', 'total' (porsi, penjualan, hpp, laba seluruh menu)
      */
     public function penjualan(string $tanggalAwal, string $tanggalAkhir): array
     {
@@ -41,6 +45,7 @@ class LaporanService
 
             $baris[] = [
                 'nama' => $menu->nama,
+                'kategori' => $menu->kategori,
                 'porsi' => (int) ($data->porsi ?? 0),
                 'penjualan' => (float) ($data->penjualan ?? 0),
                 'hpp' => (float) ($data->hpp ?? 0),
@@ -59,16 +64,38 @@ class LaporanService
             ->selectRaw('metode_pembayaran, SUM(total) AS jumlah')
             ->pluck('jumlah', 'metode_pembayaran');
 
+        // Kelompokkan: menu utama dulu, lalu menu tambahan, masing-masing dengan subtotal.
+        // Urutan dari penjualan terbesar tetap terjaga karena $baris sudah diurutkan.
+        $kelompok = [];
+        foreach (['utama', 'tambahan'] as $kategori) {
+            $barisKelompok = array_values(array_filter($baris, fn ($b) => $b['kategori'] === $kategori));
+            $kelompok[$kategori] = [
+                'baris' => $barisKelompok,
+                'subtotal' => $this->jumlahkan($barisKelompok),
+            ];
+        }
+
+        $totalTunai = (float) ($perMetode['tunai'] ?? 0);
+        $totalQris = (float) ($perMetode['qris'] ?? 0);
+
         return [
             'baris' => $baris,
-            'totalTunai' => (float) ($perMetode['tunai'] ?? 0),
-            'totalQris' => (float) ($perMetode['qris'] ?? 0),
-            'total' => [
-                'porsi' => array_sum(array_column($baris, 'porsi')),
-                'penjualan' => array_sum(array_column($baris, 'penjualan')),
-                'hpp' => array_sum(array_column($baris, 'hpp')),
-                'laba' => array_sum(array_column($baris, 'laba')),
-            ],
+            'kelompok' => $kelompok,
+            'totalPenjualan' => $totalTunai + $totalQris,
+            'totalTunai' => $totalTunai,
+            'totalQris' => $totalQris,
+            'total' => $this->jumlahkan($baris),
+        ];
+    }
+
+    // Menjumlahkan porsi, penjualan, HPP, dan laba dari sekumpulan baris laporan penjualan.
+    private function jumlahkan(array $baris): array
+    {
+        return [
+            'porsi' => array_sum(array_column($baris, 'porsi')),
+            'penjualan' => array_sum(array_column($baris, 'penjualan')),
+            'hpp' => array_sum(array_column($baris, 'hpp')),
+            'laba' => array_sum(array_column($baris, 'laba')),
         ];
     }
 
@@ -98,13 +125,19 @@ class LaporanService
         $labaKotor = $totalPenjualan - $totalHpp;
 
         // 4. Biaya operasional bulan ini (periode disimpan sebagai tanggal 1).
-        $daftarBiaya = BiayaOperasional::where('periode', $awalBulan->toDateString())->orderBy('nama')->get();
+        //    whereDate: yang dibandingkan hanya bagian tanggalnya (di SQLite untuk feature test, tanggal tersimpan beserta jamnya).
+        $daftarBiaya = BiayaOperasional::whereDate('periode', $awalBulan->toDateString())->orderBy('nama')->get();
         $totalBiaya = (float) $daftarBiaya->sum('jumlah');
 
         // 5. Laba bersih.
         $labaBersih = $labaKotor - $totalBiaya;
 
-        return compact('totalPenjualan', 'totalHpp', 'labaKotor', 'daftarBiaya', 'totalBiaya', 'labaBersih');
+        // Tanggal transaksi terakhir di bulan ini (null jika belum ada transaksi).
+        // Dipakai untuk keterangan bulan berjalan dan untuk mengetahui apakah bulan itu kosong.
+        $tanggalTransaksiTerakhir = Transaksi::whereBetween('tanggal', $rentang)->max('tanggal');
+        $transaksiTerakhir = $tanggalTransaksiTerakhir ? Carbon::parse($tanggalTransaksiTerakhir) : null;
+
+        return compact('totalPenjualan', 'totalHpp', 'labaKotor', 'daftarBiaya', 'totalBiaya', 'labaBersih', 'transaksiTerakhir');
     }
 
     /**
@@ -131,16 +164,20 @@ class LaporanService
             ->get()
             ->keyBy('bahan_baku_id');
 
-        // Pemakaian per bahan, diturunkan dari transaksi -> detail_transaksi -> menu_bahan_baku.
-        // Pemakaian satu baris = porsi terjual x pemakaian bahan per porsi.
+        // Pemakaian per bahan dari pemakaian_bahan: jumlah yang benar-benar dipotong dari stok,
+        // dicatat saat transaksi terjadi (transaksi -> detail_transaksi -> pemakaian_bahan).
+        // Resep yang berlaku sekarang (menu_bahan_baku) TIDAK dipakai, jadi mengubah resep
+        // tidak mengubah angka pemakaian dan stok awal di laporan untuk tanggal yang sudah lewat.
+        // DATE(...) / whereDate: yang dibandingkan hanya bagian tanggalnya. Di MySQL kolom tanggal memang
+        // bertipe DATE (hasilnya sama), tetapi di SQLite (feature test) tanggal tersimpan beserta jamnya.
         $pakai = DB::table('transaksi')
             ->join('detail_transaksi', 'detail_transaksi.transaksi_id', '=', 'transaksi.id')
-            ->join('menu_bahan_baku', 'menu_bahan_baku.menu_id', '=', 'detail_transaksi.menu_id')
-            ->where('transaksi.tanggal', '>=', $tanggalAwal)
-            ->groupBy('menu_bahan_baku.bahan_baku_id')
-            ->selectRaw('menu_bahan_baku.bahan_baku_id,
-                SUM(detail_transaksi.jumlah * menu_bahan_baku.jumlah) AS sejak_awal,
-                SUM(CASE WHEN transaksi.tanggal <= ? THEN detail_transaksi.jumlah * menu_bahan_baku.jumlah ELSE 0 END) AS dalam_periode', [$tanggalAkhir])
+            ->join('pemakaian_bahan', 'pemakaian_bahan.detail_transaksi_id', '=', 'detail_transaksi.id')
+            ->whereDate('transaksi.tanggal', '>=', $tanggalAwal)
+            ->groupBy('pemakaian_bahan.bahan_baku_id')
+            ->selectRaw('pemakaian_bahan.bahan_baku_id,
+                SUM(pemakaian_bahan.jumlah) AS sejak_awal,
+                SUM(CASE WHEN DATE(transaksi.tanggal) <= ? THEN pemakaian_bahan.jumlah ELSE 0 END) AS dalam_periode', [$tanggalAkhir])
             ->get()
             ->keyBy('bahan_baku_id');
 

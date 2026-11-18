@@ -1,14 +1,17 @@
 @extends('layouts.app')
 
-@section('judul', 'Riwayat Transaksi')
+@section('judul', 'Transaksi Harian')
 
 @section('konten')
     @php
         $namaTanggal = $tanggal->locale('id')->translatedFormat('l, j F Y');
         $namaMetode = ['tunai' => 'Tunai', 'qris' => 'QRIS'];
+        $teksTanggal = $tanggal->format('d/m/Y');
+        // Tombol Tutup Buku: owner, tanggal ini belum ditutup, dan ada transaksi.
+        $bolehTutupBuku = auth()->user()->peran === 'owner' && ! $tutupBuku && $ringkasanHariItu['jumlah'] > 0;
     @endphp
 
-    {{-- Gaya khusus halaman riwayat --}}
+    {{-- Gaya khusus halaman Transaksi Harian --}}
     <style>
         /* Baris alat (navigasi tanggal, filter): tombol berjajar dan turun ke baris baru jika sempit */
         .baris-alat { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -16,9 +19,13 @@
         .pilih-tanggal .input-tanggal-tombol { width: 170px; }
         .cari-total .input-group { width: 220px; }
 
-        /* Status tutup buku hari itu */
-        .lencana-sudah { background: #EAF5EE; color: #1E5B35; font-weight: 600; }
-        .lencana-belum { background: #F4F6F9; color: var(--teks-muted); font-weight: 600; border: 1px solid var(--card-border); }
+        /* Kotak status tutup buku di bawah ringkasan */
+        .kotak-tutup-buku { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+        .angka-beku { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-top: 6px; }
+        .angka-beku dt { font-weight: 400; font-size: 13px; }
+        .angka-beku dd { margin: 0; font-weight: 700; }
+        /* Pemberitahuan tanggal yang belum tutup buku: tautan tanggal dipisah koma */
+        .daftar-belum-tutup a { font-weight: 600; }
 
         /* Angka ringkasan. Total penjualan paling besar karena itu angka utama hari itu (motif DESIGN.md). */
         .angka-ringkasan { font-size: 22px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
@@ -73,10 +80,29 @@
     </style>
 
     <div class="halaman-riwayat">
-        <x-kepala-halaman judul="Riwayat Transaksi" keterangan="Transaksi per hari. Transaksi tidak dapat diubah atau dihapus.">
+        <x-kepala-halaman judul="Transaksi Harian" keterangan="Transaksi dan tutup buku per hari. Transaksi tidak dapat diubah atau dihapus.">
             {{-- Transaksi baru dicatat di halaman Kasir --}}
             <a href="/kasir" class="btn btn-primary">Transaksi Baru</a>
         </x-kepala-halaman>
+
+        {{-- Khusus owner: tanggal sebelumnya yang punya transaksi tetapi belum tutup buku.
+             Lima tanggal terbaru ditampilkan (urut tanggal), setiap tanggal membuka hari itu. --}}
+        @if ($belumDitutup->isNotEmpty())
+            @php
+                $ditampilkan = $belumDitutup->take(5)->sort()->values();
+                $sisa = $belumDitutup->count() - $ditampilkan->count();
+            @endphp
+            <div class="alert alert-warning daftar-belum-tutup" role="status">
+                <strong>Belum tutup buku:</strong>
+                @foreach ($ditampilkan as $tgl)
+                    <a href="/transaksi-harian?tanggal={{ $tgl }}" class="alert-link"
+                       aria-label="Buka transaksi {{ \Illuminate\Support\Carbon::parse($tgl)->format('d/m/Y') }}">{{ \Illuminate\Support\Carbon::parse($tgl)->format('d/m') }}</a>{{ $loop->last ? '' : ',' }}
+                @endforeach
+                @if ($sisa > 0)
+                    <span>dan {{ $sisa }} tanggal sebelumnya.</span>
+                @endif
+            </div>
+        @endif
 
         @if ($tanggalTidakSah)
             <div class="alert alert-info">
@@ -86,7 +112,7 @@
 
         {{-- Satu formulir GET untuk tanggal dan cari total. Metode dipilih lewat tautan di bawah.
              Semua nilai masuk ke query string, jadi tetap terpasang saat pindah halaman. --}}
-        <form method="GET" action="/transaksi" class="jarak-bagian" role="search" aria-label="Pilih tanggal dan filter transaksi">
+        <form method="GET" action="/transaksi-harian" class="jarak-bagian" role="search" aria-label="Pilih tanggal dan filter transaksi">
             {{-- Navigasi tanggal --}}
             <div class="baris-alat navigasi-tanggal">
                 <a href="{{ $urlSebelumnya }}" class="btn btn-saring">Hari sebelumnya</a>
@@ -143,45 +169,79 @@
             </div>
         </form>
 
-        {{-- Ringkasan hari terpilih, mengikuti filter metode. Tanpa HPP dan laba. --}}
+        {{-- Ringkasan hari terpilih, mengikuti filter metode. Laba kotor hanya untuk owner (diperiksa di server). --}}
         <section class="jarak-bagian" aria-labelledby="judul-ringkasan">
             <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
                 <h2 class="h6 mb-0" id="judul-ringkasan">{{ $namaTanggal }}{{ $tanggal->isToday() ? ' (hari ini)' : '' }}</h2>
-                @if ($ringkasan['sudahTutupBuku'])
-                    <span class="badge lencana-sudah">Sudah tutup buku</span>
-                @else
-                    <span class="badge lencana-belum">Belum tutup buku</span>
-                @endif
                 @if ($metode)
                     <span class="small" style="color: var(--teks-muted);">Ringkasan hanya transaksi {{ $namaMetode[$metode] }}</span>
                 @endif
             </div>
+            {{-- Owner 5 kartu (dengan laba kotor), kasir 4 kartu. col-lg: lebar sama rata di layar lebar. --}}
             <div class="row g-3">
-                <div class="col-6 col-lg-3">
+                <div class="col-6 col-lg">
                     <div class="card h-100"><div class="card-body">
                         <div class="label-kartu">Jumlah transaksi</div>
                         <div class="angka-ringkasan">{{ $ringkasan['jumlah'] }}</div>
                     </div></div>
                 </div>
-                <div class="col-6 col-lg-3">
+                <div class="col-6 col-lg">
                     <div class="card h-100"><div class="card-body">
                         <div class="label-kartu">Total penjualan</div>
                         <div class="angka-ringkasan utama">{{ rupiah($ringkasan['penjualan']) }}</div>
                     </div></div>
                 </div>
-                <div class="col-6 col-lg-3">
+                <div class="col-6 col-lg">
                     <div class="card h-100"><div class="card-body">
                         <div class="label-kartu">Total tunai</div>
                         <div class="angka-ringkasan">{{ rupiah($ringkasan['tunai']) }}</div>
                     </div></div>
                 </div>
-                <div class="col-6 col-lg-3">
+                <div class="col-6 col-lg">
                     <div class="card h-100"><div class="card-body">
                         <div class="label-kartu">Total QRIS</div>
                         <div class="angka-ringkasan">{{ rupiah($ringkasan['qris']) }}</div>
                     </div></div>
                 </div>
+                {{-- @if dijalankan di server: untuk kasir kartu ini tidak ada di HTML sama sekali --}}
+                @if ($tampilkanLaba)
+                    <div class="col-12 col-lg">
+                        <div class="card h-100"><div class="card-body">
+                            <div class="label-kartu">Total laba kotor</div>
+                            <div class="angka-ringkasan {{ $ringkasan['laba'] < 0 ? 'text-danger' : '' }}">{{ rupiah($ringkasan['laba']) }}</div>
+                        </div></div>
+                    </div>
+                @endif
             </div>
+
+            {{-- Status tutup buku tanggal ini --}}
+            @if ($tutupBuku)
+                {{-- Sudah ditutup: angka yang dibekukan saat tutup buku (seluruh transaksi hari itu) --}}
+                <div class="alert alert-success mt-3 mb-0" id="status-tutup-buku">
+                    <strong>Sudah tutup buku pukul {{ $tutupBuku->created_at->format('H:i') }}.</strong>
+                    Angka yang dibekukan:
+                    <dl class="angka-beku mb-0">
+                        <div><dt>Total penjualan</dt><dd>{{ rupiah($tutupBuku->total_penjualan) }}</dd></div>
+                        <div><dt>Tunai</dt><dd>{{ rupiah($tutupBuku->total_tunai) }}</dd></div>
+                        <div><dt>QRIS</dt><dd>{{ rupiah($tutupBuku->total_qris) }}</dd></div>
+                        @if ($tampilkanLaba)
+                            <div><dt>Laba kotor</dt><dd>{{ rupiah($tutupBuku->total_laba) }}</dd></div>
+                        @endif
+                    </dl>
+                </div>
+            @elseif ($ringkasanHariItu['jumlah'] > 0)
+                @if ($bolehTutupBuku)
+                    <div class="alert alert-warning mt-3 mb-0 kotak-tutup-buku" id="status-tutup-buku">
+                        <span>Cocokkan total tunai dengan uang di laci sebelum menutup.</span>
+                        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modal-tutup-buku">
+                            Tutup Buku {{ $teksTanggal }}
+                        </button>
+                    </div>
+                @else
+                    {{-- Kasir: hanya status, tanpa tombol --}}
+                    <div class="alert alert-warning mt-3 mb-0" id="status-tutup-buku">Belum tutup buku</div>
+                @endif
+            @endif
         </section>
 
         <div class="card">
@@ -245,7 +305,59 @@
         </div>
     </div>
 
+    {{-- Modal konfirmasi tutup buku. Ringkasan memakai SELURUH transaksi hari itu (tanpa filter metode).
+         Fokus awal pada Kembali; bisa ditutup dengan Kembali, tombol X, atau Escape. --}}
+    @if ($bolehTutupBuku)
+        <div class="modal fade" id="modal-tutup-buku" tabindex="-1" aria-labelledby="judul-modal-tutup-buku" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2 class="modal-title fs-5" id="judul-modal-tutup-buku">Tutup buku {{ $teksTanggal }}?</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kembali"></button>
+                    </div>
+                    <div class="modal-body">
+                        <table class="table table-sm mb-3">
+                            <tbody>
+                                <tr><th scope="row" class="fw-normal">Jumlah transaksi</th><td class="text-end fw-semibold">{{ $ringkasanHariItu['jumlah'] }}</td></tr>
+                                <tr><th scope="row" class="fw-normal">Total penjualan</th><td class="text-end fw-semibold">{{ rupiah($ringkasanHariItu['penjualan']) }}</td></tr>
+                                <tr><th scope="row" class="fw-normal">Tunai</th><td class="text-end fw-semibold">{{ rupiah($ringkasanHariItu['tunai']) }}</td></tr>
+                                <tr><th scope="row" class="fw-normal">QRIS</th><td class="text-end fw-semibold">{{ rupiah($ringkasanHariItu['qris']) }}</td></tr>
+                            </tbody>
+                        </table>
+                        <div class="alert alert-warning mb-0">Setelah ditutup, transaksi untuk tanggal ini tidak bisa ditambahkan.</div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" id="tombol-kembali-tutup">Kembali</button>
+                        <form method="POST" action="/transaksi-harian/tutup-buku" class="d-inline" id="form-tutup-buku">
+                            @csrf
+                            <input type="hidden" name="tanggal" value="{{ $tanggal->toDateString() }}">
+                            <button type="submit" class="btn btn-primary" id="tombol-tutup-buku">Tutup Buku</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    {{-- Pop up stok minimum, tepat setelah tutup buku berhasil --}}
+    @include('tutup_buku._modal_stok')
+
     <script>
+        // Modal tutup buku: fokus awal pada Kembali (pilihan aman), dan tombol Tutup Buku tidak bisa terkirim dua kali.
+        (function () {
+            const modal = document.getElementById('modal-tutup-buku');
+            if (!modal) return;
+            modal.addEventListener('shown.bs.modal', () => document.getElementById('tombol-kembali-tutup').focus());
+            let sedangMenyimpan = false;
+            document.getElementById('form-tutup-buku').addEventListener('submit', (event) => {
+                if (sedangMenyimpan) { event.preventDefault(); return; }
+                sedangMenyimpan = true;
+                const tombol = document.getElementById('tombol-tutup-buku');
+                tombol.disabled = true;
+                tombol.textContent = 'Menutup...';
+            });
+        })();
+
         // Kolom Cari total: hanya angka, tampil dengan pemisah ribuan saat diketik (46000 -> 46.000).
         // formatRibuan() berasal dari public/js/format.js. Server membuang titiknya sebelum mencari.
         (function () {

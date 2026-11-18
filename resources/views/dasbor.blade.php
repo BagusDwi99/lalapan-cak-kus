@@ -22,12 +22,12 @@
     </div>
 
     {{-- Status tutup buku hari ini. Tampil untuk owner dan kasir (kasir perlu tahu apakah
-         transaksi masih bisa dicatat), tetapi tombol ke halaman Tutup Buku hanya untuk owner. --}}
+         transaksi masih bisa dicatat), tetapi tombol ke halaman Transaksi Harian (tempat tutup buku) hanya untuk owner. --}}
     @if ($tutupBukuHariIni)
         <div class="alert alert-success d-flex align-items-center justify-content-between">
             <span><strong>Sudah tutup buku.</strong> Hari ini ditutup pada pukul {{ $tutupBukuHariIni->created_at->format('H:i') }}.</span>
             @if ($adalahOwner)
-                <a href="/tutup-buku" class="btn btn-sm btn-outline-primary bg-white">Lihat Tutup Buku</a>
+                <a href="/transaksi-harian" class="btn btn-sm btn-outline-primary bg-white">Lihat Transaksi Harian</a>
             @endif
         </div>
     @else
@@ -35,7 +35,7 @@
         <div class="alert alert-warning d-flex align-items-center justify-content-between">
             @if ($adalahOwner)
                 <span><strong>Belum tutup buku.</strong> Lakukan tutup buku di akhir hari operasional.</span>
-                <a href="/tutup-buku" class="btn btn-sm btn-outline-primary bg-white">Ke Tutup Buku</a>
+                <a href="/transaksi-harian" class="btn btn-sm btn-outline-primary bg-white">Ke Transaksi Harian</a>
             @else
                 <span><strong>Belum tutup buku.</strong> Transaksi hari ini masih bisa dicatat. Tutup buku dilakukan owner di akhir hari operasional.</span>
             @endif
@@ -115,7 +115,7 @@
                 <div class="card h-100">
                     <div class="card-header d-flex justify-content-between align-items-center">
                         <span class="fw-semibold">Ringkasan {{ $namaBulan }}</span>
-                        <a href="/laba-rugi" class="small">Lihat Laba Rugi</a>
+                        <a href="/laporan?tab=laba-rugi" class="small">Lihat Laba Rugi</a>
                     </div>
                     <div class="card-body">
                         <table class="table table-borderless mb-0">

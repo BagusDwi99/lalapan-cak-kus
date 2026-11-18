@@ -18,9 +18,10 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         // Tamu yang membuka halaman berlogin diarahkan ke /login,
-        // pengguna yang sudah login dan membuka /login diarahkan ke /dasbor.
+        // pengguna yang sudah login dan membuka /login diarahkan ke halaman awalnya
+        // (owner ke /dasbor, kasir ke /kasir; lihat User::halamanAwal()).
         $middleware->redirectGuestsTo('/login');
-        $middleware->redirectUsersTo('/dasbor');
+        $middleware->redirectUsersTo(fn (Request $request) => $request->user()->halamanAwal());
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

@@ -6,8 +6,8 @@
     {{-- Tanggal dan kasir ditampilkan sebagai keterangan di bawah judul --}}
     <x-kepala-halaman :judul="'Detail Transaksi #' . $transaksi->id"
                       :keterangan="'Tanggal ' . $transaksi->tanggal->format('d/m/Y') . ' · Dicatat ' . $transaksi->created_at->locale('id')->translatedFormat('l, j F Y') . ' pukul ' . $transaksi->created_at->format('H:i:s') . ' WITA oleh ' . $transaksi->user->name">
-        {{-- Kembali ke riwayat dengan tanggal, filter, dan halaman yang sama seperti sebelumnya --}}
-        <a href="{{ $urlKembali }}" class="btn btn-outline-secondary">Kembali ke riwayat</a>
+        {{-- Kembali ke Transaksi Harian dengan tanggal, filter, dan halaman yang sama seperti sebelumnya --}}
+        <a href="{{ $urlKembali }}" class="btn btn-outline-secondary">Kembali ke Transaksi Harian</a>
     </x-kepala-halaman>
 
     <div class="card">

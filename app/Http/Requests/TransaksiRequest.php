@@ -73,7 +73,7 @@ class TransaksiRequest extends FormRequest
         return [
             function (Validator $validator) {
                 if (TutupBuku::whereDate('tanggal', today())->exists()) {
-                    $validator->errors()->add('tanggal', 'Hari ini sudah ditutup buku, transaksi tidak dapat dicatat.');
+                    $validator->errors()->add('tanggal', 'Hari ini sudah tutup buku. Transaksi tidak bisa ditambahkan.');
                 }
             },
             function (Validator $validator) {

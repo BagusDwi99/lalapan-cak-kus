@@ -33,9 +33,9 @@ class LoginController extends Controller
             // Buat ulang ID sesi untuk mencegah pencurian sesi (session fixation).
             $request->session()->regenerate();
 
-            // intended() mengarahkan ke halaman yang tadi ingin dibuka,
-            // atau ke /dasbor jika tidak ada.
-            return redirect()->intended('/dasbor');
+            // intended() mengarahkan ke halaman yang tadi ingin dibuka. Jika tidak ada,
+            // ke halaman awal sesuai peran: owner ke /dasbor, kasir ke /kasir.
+            return redirect()->intended(Auth::user()->halamanAwal());
         }
 
         // Jika gagal, kembali ke formulir dengan pesan kesalahan.

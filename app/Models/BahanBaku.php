@@ -184,13 +184,17 @@ class BahanBaku extends Model
 
     /**
      * Apakah satuan bahan ini sudah tidak boleh diubah.
-     * Terkunci jika sudah punya barang masuk, sudah dipakai di resep menu, atau stoknya lebih dari 0,
+     * Terkunci jika sudah punya barang masuk, sudah dipakai di resep menu, punya riwayat pemakaian,
+     * atau stoknya lebih dari 0,
      * karena angka-angka itu sudah dicatat dalam satuan lama (contoh: 1 kg tidak sama dengan 1 gram).
      */
     public function satuanTerkunci(): bool
     {
+        // pemakaianBahan: riwayat pemakaian dari transaksi juga tercatat dalam satuan lama,
+        // walaupun bahan ini sudah tidak dipakai di resep mana pun.
         return $this->barangMasuk()->exists()
             || $this->menu()->exists()
+            || $this->pemakaianBahan()->exists()
             || (float) $this->stok > 0;
     }
 }

@@ -43,4 +43,11 @@ class User extends Authenticatable
     {
         return $this->peran === 'owner';
     }
+
+    // Halaman pertama setelah login: owner ke Dasbor, kasir langsung ke halaman Kasir
+    // (kasir tidak punya Dasbor). Dipakai di login, alamat utama "/", dan nama warung di sidebar.
+    public function halamanAwal(): string
+    {
+        return $this->peran === 'owner' ? '/dasbor' : '/kasir';
+    }
 }
