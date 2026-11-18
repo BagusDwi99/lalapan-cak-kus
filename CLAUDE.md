@@ -120,6 +120,24 @@ Aturan pemakaian_bahan:
   (18/11/2026 12:00:50) dicatat sebelum batas itu. Hasilnya cocok persis dengan stok:
   stok awal seeder (0) + total barang_masuk - total pemakaian_bahan = stok sekarang, untuk semua bahan.
 
+## Data uji bersih dan cara memulihkannya
+- Data uji transaksi 30 hari berakhir 05/11/2026. Transaksi uji manual sesudahnya (id 617, 618,
+  620, 624, 625, 636, 637) dan tutup buku 15/11/2026 sudah dihapus lewat command sekali jalan
+  `php artisan data:bersihkan-transaksi-uji` (stok dikembalikan sebesar pemakaiannya).
+  Cadangan sebelum pembersihan: storage/app/cadangan/sebelum-bersihkan-uji-2026-11-18.sql.
+- Salinan data uji bersih: storage/app/cadangan/data-uji-bersih.sql (mysqldump, tanpa tabel
+  sessions, cache, cache_locks sehingga pengguna yang sedang login tidak keluar).
+  Folder storage/app/cadangan tidak masuk git.
+- Setelah uji manual di browser (transaksi, barang masuk, tutup buku uji), pulihkan dengan:
+  - Terminal Laragon (cmd/cmder), dari folder proyek:
+    `mysql -u root lalapan_cak_kus < storage\app\cadangan\data-uji-bersih.sql`
+  - PowerShell: `cmd /c "mysql -u root lalapan_cak_kus < storage\app\cadangan\data-uji-bersih.sql"`
+  Pemulihan MENIMPA semua tabel data dengan isi salinan, jadi semua yang dicatat sesudah salinan
+  dibuat (termasuk menu, bahan baku, atau biaya baru) ikut hilang. Jika sesudah salinan dibuat ada
+  migration baru, jalankan `php artisan migrate` (bukan migrate:fresh) setelah memulihkan.
+- Membuat ulang salinan (hanya jika data uji memang sengaja diubah):
+  `mysqldump -u root --single-transaction --ignore-table=lalapan_cak_kus.sessions --ignore-table=lalapan_cak_kus.cache --ignore-table=lalapan_cak_kus.cache_locks lalapan_cak_kus > storage\app\cadangan\data-uji-bersih.sql`
+
 ## Kriteria interpretasi MAPE (kriteria Lewis)
 Pakai istilah ini persis, jangan diganti sinonim:
 - MAPE < 10%          -> Sangat akurat
@@ -194,9 +212,8 @@ Pakai istilah ini persis, jangan diganti sinonim:
 - Kasir HANYA boleh mengakses: Kasir (mencatat transaksi penjualan) dan Transaksi Harian
   (daftar, ringkasan, status tutup buku, dan rincian transaksi). Kasir tidak punya Dasbor:
   setelah login (dan saat membuka / atau /dasbor) kasir langsung diarahkan ke /kasir
-  (User::halamanAwal()). Owner tetap ke /dasbor.
-  Bagian kasir di dasbor.blade.php dan DasborService::dataKasir() belum dihapus, karena daftar
-  bahan baku menipis (stok <= stok_minimum) belum ada di halaman Kasir maupun Transaksi Harian.
+  (User::halamanAwal()). Owner tetap ke /dasbor. Dasbor hanya berisi data owner
+  (bagian kasir dan DasborService::dataKasir() sudah dihapus).
 - Semua halaman lain khusus owner: Bahan Baku, Menu, Barang Masuk,
   Biaya Operasional, Prediksi, Laporan (termasuk tab Laba Rugi), termasuk formulir tambah/ubah
   dan aksi simpan/hapusnya, serta aksi tutup buku (POST /transaksi-harian/tutup-buku).

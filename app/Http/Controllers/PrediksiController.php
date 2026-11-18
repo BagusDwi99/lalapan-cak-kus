@@ -11,14 +11,25 @@ use Illuminate\Http\Request;
 // Controller hanya meneruskan ke PrediksiService; tidak ada rumus di sini.
 class PrediksiController extends Controller
 {
-    // Menampilkan penyaring dan, jika bahan baku sudah dipilih, hasil perhitungannya.
+    // Menampilkan tabel ringkasan semua bahan, penyaring, dan (jika bahan baku sudah dipilih)
+    // rincian perhitungannya. Semua dihitung langsung, tidak ada yang disimpan ke tabel prediksi.
     public function index(Request $request, PrediksiService $prediksiService)
     {
         $bahanTerpilih = $request->filled('bahan_baku_id')
             ? BahanBaku::find($request->query('bahan_baku_id'))
             : null;
 
+        // Tabel ringkasan semua bahan. Jika perhitungannya gagal, halaman tetap terbuka
+        // dan tabel diganti pesan galat (rincian per bahan tetap bisa dibuka).
+        try {
+            $ringkasan = $prediksiService->ringkasan();
+        } catch (\Throwable $galat) {
+            report($galat); // dicatat di storage/logs supaya penyebabnya bisa diperiksa
+            $ringkasan = null;
+        }
+
         return view('prediksi.index', [
+            'ringkasan' => $ringkasan,
             'daftarBahan' => BahanBaku::orderBy('nama')->get(['id', 'nama']),
             'bahanTerpilih' => $bahanTerpilih,
             'hasil' => $bahanTerpilih ? $prediksiService->hitung($bahanTerpilih) : null,

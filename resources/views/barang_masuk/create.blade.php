@@ -162,7 +162,7 @@
                     @endif
                     @if ($isianRekomendasi->isNotEmpty())
                         <p class="small mb-3" style="color: var(--teks-muted);">
-                            Pakai sebagai isian mengisi daftar belanja dengan jumlah yang dibulatkan ke atas 1 angka desimal.
+                            Jumlah disarankan beli dibulatkan ke atas (kg dan liter satu angka desimal, satuan lain bilangan bulat). Pakai sebagai isian mengisi daftar belanja dengan jumlah itu.
                             Total harga tetap diisi dari nota.
                         </p>
                         <button type="button" class="btn btn-saring" id="tombol-pakai-rekomendasi">Pakai sebagai isian</button>

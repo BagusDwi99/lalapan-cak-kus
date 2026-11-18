@@ -294,3 +294,7 @@ Satu baris per keputusan tampilan baru, dengan alasannya.
 - 2026-11-18: Di HP (di bawah 576px) tabel Penjualan dan Persediaan ditumpuk per baris (nama di atas, angka dua kolom dengan label kecil), dan tabel Laba Rugi dengan pembanding menjadi keterangan di atas lalu dua angka di bawahnya, supaya tidak ada geser samping di layar 375px.
 - 2026-11-18: Kartu Total Penjualan dan Laba Kotor di tab Penjualan selebar layar di HP (susunan 1-2-1), karena angka jutaan tidak muat di kartu setengah lebar.
 - 2026-11-18: Kasir tidak punya Dasbor: menu Dasbor tidak tampil di sidebar kasir, dan nama warung di sidebar menuju halaman awal sesuai peran (kasir ke Kasir, owner ke Dasbor), supaya kasir langsung masuk ke pekerjaan utamanya.
+- 2026-11-18: Prediksi menampilkan tabel ringkasan semua bahan di atas; seluruh baris bisa diklik, tetapi nama bahan tetap tautan biasa supaya bisa dibuka dengan Tab dan Enter. Baris yang sedang dilihat ditandai latar aktif dan teks "(sedang dilihat)", bukan warna saja.
+- 2026-11-18: "n = 3 hari" ditulis sebagai teks abu-abu biasa, bukan kotak berbingkai, karena kotak membuat nilai tetap tampak bisa diisi.
+- 2026-11-18: Rincian hitung per tanggal di Prediksi memakai pop up (modal Bootstrap) dengan tombol tanggal bergaris bawah; rumus SMA dan APE SMA berlatar biru, WMA dan APE WMA berlatar oranye, sama dengan warna kolom variannya di tabel.
+- 2026-11-18: Di HP (di bawah 768px) tabel ringkasan dan tabel perbandingan Prediksi ditumpuk per baris seperti tabel Laporan; di layar sentuh tautan dan tombol tanggal setinggi minimal 44px.

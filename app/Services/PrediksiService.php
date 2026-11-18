@@ -20,6 +20,10 @@ class PrediksiService
     public const BOBOT_WMA = [0.5, 0.3, 0.2]; // bobot pertama untuk periode paling baru
     public const JUMLAH_HARI = 30;
 
+    // Satuan yang jumlah belinya dibulatkan ke atas SATU angka desimal (2,63 -> 2,7).
+    // Satuan lain (potong, ekor, butir, bungkus, dan seterusnya) dibulatkan ke atas ke bilangan bulat.
+    public const SATUAN_DESIMAL = ['kg', 'liter'];
+
     // Laravel otomatis memberikan MovingAverageService saat PrediksiService dibuat.
     public function __construct(private MovingAverageService $movingAverage)
     {
@@ -73,8 +77,15 @@ class PrediksiService
             $prediksiSma = $this->movingAverage->hitungSMA($dataSebelumnya, self::PERIODE_N);
             $prediksiWma = $this->movingAverage->hitungWMA($dataSebelumnya, self::BOBOT_WMA);
 
+            // Tiga hari sebelumnya (a = paling lama, c = paling baru), untuk rincian hitung di halaman.
+            $jendela = [];
+            for ($j = $i - self::PERIODE_N; $j < $i; $j++) {
+                $jendela[] = ['tanggal' => $daftarTanggal[$j], 'nilai' => $aktual[$j]];
+            }
+
             $baris[] = [
                 'tanggal' => $daftarTanggal[$i],
+                'jendela' => $jendela,
                 'aktual' => $aktual[$i],
                 'sma' => $prediksiSma,
                 // APE satu hari = MAPE dari satu pasangan data.
@@ -107,6 +118,8 @@ class PrediksiService
         $hasil['stok'] = (float) $bahan->stok;
         $hasil['selisih'] = $hasil['prediksiTerpilih'] - $hasil['stok'];
         $hasil['rekomendasi'] = max(0, $hasil['selisih']);
+        // Jumlah yang ditampilkan sebagai "Perlu Dibeli": dibulatkan ke atas sesuai satuannya.
+        $hasil['perluDibeli'] = $this->bulatkanPembelian($hasil['rekomendasi'], $bahan->satuan);
 
         // 8. Data grafik: seluruh hari + satu titik prediksi berikutnya.
         //    Prediksi kosong (null) untuk 3 hari pertama karena jendelanya belum penuh.
@@ -155,11 +168,10 @@ class PrediksiService
                 'metode' => $hasil['metodeDipakai'],
                 'prediksi' => $hasil['prediksiTerpilih'],
                 'stok' => $hasil['stok'],
-                'rekomendasi' => $hasil['rekomendasi'],
-                // Jumlah untuk tombol "Pakai sebagai isian": dibulatkan KE ATAS ke 1 angka desimal
-                // (2,63 -> 2,7) supaya belanjanya tidak kurang. round(..., 6) dulu untuk membuang
-                // sisa pecahan komputer, misalnya 2,7 x 10 = 27,000000000000004 yang tanpa ini menjadi 2,8.
-                'jumlahIsian' => ceil(round($hasil['rekomendasi'] * 10, 6)) / 10,
+                // Sudah dibulatkan ke atas sesuai satuan (sama dengan halaman Prediksi),
+                // dan dipakai juga untuk tombol "Pakai sebagai isian".
+                'rekomendasi' => $hasil['perluDibeli'],
+                'jumlahIsian' => $hasil['perluDibeli'],
             ];
         }
 
@@ -172,6 +184,65 @@ class PrediksiService
             'targetBesok' => $contoh['targetBesok'] ?? false,
             'minimalHari' => self::PERIODE_N + 1,
         ];
+    }
+
+    /**
+     * Ringkasan kebutuhan SEMUA bahan baku untuk tabel di atas halaman Prediksi.
+     * Setiap bahan dihitung dengan hitung() yang sama, tidak ada yang disimpan ke tabel prediksi.
+     *
+     * Urutan: bahan yang perlu dibeli terbanyak di atas; jika sama, urut nama.
+     * Bahan yang datanya belum cukup ditaruh paling bawah.
+     */
+    public function ringkasan(): array
+    {
+        $baris = [];
+        $contoh = null; // hasil hitung() salah satu bahan, untuk mengambil tanggal target
+
+        foreach (BahanBaku::orderBy('nama')->get() as $bahan) {
+            $hasil = $this->hitung($bahan);
+            $contoh ??= $hasil;
+
+            $baris[] = $hasil['cukup']
+                ? [
+                    'bahan' => $bahan,
+                    'cukup' => true,
+                    'prediksi' => $hasil['prediksiTerpilih'],
+                    'stok' => $hasil['stok'],
+                    'perluDibeli' => $hasil['perluDibeli'],
+                    'metode' => $hasil['metodeDipakai'],
+                    'mape' => $hasil['mapeTerpilih'],
+                    'kategori' => $hasil['kategori'],
+                ]
+                : ['bahan' => $bahan, 'cukup' => false, 'jumlahHari' => $hasil['jumlahHari']];
+        }
+
+        // usort tetap mempertahankan urutan nama untuk baris yang nilainya sama.
+        usort($baris, fn ($a, $b) => [! $a['cukup'], -($a['perluDibeli'] ?? 0)] <=> [! $b['cukup'], -($b['perluDibeli'] ?? 0)]);
+
+        return [
+            'baris' => $baris,
+            'tanggalAwal' => $contoh['tanggalAwal'] ?? null,
+            'tanggalAkhir' => $contoh ? $contoh['tanggalTarget']->copy()->subDay() : null,
+            'tanggalTarget' => $contoh['tanggalTarget'] ?? null,
+            'targetBesok' => $contoh['targetBesok'] ?? false,
+            'minimalHari' => self::PERIODE_N + 1,
+        ];
+    }
+
+    /**
+     * Membulatkan jumlah yang perlu dibeli KE ATAS supaya belanjanya tidak kurang.
+     * - kg dan liter: satu angka desimal, contoh 2,63 kg -> 2,7 kg.
+     * - satuan hitungan (potong, ekor, butir, bungkus, dan lainnya): bilangan bulat, contoh 14,8 potong -> 15 potong.
+     * round(..., 6) dulu untuk membuang sisa pecahan komputer, misalnya 2,7 x 10 = 27,000000000000004
+     * yang tanpa ini dibulatkan ke atas menjadi 2,8.
+     */
+    public function bulatkanPembelian(float $jumlah, string $satuan): float
+    {
+        if (in_array($satuan, self::SATUAN_DESIMAL, true)) {
+            return ceil(round($jumlah * 10, 6)) / 10;
+        }
+
+        return ceil(round($jumlah, 6));
     }
 
     /**

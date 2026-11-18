@@ -25,3 +25,6 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Cadangan basis data (mysqldump), tidak masuk git
+/storage/app/cadangan

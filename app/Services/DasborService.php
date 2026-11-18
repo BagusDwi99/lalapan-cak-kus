@@ -11,8 +11,7 @@ use Carbon\CarbonPeriod;
 use Illuminate\Support\Facades\DB;
 
 // Menyusun data ringkasan untuk halaman dasbor.
-// Kasir dan owner memakai method berbeda, supaya data laba, HPP, dan biaya
-// tidak pernah dihitung untuk kasir.
+// Dasbor khusus owner (kasir langsung ke halaman Kasir), jadi hanya ada satu method.
 class DasborService
 {
     // Laravel otomatis memberikan LaporanService saat DasborService dibuat.
@@ -21,10 +20,10 @@ class DasborService
     }
 
     /**
-     * Data dasbor kasir: jumlah transaksi dan penjualan hari ini,
-     * bahan baku menipis, dan status tutup buku. Tanpa laba, HPP, dan biaya.
+     * Data dasbor owner: transaksi, penjualan, dan laba hari ini, bahan baku menipis,
+     * status tutup buku, ringkasan bulan berjalan, grafik penjualan, dan menu terlaris.
      */
-    public function dataKasir(): array
+    public function dataOwner(): array
     {
         $bahanMenipis = BahanBaku::stokMenipis()->orderBy('nama')->get();
 
@@ -35,16 +34,6 @@ class DasborService
             'jumlahMenipis' => $bahanMenipis->count(),
             // Baris tutup buku hari ini, atau null jika belum tutup buku.
             'tutupBukuHariIni' => TutupBuku::whereDate('tanggal', today())->first(),
-        ];
-    }
-
-    /**
-     * Data dasbor owner: semua data kasir ditambah laba hari ini,
-     * ringkasan bulan berjalan, grafik penjualan, dan menu terlaris.
-     */
-    public function dataOwner(): array
-    {
-        return $this->dataKasir() + [
             // Laba kotor hari ini = jumlah laba_kotor detail transaksi hari ini.
             'labaHariIni' => (float) DetailTransaksi::whereHas('transaksi', fn ($query) => $query->whereDate('tanggal', today()))
                 ->sum('laba_kotor'),
