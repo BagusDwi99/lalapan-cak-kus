@@ -74,6 +74,7 @@ class PrediksiTest extends TestCase
         $this->assertSame(30, $hasil['jumlahHariPenjualan']);
         $this->assertSame('2026-09-25', $hasil['tanggalAwal']->toDateString()); // tanggal ke-30 dari yang terbaru
         $this->assertSame('2026-11-18', $hasil['tanggalAkhir']->toDateString());
+        $this->assertSame('2026-10-24', $hasil['tanggalPenjualanTerakhir']->toDateString()); // untuk teks rentang saja
         $this->assertSame('2026-11-19', $hasil['tanggalTarget']->toDateString());
         $this->assertCount(27, $hasil['baris']); // 30 hari - 3 hari jendela pertama
 
@@ -95,7 +96,7 @@ class PrediksiTest extends TestCase
         $this->actingAs($owner)->get('/prediksi')
             ->assertOk()
             ->assertSee('Data belum cukup (baru 3 hari, minimal 4 hari)')
-            ->assertSee('3 hari penjualan terakhir (01/10/2026 s.d. 18/11/2026)');
+            ->assertSee('3 hari penjualan terakhir (01/10/2026 s.d. 10/11/2026)'); // sampai penjualan terakhir, bukan 18/11
 
         Carbon::setTestNow();
     }

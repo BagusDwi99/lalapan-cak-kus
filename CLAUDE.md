@@ -156,7 +156,8 @@ Pakai istilah ini persis, jangan diganti sinonim:
   Tanggal akhir: hari ini jika sudah tutup buku, jika belum kemarin. Tanggal awal: tanggal paling lama
   di antara 30 tanggal terakhir (sampai tanggal akhir) yang punya transaksi. Jeda tanpa transaksi
   tidak menyusutkan data. Tanggal target prediksi = hari setelah tanggal akhir.
-  Teks di antarmuka: "30 hari penjualan terakhir (dd/mm/yyyy s.d. dd/mm/yyyy)"
+  Teks di antarmuka: "30 hari penjualan terakhir (dd/mm/yyyy s.d. dd/mm/yyyy)", rentangnya dari tanggal
+  penjualan pertama sampai tanggal penjualan TERAKHIR di jendela (bukan sampai tanggal akhir)
   (partial resources/views/prediksi/_jendela.blade.php).
 
 ## Transaksi Harian dan tutup buku

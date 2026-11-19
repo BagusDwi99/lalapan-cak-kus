@@ -37,7 +37,7 @@ class PrediksiService
     public function hitung(BahanBaku $bahan): array
     {
         // 1. Tentukan rentang data (jendela = 30 hari penjualan terakhir, lihat jendela()).
-        [$awal, $akhir, $jumlahHariPenjualan] = $this->jendela();
+        [$awal, $akhir, $jumlahHariPenjualan, $penjualanTerakhir] = $this->jendela();
 
         // 2. Ambil pemakaian harian dari transaksi penjualan.
         //    Hanya tanggal yang ada transaksinya yang masuk deret. Tanggal tanpa transaksi
@@ -54,6 +54,8 @@ class PrediksiService
             'tanggalAkhir' => $akhir,
             // Banyaknya tanggal bertransaksi di jendela (paling banyak 30), untuk teks "30 hari penjualan terakhir".
             'jumlahHariPenjualan' => $jumlahHariPenjualan,
+            // Tanggal penjualan terakhir di jendela (null jika belum ada), hanya untuk teks rentang di antarmuka.
+            'tanggalPenjualanTerakhir' => $penjualanTerakhir,
             'jumlahHari' => count($pemakaian),
             // Minimal 4 hari: 3 hari untuk jendela + 1 hari pembanding untuk MAPE.
             'minimalHari' => self::PERIODE_N + 1,
@@ -147,8 +149,11 @@ class PrediksiService
      *   yang punya transaksi. Hari tanpa transaksi (warung tutup) tidak ikut dihitung, jadi
      *   jeda beberapa hari tidak membuat datanya menyusut menjadi "Data belum cukup".
      *
-     * Hasil: [tanggal awal, tanggal akhir, banyaknya tanggal bertransaksi (0 sampai 30)].
-     * Jika belum ada transaksi sama sekali, tanggal awal = tanggal akhir dan banyaknya 0.
+     * Hasil: [tanggal awal, tanggal akhir, banyaknya tanggal bertransaksi (0 sampai 30),
+     *         tanggal penjualan terakhir di jendela]. Tanggal penjualan terakhir hanya untuk teks
+     *         rentang di antarmuka; perhitungan tetap memakai tanggal awal sampai tanggal akhir.
+     * Jika belum ada transaksi sama sekali, tanggal awal = tanggal akhir, banyaknya 0, dan
+     * tanggal penjualan terakhir null.
      */
     private function jendela(): array
     {
@@ -165,7 +170,9 @@ class PrediksiService
 
         $awal = $tanggalPenjualan->isEmpty() ? $akhir->copy() : Carbon::parse($tanggalPenjualan->last())->startOfDay();
 
-        return [$awal, $akhir, $tanggalPenjualan->count()];
+        $penjualanTerakhir = $tanggalPenjualan->isEmpty() ? null : Carbon::parse($tanggalPenjualan->first())->startOfDay();
+
+        return [$awal, $akhir, $tanggalPenjualan->count(), $penjualanTerakhir];
     }
 
     /**
@@ -215,6 +222,7 @@ class PrediksiService
             'tanggalAwal' => $contoh['tanggalAwal'] ?? null,
             'tanggalAkhir' => $contoh['tanggalAkhir'] ?? null,
             'jumlahHariPenjualan' => $contoh['jumlahHariPenjualan'] ?? 0,
+            'tanggalPenjualanTerakhir' => $contoh['tanggalPenjualanTerakhir'] ?? null,
             'tanggalTarget' => $contoh['tanggalTarget'] ?? null,
             'targetBesok' => $contoh['targetBesok'] ?? false,
             'minimalHari' => self::PERIODE_N + 1,
@@ -259,6 +267,7 @@ class PrediksiService
             'tanggalAwal' => $contoh['tanggalAwal'] ?? null,
             'tanggalAkhir' => $contoh['tanggalAkhir'] ?? null,
             'jumlahHariPenjualan' => $contoh['jumlahHariPenjualan'] ?? 0,
+            'tanggalPenjualanTerakhir' => $contoh['tanggalPenjualanTerakhir'] ?? null,
             'tanggalTarget' => $contoh['tanggalTarget'] ?? null,
             'targetBesok' => $contoh['targetBesok'] ?? false,
             'minimalHari' => self::PERIODE_N + 1,
