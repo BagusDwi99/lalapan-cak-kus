@@ -14,8 +14,9 @@ use Illuminate\Support\Facades\DB;
 // Dasbor khusus owner (kasir langsung ke halaman Kasir), jadi hanya ada satu method.
 class DasborService
 {
-    // Laravel otomatis memberikan LaporanService saat DasborService dibuat.
-    public function __construct(private LaporanService $laporan)
+    // Laravel otomatis memberikan LaporanService (laba rugi, menu terlaris) dan
+    // PrediksiService (kolom "Disarankan beli") saat DasborService dibuat.
+    public function __construct(private LaporanService $laporan, private PrediksiService $prediksi)
     {
     }
 
@@ -31,6 +32,7 @@ class DasborService
             'jumlahTransaksiHariIni' => Transaksi::whereDate('tanggal', today())->count(),
             'penjualanHariIni' => (float) Transaksi::whereDate('tanggal', today())->sum('total'),
             'bahanMenipis' => $bahanMenipis,
+            'saranBeli' => $this->saranBeli($bahanMenipis),
             'jumlahMenipis' => $bahanMenipis->count(),
             // Baris tutup buku hari ini, atau null jika belum tutup buku.
             'tutupBukuHariIni' => TutupBuku::whereDate('tanggal', today())->first(),
@@ -42,6 +44,31 @@ class DasborService
             'grafik' => $this->penjualanHarian(14),
             'menuTerlaris' => $this->menuTerlaris(5),
         ];
+    }
+
+    /**
+     * Jumlah yang disarankan dibeli untuk setiap bahan menipis, dari prediksi kebutuhan
+     * (PrediksiService::hitung, sama dengan halaman Prediksi, dibulatkan ke atas sesuai satuan).
+     * Hasil per id bahan: ['cukup' => true, 'perluDibeli' => 17.0] atau ['cukup' => false] jika data kurang dari 4 hari.
+     * Mengembalikan null jika perhitungan gagal, supaya dasbor tetap tampil dengan pesan galat.
+     */
+    private function saranBeli($bahanMenipis): ?array
+    {
+        try {
+            $hasil = [];
+            foreach ($bahanMenipis as $bahan) {
+                $prediksi = $this->prediksi->hitung($bahan);
+                $hasil[$bahan->id] = $prediksi['cukup']
+                    ? ['cukup' => true, 'perluDibeli' => $prediksi['perluDibeli']]
+                    : ['cukup' => false];
+            }
+
+            return $hasil;
+        } catch (\Throwable $galat) {
+            report($galat); // dicatat di storage/logs supaya penyebabnya bisa diperiksa
+
+            return null;
+        }
     }
 
     /**

@@ -8,6 +8,12 @@
 
     {{-- Palet, huruf Inter, dan gaya kartu yang sama dengan halaman lain --}}
     @include('partials.gaya')
+    <style>
+        /* Layar HP: target sentuh minimal 44px (aturan yang sama dengan .isi-halaman di partials/gaya) */
+        @media (max-width: 767.98px) {
+            #form-login .btn, #form-login .form-control { min-height: 44px; }
+        }
+    </style>
 </head>
 <body>
     {{-- d-flex + align-items-center + justify-content-center membuat kotak login berada di tengah layar.
@@ -25,14 +31,22 @@
                     <h1 class="h3 mb-1" style="font-size: 24px; font-weight: 600;">Masuk</h1>
                     <div class="subjudul mb-4">Gunakan email dan kata sandi akun Anda.</div>
 
-                    <form method="POST" action="/login">
+                    {{-- Pesan umum: email/kata sandi salah, atau terlalu banyak percobaan.
+                         Tidak menyebut bagian mana yang salah, jadi tidak ada kolom yang ditandai merah. --}}
+                    @error('login')
+                        <div class="alert alert-danger" role="alert" id="pesan-login">{{ $message }}</div>
+                    @enderror
+
+                    <form method="POST" action="/login" id="form-login">
                         {{-- Token wajib untuk setiap formulir POST di Laravel (perlindungan CSRF) --}}
                         @csrf
 
                         <div class="mb-3">
                             <label for="email" class="form-label">Email</label>
-                            <input type="email" id="email" name="email" value="{{ old('email') }}"
-                                   class="form-control @error('email') is-invalid @enderror" autofocus>
+                            {{-- autocomplete="username": pengelola kata sandi browser mengenali kolom ini sebagai nama akun --}}
+                            <input type="email" id="email" name="email" value="{{ old('email') }}" autocomplete="username"
+                                   class="form-control @error('email') is-invalid @enderror"
+                                   @if (! old('email')) autofocus @endif>
                             @error('email')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
@@ -40,14 +54,23 @@
 
                         <div class="mb-4">
                             <label for="password" class="form-label">Kata Sandi</label>
-                            <input type="password" id="password" name="password"
-                                   class="form-control @error('password') is-invalid @enderror">
-                            @error('password')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
+                            {{-- has-validation: sudut kanan tombol tetap membulat walaupun ada pesan galat di bawahnya --}}
+                            <div class="input-group has-validation">
+                                {{-- Jika email sudah terisi (setelah gagal masuk), fokus langsung ke kata sandi --}}
+                                <input type="password" id="password" name="password" autocomplete="current-password"
+                                       class="form-control @error('password') is-invalid @enderror"
+                                       @if (old('email')) autofocus @endif>
+                                {{-- Tombol tampilkan/sembunyikan kata sandi. Tombol asli, jadi bisa dengan Tab lalu Enter/Spasi.
+                                     aria-label menjelaskan aksinya untuk pembaca layar dan ikut berganti. --}}
+                                <button type="button" class="btn btn-outline-secondary tombol-sandi" id="tombol-sandi"
+                                        aria-controls="password" aria-label="Tampilkan kata sandi">Tampilkan</button>
+                                @error('password')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
                         </div>
 
-                        <button type="submit" class="btn btn-primary w-100">Masuk</button>
+                        <button type="submit" class="btn btn-primary w-100" id="tombol-masuk">Masuk</button>
                     </form>
                 </div>
             </div>
@@ -55,5 +78,34 @@
     </div>
 
     <script src="{{ asset('vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
+    <script>
+        (function () {
+            const isian = document.getElementById('password');
+            const tombolSandi = document.getElementById('tombol-sandi');
+            const tombolMasuk = document.getElementById('tombol-masuk');
+
+            // Tampilkan/sembunyikan kata sandi: jenis isian diganti antara "password" dan "text".
+            tombolSandi.addEventListener('click', function () {
+                const tampil = isian.type === 'password';
+                isian.type = tampil ? 'text' : 'password';
+                tombolSandi.textContent = tampil ? 'Sembunyikan' : 'Tampilkan';
+                tombolSandi.setAttribute('aria-label', tampil ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
+            });
+
+            // Setelah ditekan, tombol Masuk nonaktif bertuliskan "Memproses..." supaya tidak terkirim dua kali.
+            // Kata sandi disembunyikan lagi supaya tidak disimpan browser sebagai teks biasa.
+            document.getElementById('form-login').addEventListener('submit', function () {
+                isian.type = 'password';
+                tombolMasuk.disabled = true;
+                tombolMasuk.textContent = 'Memproses...';
+            });
+
+            // Kembali ke halaman ini lewat tombol Back browser (halaman dari cache): tombol aktif lagi.
+            window.addEventListener('pageshow', function () {
+                tombolMasuk.disabled = false;
+                tombolMasuk.textContent = 'Masuk';
+            });
+        })();
+    </script>
 </body>
 </html>

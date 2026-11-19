@@ -109,14 +109,16 @@
                     // Nama metode di catatan: satu nama jika semua bahan yang tampil memakai metode yang sama.
                     $daftarMetode = collect($rekomendasi['baris'])->where('cukup', true)->pluck('metode')->unique();
                     $teksMetode = $daftarMetode->count() === 1 ? $daftarMetode->first() : 'SMA/WMA';
+
+                    // Kalimat ringkasan di bawah tabel, dari data rekomendasi (bukan angka tetap).
+                    // Pembagi = bahan yang sudah punya prediksi; bahan yang datanya kurang disebut terpisah,
+                    // supaya kalimat "stoknya masih cukup" tidak berlaku untuk bahan yang belum bisa diprediksi.
+                    $jumlahPerluDibeli = collect($rekomendasi['baris'])->where('cukup', true)->count();
+                    $namaBelumPrediksi = collect($rekomendasi['baris'])->where('cukup', false)->map(fn ($baris) => $baris['bahan']->nama);
+                    $jumlahPunyaPrediksi = $rekomendasi['jumlahBahan'] - $namaBelumPrediksi->count();
                 @endphp
 
-                @if (empty($rekomendasi['baris']))
-                    {{-- Keadaan kosong: semua stok masih cukup --}}
-                    <div class="card-body pb-0">
-                        <p class="mb-0">Stok semua bahan masih cukup untuk perkiraan kebutuhan {{ $namaHari }}. Tidak ada yang perlu dibeli.</p>
-                    </div>
-                @else
+                @if (! empty($rekomendasi['baris']))
                     <table class="table align-middle mb-0 tabel-rekomendasi">
                         <caption class="visually-hidden">Bahan yang disarankan dibeli {{ $namaHari }}</caption>
                         <thead class="table-light">
@@ -149,9 +151,29 @@
                 @endif
 
                 <div class="card-body">
+                    {{-- Ringkasan rekomendasi --}}
+                    <div class="ringkasan-rekomendasi mb-3" id="ringkasan-rekomendasi">
+                        @if ($jumlahPunyaPrediksi > 0)
+                            @if ($jumlahPerluDibeli > 0)
+                                <p class="mb-1">
+                                    <strong>{{ $jumlahPerluDibeli }} dari {{ $jumlahPunyaPrediksi }} bahan perlu dibeli.</strong>
+                                    @if ($jumlahPerluDibeli < $jumlahPunyaPrediksi)
+                                        Bahan lain stoknya masih cukup untuk perkiraan {{ $namaHari }}.
+                                    @endif
+                                </p>
+                            @elseif ($namaBelumPrediksi->isEmpty())
+                                <p class="mb-1">Semua bahan masih cukup untuk perkiraan {{ $namaHari }}.</p>
+                            @else
+                                <p class="mb-1">Semua bahan yang sudah punya prediksi masih cukup untuk perkiraan {{ $namaHari }}.</p>
+                            @endif
+                        @endif
+                        @if ($namaBelumPrediksi->isNotEmpty())
+                            <p class="mb-1">Belum ada prediksi: {{ $namaBelumPrediksi->join(', ', ' dan ') }}.</p>
+                        @endif
+                    </div>
+
                     <p class="small mb-1" style="color: var(--teks-muted);">
-                        Berdasarkan prediksi {{ $teksMetode }} dari pemakaian {{ $jumlahHariData }} hari terakhir
-                        ({{ $rekomendasi['tanggalAwal']->format('d/m/Y') }} s.d. {{ $rekomendasi['tanggalAkhir']->format('d/m/Y') }}).
+                        @include('prediksi._jendela', ['jendela' => $rekomendasi, 'awalan' => 'Berdasarkan prediksi ' . $teksMetode . ' dari pemakaian'])
                         Metode tiap bahan dipilih dari MAPE terkecil.
                     </p>
                     @if ($adaKurang)
@@ -185,6 +207,8 @@
                                      :max="today()->toDateString()" :invalid="$errors->has('tanggal')" />
                     <div class="invalid-feedback d-block" id="galat-tanggal">{{ $errors->first('tanggal') }}</div>
                 </div>
+                {{-- Muncul jika tanggal belanja sebelum hari ini (diatur JavaScript di bawah). Tidak memblokir. --}}
+                <div class="alert alert-warning small mt-3 mb-0 d-none" id="peringatan-tanggal" role="status"></div>
             </div>
         </div>
 
@@ -226,7 +250,8 @@
                 <label class="label-baris">Jumlah</label>
                 <div class="input-group">
                     <input type="text" class="form-control isi-jumlah" inputmode="decimal" autocomplete="off" placeholder="contoh: 1,5">
-                    <span class="input-group-text satuan-baris">satuan</span>
+                    {{-- Kosong sampai bahan dipilih; diisi satuan bahan oleh JavaScript --}}
+                    <span class="input-group-text satuan-baris"></span>
                 </div>
                 <div class="form-text bantuan-satuan"></div>
                 <div class="invalid-feedback d-block galat" data-kolom="jumlah"></div>
@@ -268,6 +293,7 @@
                 </div>
                 <div class="modal-body">
                     <p class="mb-2">Tanggal <strong id="ringkasan-tanggal"></strong></p>
+                    <div class="alert alert-warning small d-none" id="ringkasan-peringatan-tanggal"></div>
                     <table class="table table-sm align-middle tabel-ringkasan">
                         <thead class="table-light">
                             <tr>
@@ -293,7 +319,7 @@
                     <p class="small mb-0" style="color: var(--teks-muted);">Barang masuk tidak dapat diubah atau dihapus setelah disimpan.</p>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Kembali</button>
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" id="tombol-kembali-ringkasan">Kembali</button>
                     {{-- form="form-belanja": mengirim formulir di atas walaupun tombolnya di luar formulir --}}
                     <button type="submit" form="form-belanja" class="btn btn-primary" id="tombol-simpan-semua">Ya, Simpan Semua</button>
                 </div>
@@ -310,6 +336,8 @@
             const barisAwal = @json($barisAwal);
             const batas = @json($batasHarga);
             const galatServer = @json($errors->getMessages());
+            // Tanggal hari ini menurut server (zona waktu aplikasi), bukan jam komputer pengguna.
+            const hariIni = @json(today()->toDateString());
 
             const ambil = (id) => document.getElementById(id);
             const form = ambil('form-belanja');
@@ -367,12 +395,13 @@
             // Menyesuaikan satu baris: satuan, info bahan, harga per satuan, dan peringatan harga.
             function perbaruiBaris(baris) {
                 const bahan = petaBahan.get(baris.querySelector('.pilih-bahan').value);
-                const satuan = bahan ? bahan.satuan : 'satuan';
+                // Belum memilih bahan: kotak satuan dibiarkan kosong.
+                const satuan = bahan ? bahan.satuan : '';
                 baris.querySelector('.satuan-baris').textContent = satuan;
                 baris.querySelector('.bantuan-satuan').textContent = bahan ? `Dalam ${satuan}, sesuai satuan resep (bukan berat timbangan)` : '';
                 baris.querySelector('.info-bahan').textContent = bahan
                     ? `Stok sekarang ${angkaID(bahan.stok)} ${satuan}, ` + (bahan.harga_terakhir !== null
-                        ? `beli terakhir ${formatRupiah(bahan.harga_terakhir, true)} / ${satuan}`
+                        ? `beli terakhir ${formatRupiah(bahan.harga_terakhir)} / ${satuan}`
                         : 'belum pernah dibeli')
                     : '';
 
@@ -380,14 +409,14 @@
                 const jumlah = bacaJumlah(baris.querySelector('.isi-jumlah').value);
                 const total = bacaTotal(baris.querySelector('.isi-total').value);
                 const harga = jumlah > 0 && total > 0 ? total / jumlah : null;
-                baris.querySelector('.harga-satuan').textContent = harga !== null ? `${formatRupiah(harga, true)} / ${satuan}` : '-';
+                baris.querySelector('.harga-satuan').textContent = harga !== null ? formatRupiah(harga) + (bahan ? ` / ${satuan}` : '') : '-';
 
                 // Peringatan (tidak memblokir) jika jauh dari harga beli terakhir: di atas 1,5x atau di bawah 0,5x.
                 const peringatan = baris.querySelector('.peringatan-harga');
                 const terakhir = bahan ? bahan.harga_terakhir : null;
                 const jauh = harga !== null && terakhir && (harga > terakhir * batas.atas || harga < terakhir * batas.bawah);
                 peringatan.textContent = jauh
-                    ? `Harga per ${satuan} jauh berbeda dari pembelian terakhir (${formatRupiah(terakhir, true)}). Periksa jumlah dan total.`
+                    ? `Harga per ${satuan} jauh berbeda dari pembelian terakhir (${formatRupiah(terakhir)}). Periksa jumlah dan total.`
                     : '';
                 peringatan.classList.toggle('d-none', !jauh);
             }
@@ -463,7 +492,24 @@
                 });
             }
 
+            // Peringatan tanggal belanja sebelum hari ini. Harga rata-rata baru dihitung saat nota disimpan,
+            // jadi transaksi penjualan yang sudah tercatat sejak tanggal itu tidak ikut berubah HPP-nya.
+            // Format yyyy-mm-dd bisa dibandingkan langsung sebagai teks ("2026-11-17" < "2026-11-18").
+            function teksPeringatanTanggal(nilai) {
+                if (!nilai || nilai >= hariIni) return '';
+                return 'Harga rata-rata dihitung saat nota disimpan. Transaksi yang sudah tercatat sejak '
+                    + formatTanggal(nilai) + ' tetap memakai harga rata-rata lama.';
+            }
+            function perbaruiPeringatanTanggal() {
+                const teks = teksPeringatanTanggal(ambil('tanggal').value);
+                ambil('peringatan-tanggal').textContent = teks;
+                ambil('peringatan-tanggal').classList.toggle('d-none', !teks);
+            }
+
             // ===== Kejadian =====
+            ambil('tanggal').addEventListener('change', perbaruiPeringatanTanggal);
+            ambil('tanggal').addEventListener('input', perbaruiPeringatanTanggal);
+
             wadah.addEventListener('change', (event) => {
                 if (event.target.classList.contains('pilih-bahan')) perbaruiSemua();
             });
@@ -569,6 +615,9 @@
             // Mengisi tabel ringkasan dari hasil pratinjau server. Teks diisi lewat textContent (aman).
             function isiRingkasan(hasil) {
                 ambil('ringkasan-tanggal').textContent = formatTanggal(ambil('tanggal').value);
+                const peringatanTanggal = teksPeringatanTanggal(ambil('tanggal').value);
+                ambil('ringkasan-peringatan-tanggal').textContent = peringatanTanggal;
+                ambil('ringkasan-peringatan-tanggal').classList.toggle('d-none', !peringatanTanggal);
                 const isi = ambil('ringkasan-isi');
                 isi.replaceChildren();
                 let jumlahPeringatan = 0;
@@ -604,6 +653,13 @@
 
             // Modal ditutup (Kembali, X, atau Escape): fokus kembali ke tombol Periksa dan Simpan.
             let sedangMenyimpan = false;
+
+            // Modal terbuka: jika ada baris bertanda harga tidak wajar, fokus awal di tombol Kembali,
+            // supaya Enter yang tidak sengaja ditekan tidak langsung menyimpan harga yang mungkin salah ketik.
+            ambil('modal-ringkasan').addEventListener('shown.bs.modal', () => {
+                if (ambil('ringkasan-isi').querySelector('.baris-peringatan')) ambil('tombol-kembali-ringkasan').focus();
+            });
+
             ambil('modal-ringkasan').addEventListener('hidden.bs.modal', () => {
                 if (!sedangMenyimpan) ambil('tombol-periksa').focus();
             });
@@ -632,6 +688,7 @@
             perbaruiSemua();
             susunNama();
             tampilkanGalat(galatServer);
+            perbaruiPeringatanTanggal(); // tanggal lama yang terbawa setelah validasi gagal
         })();
     </script>
 @endsection

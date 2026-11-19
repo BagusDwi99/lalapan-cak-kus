@@ -10,6 +10,25 @@
         $namaBulan = today()->locale('id')->translatedFormat('F Y');
     @endphp
 
+    {{-- Tabel bahan menipis bertumpuk di layar HP (4 kolom tidak muat di 375px):
+         nama bahan selebar baris, angka di bawahnya sebagai pasangan label dan nilai. --}}
+    <style>
+        @media (max-width: 575.98px) {
+            .tabel-menipis thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+            .tabel-menipis, .tabel-menipis tbody, .tabel-menipis tr { display: block; }
+            .tabel-menipis tr { padding: 8px 0; border-bottom: 1px solid var(--card-border); }
+            .tabel-menipis tr:last-child { border-bottom: 0; }
+            .tabel-menipis td { display: flex; justify-content: space-between; gap: 12px; border: 0 !important; padding: 2px 16px !important; text-align: right !important; }
+            .tabel-menipis td::before { content: attr(data-label); color: var(--teks-muted); text-align: left; font-weight: 400; }
+            .tabel-menipis td:first-child { display: block; text-align: left !important; font-weight: 600; }
+            .tabel-menipis td:first-child::before { content: none; }
+        }
+        /* Layar sentuh: tautan Lihat Laba Rugi setinggi minimal 44px */
+        @media (pointer: coarse) {
+            .tautan-laba-rugi { display: inline-flex; align-items: center; min-height: 44px; }
+        }
+    </style>
+
     <div class="jarak-bagian">
         <h1 class="h3 mb-1">Dasbor</h1>
         <div class="text-body-secondary">
@@ -87,7 +106,7 @@
             <div class="card h-100">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <span class="fw-semibold">Ringkasan {{ $namaBulan }}</span>
-                    <a href="/laporan?tab=laba-rugi" class="small">Lihat Laba Rugi</a>
+                    <a href="/laporan?tab=laba-rugi" class="small tautan-laba-rugi">Lihat Laba Rugi</a>
                 </div>
                 <div class="card-body">
                     <table class="table table-borderless mb-0">
@@ -104,12 +123,15 @@
                                 <td class="ps-0 text-body-secondary">Biaya Operasional</td>
                                 <td class="pe-0 text-end fw-semibold">{{ rupiah($bulanIni['totalBiaya']) }}</td>
                             </tr>
-                            {{-- Laba bersih negatif (rugi) ditampilkan merah --}}
+                            {{-- Sama dengan tab Laba Rugi: jika rugi, label "Rugi Bersih" dan angka merah tanpa tanda minus.
+                                 Laba bersih sudah dihitung dari angka bulat (LaporanService::labaRugi), jadi
+                                 Laba Kotor - Biaya Operasional di atas sama persis dengan angka ini. --}}
                             {{-- pb-0: tanpa padding bawah, supaya jarak ke keterangan tepat 16px --}}
+                            @php $rugiBulanIni = $bulanIni['labaBersih'] < 0; @endphp
                             <tr class="border-top">
-                                <td class="ps-0 pt-3 pb-0 fw-semibold">{{ $bulanIni['labaBersih'] < 0 ? 'Rugi Bersih' : 'Laba Bersih' }}</td>
-                                <td class="pe-0 pt-3 pb-0 text-end fs-5 fw-bold {{ $bulanIni['labaBersih'] < 0 ? 'text-danger' : '' }}">
-                                    {{ rupiah($bulanIni['labaBersih']) }}
+                                <td class="ps-0 pt-3 pb-0 fw-semibold {{ $rugiBulanIni ? 'text-danger' : '' }}">{{ $rugiBulanIni ? 'Rugi Bersih' : 'Laba Bersih' }}</td>
+                                <td class="pe-0 pt-3 pb-0 text-end fs-5 fw-bold {{ $rugiBulanIni ? 'text-danger' : '' }}">
+                                    {{ rupiah(abs($bulanIni['labaBersih'])) }}
                                 </td>
                             </tr>
                         </tbody>
@@ -163,24 +185,44 @@
                     <a href="/barang-masuk/create" class="btn btn-sm btn-primary">Catat Barang Masuk</a>
                 </div>
                 @if ($bahanMenipis->isNotEmpty())
-                    <table class="table tabel-kartu align-middle">
+                    <table class="table tabel-kartu align-middle tabel-menipis">
                         <thead>
                             <tr>
-                                <th>Bahan Baku</th>
-                                <th class="text-end">Stok Saat Ini</th>
-                                <th class="text-end">Stok Minimum</th>
+                                <th scope="col">Bahan Baku</th>
+                                <th scope="col" class="text-end">Stok Saat Ini</th>
+                                <th scope="col" class="text-end">Stok Minimum</th>
+                                <th scope="col" class="text-end">Disarankan Beli</th>
                             </tr>
                         </thead>
                         <tbody>
                             @foreach ($bahanMenipis as $bahan)
+                                @php $saran = $saranBeli[$bahan->id] ?? null; @endphp
                                 <tr>
                                     <td>{{ $bahan->nama }}</td>
-                                    <td class="text-end text-danger fw-semibold">{{ $angka($bahan->stok) }} {{ $bahan->satuan }}</td>
-                                    <td class="text-end">{{ $angka($bahan->stok_minimum) }} {{ $bahan->satuan }}</td>
+                                    <td class="text-end text-danger fw-semibold" data-label="Stok saat ini">{{ $angka($bahan->stok) }} {{ $bahan->satuan }}</td>
+                                    <td class="text-end" data-label="Stok minimum">{{ $angka($bahan->stok_minimum) }} {{ $bahan->satuan }}</td>
+                                    {{-- Dari prediksi kebutuhan (PrediksiService), dibulatkan ke atas sesuai satuan --}}
+                                    <td class="text-end" data-label="Disarankan beli">
+                                        @if ($saranBeli === null)
+                                            <span class="text-body-secondary">Gagal dihitung</span>
+                                        @elseif (! $saran['cukup'])
+                                            <span class="text-body-secondary">Data belum cukup</span>
+                                        @elseif ($saran['perluDibeli'] > 0)
+                                            <span class="fw-semibold">{{ $angka($saran['perluDibeli']) }} {{ $bahan->satuan }}</span>
+                                        @else
+                                            <span class="text-body-secondary">Tidak perlu</span>
+                                        @endif
+                                    </td>
                                 </tr>
                             @endforeach
                         </tbody>
                     </table>
+                    <div class="card-body small text-body-secondary border-top">
+                        Stok minimum adalah batas waspada. Jumlah yang disarankan dibeli berasal dari prediksi kebutuhan.
+                        @if ($saranBeli === null)
+                            Prediksi gagal dihitung; muat ulang halaman ini atau buka halaman <a href="/prediksi">Prediksi</a>.
+                        @endif
+                    </div>
                 @else
                     <div class="card-body text-body-secondary">Seluruh stok bahan baku masih aman.</div>
                 @endif

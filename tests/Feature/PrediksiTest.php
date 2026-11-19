@@ -3,12 +3,15 @@
 namespace Tests\Feature;
 
 use App\Models\BahanBaku;
+use App\Models\Menu;
 use App\Models\User;
 use App\Services\PrediksiService;
+use App\Services\TransaksiService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
-// Menguji pembulatan "Perlu Dibeli" dan tabel ringkasan di halaman Prediksi.
+// Menguji pembulatan "Perlu Dibeli", tabel ringkasan, dan jendela 30 hari penjualan terakhir di halaman Prediksi.
 // Berjalan di SQLite memori (phpunit.xml), bukan di basis data lalapan_cak_kus.
 class PrediksiTest extends TestCase
 {
@@ -31,6 +34,70 @@ class PrediksiTest extends TestCase
 
         // Tidak perlu membeli tetap nol.
         $this->assertSame(0.0, $prediksi->bulatkanPembelian(0, 'kg'));
+    }
+
+    /**
+     * Membuat bahan Ayam (stok besar) dan menu Ayam Goreng, lalu satu transaksi per tanggal
+     * dengan porsi bergantian supaya pemakaiannya tidak datar. Mengembalikan bahan Ayam.
+     */
+    private function siapkanPenjualan(array $daftarTanggal): BahanBaku
+    {
+        $owner = User::create(['name' => 'Owner Uji', 'email' => 'owner@uji.test', 'peran' => 'owner', 'password' => 'rahasia123']);
+        $ayam = BahanBaku::create(['nama' => 'Ayam', 'satuan' => 'potong', 'stok' => 10000, 'stok_minimum' => 5, 'harga_rata_rata' => 10000]);
+        $menu = Menu::create(['nama' => 'Ayam Goreng', 'kategori' => 'utama', 'harga_jual' => 20000]);
+        $menu->bahanBaku()->sync([$ayam->id => ['jumlah' => 1]]);
+
+        foreach (array_values($daftarTanggal) as $i => $tanggal) {
+            app(TransaksiService::class)->simpan($tanggal, [['menu_id' => $menu->id, 'jumlah' => 3 + $i % 4]], $owner->id, 'qris', null);
+        }
+
+        return $ayam->fresh();
+    }
+
+    public function test_jeda_tanpa_transaksi_tetap_memakai_30_hari_penjualan_terakhir(): void
+    {
+        // Hari ini 19/11/2026, belum tutup buku: tanggal akhir 18/11, target 19/11.
+        Carbon::setTestNow('2026-11-19 10:00:00');
+
+        // 35 hari berjualan 20/09 s.d. 24/10, lalu jeda 25 hari (25/10 s.d. 18/11) tanpa transaksi.
+        $daftarTanggal = [];
+        for ($hari = Carbon::parse('2026-09-20'); $hari->lte(Carbon::parse('2026-10-24')); $hari->addDay()) {
+            $daftarTanggal[] = $hari->toDateString();
+        }
+        $ayam = $this->siapkanPenjualan($daftarTanggal);
+
+        $hasil = app(PrediksiService::class)->hitung($ayam);
+
+        // Cara lama (30 hari kalender 20/10 s.d. 18/11) hanya mendapat 5 hari. Sekarang 30 hari penjualan.
+        $this->assertTrue($hasil['cukup']);
+        $this->assertSame(30, $hasil['jumlahHari']);
+        $this->assertSame(30, $hasil['jumlahHariPenjualan']);
+        $this->assertSame('2026-09-25', $hasil['tanggalAwal']->toDateString()); // tanggal ke-30 dari yang terbaru
+        $this->assertSame('2026-11-18', $hasil['tanggalAkhir']->toDateString());
+        $this->assertSame('2026-11-19', $hasil['tanggalTarget']->toDateString());
+        $this->assertCount(27, $hasil['baris']); // 30 hari - 3 hari jendela pertama
+
+        Carbon::setTestNow();
+    }
+
+    public function test_kurang_dari_empat_hari_penjualan_tetap_data_belum_cukup(): void
+    {
+        Carbon::setTestNow('2026-11-19 10:00:00');
+        $ayam = $this->siapkanPenjualan(['2026-10-01', '2026-10-20', '2026-11-10']);
+
+        $hasil = app(PrediksiService::class)->hitung($ayam);
+
+        $this->assertFalse($hasil['cukup']);
+        $this->assertSame(3, $hasil['jumlahHari']);
+        $this->assertSame('2026-10-01', $hasil['tanggalAwal']->toDateString());
+
+        $owner = User::where('email', 'owner@uji.test')->first();
+        $this->actingAs($owner)->get('/prediksi')
+            ->assertOk()
+            ->assertSee('Data belum cukup (baru 3 hari, minimal 4 hari)')
+            ->assertSee('3 hari penjualan terakhir (01/10/2026 s.d. 18/11/2026)');
+
+        Carbon::setTestNow();
     }
 
     public function test_ringkasan_tampil_tanpa_memilih_bahan(): void

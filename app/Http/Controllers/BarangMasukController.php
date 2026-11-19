@@ -112,7 +112,6 @@ class BarangMasukController extends Controller
                 ->where('cukup', true)
                 ->map(fn ($baris) => ['bahan_baku_id' => $baris['bahan']->id, 'jumlah' => $baris['jumlahIsian']])
                 ->values(),
-            'jumlahHariData' => PrediksiService::JUMLAH_HARI,
         ]);
     }
 
@@ -138,12 +137,12 @@ class BarangMasukController extends Controller
                 'nama' => $bahan->nama,
                 'jumlah' => Number::format((float) $item['jumlah'], maxPrecision: 3, locale: 'id') . ' ' . $bahan->satuan,
                 'total_harga' => rupiah($item['total_harga']),
-                'harga_per_satuan' => rupiah($hargaPerSatuan, desimal: true) . ' / ' . $bahan->satuan,
+                'harga_per_satuan' => rupiah($hargaPerSatuan) . ' / ' . $bahan->satuan,
                 'rata_lama' => rupiah($bahan->harga_rata_rata),
                 'rata_baru' => rupiah($rataBaru),
                 'rata_baru_angka' => $rataBaru,
                 'peringatan' => BarangMasuk::hargaJauhBerbeda($hargaPerSatuan, $hargaTerakhir),
-                'harga_terakhir' => $hargaTerakhir === null ? null : rupiah($hargaTerakhir, desimal: true),
+                'harga_terakhir' => $hargaTerakhir === null ? null : rupiah($hargaTerakhir),
                 'satuan' => $bahan->satuan,
             ];
             $total += $item['total_harga'];

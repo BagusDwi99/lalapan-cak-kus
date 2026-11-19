@@ -109,6 +109,28 @@ class LaporanTest extends TestCase
             ->assertDontSee('Bulan berjalan');
     }
 
+    public function test_laba_bersih_dihitung_dari_angka_bulat(): void
+    {
+        // HPP Ayam Goreng Rp10.000,50 per porsi: laba kotor penuh Rp9.999,50.
+        BahanBaku::where('nama', 'Ayam')->update(['harga_rata_rata' => 10000.5]);
+        $this->jual('2026-11-16', 1, 0);
+        BiayaOperasional::create(['nama' => 'Sewa Tempat', 'jumlah' => 60000, 'periode' => '2026-11-01']);
+
+        $lr = app(LaporanService::class)->labaRugi(Carbon::parse('2026-11-01'));
+
+        // Angka yang tampil bisa dikurangkan langsung tanpa selisih Rp1.
+        $this->assertEquals(10000, $lr['labaKotor']);
+        $this->assertEquals($lr['totalPenjualan'] - $lr['totalHpp'], $lr['labaKotor']);
+        $this->assertEquals($lr['labaKotor'] - $lr['totalBiaya'], $lr['labaBersih']);
+        $this->assertEquals(-50000, $lr['labaBersih']); // dulu -50.000,50, tampil Rp50.001
+
+        // Dasbor: rugi tanpa tanda minus, sama dengan tab Laba Rugi.
+        $html = preg_replace('/\s+/', ' ', $this->actingAs($this->owner)->get('/dasbor')->assertOk()->getContent());
+        $this->assertStringContainsString('Rugi Bersih', $html);
+        $this->assertStringContainsString('Rp50.000', $html);
+        $this->assertStringNotContainsString('-Rp50.000', $html);
+    }
+
     public function test_bulan_tanpa_biaya_menampilkan_peringatan(): void
     {
         $this->jual('2026-11-10', 1, 1);

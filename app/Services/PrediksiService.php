@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\BahanBaku;
 use App\Models\Prediksi;
+use App\Models\Transaksi;
 use App\Models\TutupBuku;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +19,7 @@ class PrediksiService
     // Parameter peramalan yang sudah final (lihat CLAUDE.md).
     public const PERIODE_N = 3;
     public const BOBOT_WMA = [0.5, 0.3, 0.2]; // bobot pertama untuk periode paling baru
-    public const JUMLAH_HARI = 30;
+    public const JUMLAH_HARI = 30; // jendela data: 30 hari PENJUALAN terakhir (tanggal yang punya transaksi)
 
     // Satuan yang jumlah belinya dibulatkan ke atas SATU angka desimal (2,63 -> 2,7).
     // Satuan lain (potong, ekor, butir, bungkus, dan seterusnya) dibulatkan ke atas ke bilangan bulat.
@@ -35,12 +36,8 @@ class PrediksiService
      */
     public function hitung(BahanBaku $bahan): array
     {
-        // 1. Tentukan rentang data.
-        //    Data hari ini baru lengkap setelah tutup buku. Jika hari ini sudah ditutup buku,
-        //    deret berakhir hari ini dan prediksinya untuk besok. Jika belum, deret berakhir
-        //    kemarin dan prediksinya untuk hari ini.
-        $akhir = TutupBuku::whereDate('tanggal', today())->exists() ? today() : today()->subDay();
-        $awal = $akhir->copy()->subDays(self::JUMLAH_HARI - 1);
+        // 1. Tentukan rentang data (jendela = 30 hari penjualan terakhir, lihat jendela()).
+        [$awal, $akhir, $jumlahHariPenjualan] = $this->jendela();
 
         // 2. Ambil pemakaian harian dari transaksi penjualan.
         //    Hanya tanggal yang ada transaksinya yang masuk deret. Tanggal tanpa transaksi
@@ -48,11 +45,15 @@ class PrediksiService
         //    jendela 3 hari selalu memakai 3 hari berurutan yang datanya tersedia.
         $pemakaian = BahanBaku::getPemakaianHarian($bahan->id, $awal, $akhir);
 
+        // Prediksi selalu untuk hari setelah tanggal akhir (hari ini atau besok).
         $tanggalTarget = $akhir->copy()->addDay();
 
         $hasil = [
             'bahan' => $bahan,
             'tanggalAwal' => $awal,
+            'tanggalAkhir' => $akhir,
+            // Banyaknya tanggal bertransaksi di jendela (paling banyak 30), untuk teks "30 hari penjualan terakhir".
+            'jumlahHariPenjualan' => $jumlahHariPenjualan,
             'jumlahHari' => count($pemakaian),
             // Minimal 4 hari: 3 hari untuk jendela + 1 hari pembanding untuk MAPE.
             'minimalHari' => self::PERIODE_N + 1,
@@ -138,6 +139,36 @@ class PrediksiService
     }
 
     /**
+     * Jendela data prediksi: 30 hari PENJUALAN terakhir, bukan 30 hari kalender.
+     *
+     * - Tanggal akhir: hari ini jika hari ini sudah tutup buku (data hari ini sudah lengkap),
+     *   jika belum, kemarin.
+     * - Tanggal awal: tanggal paling lama di antara 30 tanggal terakhir (sampai tanggal akhir)
+     *   yang punya transaksi. Hari tanpa transaksi (warung tutup) tidak ikut dihitung, jadi
+     *   jeda beberapa hari tidak membuat datanya menyusut menjadi "Data belum cukup".
+     *
+     * Hasil: [tanggal awal, tanggal akhir, banyaknya tanggal bertransaksi (0 sampai 30)].
+     * Jika belum ada transaksi sama sekali, tanggal awal = tanggal akhir dan banyaknya 0.
+     */
+    private function jendela(): array
+    {
+        $akhir = TutupBuku::whereDate('tanggal', today())->exists() ? today() : today()->subDay();
+
+        // 30 tanggal bertransaksi terakhir, dari yang terbaru. DATE(...): hanya bagian tanggalnya
+        // (di SQLite untuk feature test, tanggal tersimpan beserta jamnya).
+        $tanggalPenjualan = Transaksi::whereDate('tanggal', '<=', $akhir->toDateString())
+            ->selectRaw('DATE(tanggal) AS hari')
+            ->distinct()
+            ->orderByDesc('hari')
+            ->limit(self::JUMLAH_HARI)
+            ->pluck('hari');
+
+        $awal = $tanggalPenjualan->isEmpty() ? $akhir->copy() : Carbon::parse($tanggalPenjualan->last())->startOfDay();
+
+        return [$awal, $akhir, $tanggalPenjualan->count()];
+    }
+
+    /**
      * Rekomendasi belanja untuk SEMUA bahan baku, dipakai di atas formulir Catat Barang Masuk.
      * Tidak ada rumus baru: setiap bahan dihitung dengan hitung() yang sama seperti halaman Prediksi,
      * jadi angka rekomendasinya pasti sama. Tidak ada yang disimpan ke tabel prediksi.
@@ -149,8 +180,9 @@ class PrediksiService
     {
         $baris = [];
         $contoh = null; // hasil hitung() salah satu bahan, untuk mengambil tanggal target dan rentang data
+        $semuaBahan = BahanBaku::orderBy('nama')->get();
 
-        foreach (BahanBaku::orderBy('nama')->get() as $bahan) {
+        foreach ($semuaBahan as $bahan) {
             $hasil = $this->hitung($bahan);
             $contoh ??= $hasil;
 
@@ -178,8 +210,11 @@ class PrediksiService
         return [
             'baris' => $baris,
             'adaBahan' => $contoh !== null,
+            // Jumlah seluruh bahan baku, untuk kalimat ringkasan "1 dari 8 bahan perlu dibeli".
+            'jumlahBahan' => $semuaBahan->count(),
             'tanggalAwal' => $contoh['tanggalAwal'] ?? null,
-            'tanggalAkhir' => $contoh ? $contoh['tanggalTarget']->copy()->subDay() : null,
+            'tanggalAkhir' => $contoh['tanggalAkhir'] ?? null,
+            'jumlahHariPenjualan' => $contoh['jumlahHariPenjualan'] ?? 0,
             'tanggalTarget' => $contoh['tanggalTarget'] ?? null,
             'targetBesok' => $contoh['targetBesok'] ?? false,
             'minimalHari' => self::PERIODE_N + 1,
@@ -222,7 +257,8 @@ class PrediksiService
         return [
             'baris' => $baris,
             'tanggalAwal' => $contoh['tanggalAwal'] ?? null,
-            'tanggalAkhir' => $contoh ? $contoh['tanggalTarget']->copy()->subDay() : null,
+            'tanggalAkhir' => $contoh['tanggalAkhir'] ?? null,
+            'jumlahHariPenjualan' => $contoh['jumlahHariPenjualan'] ?? 0,
             'tanggalTarget' => $contoh['tanggalTarget'] ?? null,
             'targetBesok' => $contoh['targetBesok'] ?? false,
             'minimalHari' => self::PERIODE_N + 1,

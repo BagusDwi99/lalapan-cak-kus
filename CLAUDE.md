@@ -152,6 +152,12 @@ Pakai istilah ini persis, jangan diganti sinonim:
   0,3 untuk dua periode sebelumnya, 0,2 untuk tiga periode sebelumnya.
 - Alasan n dikunci sama: perbandingan SMA dan WMA hanya sah kalau
   jumlah periodenya identik. Yang boleh berbeda hanya cara pembobotan.
+- Jendela data = 30 hari BERTRANSAKSI terakhir, bukan 30 hari kalender (PrediksiService::jendela()).
+  Tanggal akhir: hari ini jika sudah tutup buku, jika belum kemarin. Tanggal awal: tanggal paling lama
+  di antara 30 tanggal terakhir (sampai tanggal akhir) yang punya transaksi. Jeda tanpa transaksi
+  tidak menyusutkan data. Tanggal target prediksi = hari setelah tanggal akhir.
+  Teks di antarmuka: "30 hari penjualan terakhir (dd/mm/yyyy s.d. dd/mm/yyyy)"
+  (partial resources/views/prediksi/_jendela.blade.php).
 
 ## Transaksi Harian dan tutup buku
 - Halaman /transaksi-harian menggabungkan riwayat transaksi dan tutup buku. Alamat lama
@@ -170,7 +176,9 @@ Pakai istilah ini persis, jangan diganti sinonim:
 ## Pencatatan yang bersifat final
 - barang_masuk dan transaksi TIDAK BISA diubah atau dihapus, seperti jurnal.
   Rute ubah dan hapus memang sengaja tidak dibuat.
-- Transaksi dan barang masuk ditolak kalau tanggalnya sudah ada di tutup_buku.
+- Transaksi ditolak kalau tanggalnya sudah ada di tutup_buku. Barang masuk TETAP boleh dicatat pada
+  tanggal yang sudah tutup buku, karena tutup buku hanya membekukan angka penjualan dan barang masuk
+  tidak mengubahnya.
 - biaya_operasional BOLEH diubah dan dihapus, karena sifatnya beban bulanan.
 
 ## Biaya operasional

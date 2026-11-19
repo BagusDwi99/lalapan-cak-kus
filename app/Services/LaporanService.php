@@ -114,22 +114,30 @@ class LaporanService
         $rentang = [$awalBulan->toDateString(), $awalBulan->copy()->endOfMonth()->toDateString()];
 
         // 1. Total penjualan: jumlah kolom total dari semua transaksi bulan ini.
-        $totalPenjualan = (float) Transaksi::whereBetween('tanggal', $rentang)->sum('total');
+        $penjualanPenuh = (float) Transaksi::whereBetween('tanggal', $rentang)->sum('total');
 
         // 2. Total HPP: kolom hpp di detail_transaksi adalah HPP per porsi,
-        //    jadi dikalikan jumlah porsi dulu baru dijumlahkan.
-        $totalHpp = (float) DetailTransaksi::whereHas('transaksi', fn ($query) => $query->whereBetween('tanggal', $rentang))
+        //    jadi dikalikan jumlah porsi dulu baru dijumlahkan. Presisi penuh (bisa berpecahan sen).
+        $hppPenuh = (float) DetailTransaksi::whereHas('transaksi', fn ($query) => $query->whereBetween('tanggal', $rentang))
             ->sum(DB::raw('hpp * jumlah'));
 
-        // 3. Laba kotor.
-        $labaKotor = $totalPenjualan - $totalHpp;
-
-        // 4. Biaya operasional bulan ini (periode disimpan sebagai tanggal 1).
+        // 3. Biaya operasional bulan ini (periode disimpan sebagai tanggal 1).
         //    whereDate: yang dibandingkan hanya bagian tanggalnya (di SQLite untuk feature test, tanggal tersimpan beserta jamnya).
         $daftarBiaya = BiayaOperasional::whereDate('periode', $awalBulan->toDateString())->orderBy('nama')->get();
-        $totalBiaya = (float) $daftarBiaya->sum('jumlah');
 
-        // 5. Laba bersih.
+        // 4. Pembulatan ke rupiah dilakukan SEKALI di akhir, pada angka total yang ditampilkan,
+        //    lalu baris-baris laporan dihitung dari angka bulat itu. Dengan begitu angka yang tampil
+        //    bisa dikurangkan langsung tanpa selisih Rp1:
+        //      Total penjualan bulat - Total HPP = Laba kotor bulat
+        //      Laba kotor bulat - Biaya bulat     = Laba bersih
+        //    Laba kotor dibulatkan dari nilai penuhnya; HPP yang ditampilkan menyesuaikan
+        //    (penjualan bulat - laba kotor bulat), selisihnya paling banyak setengah rupiah.
+        $totalPenjualan = round($penjualanPenuh);
+        $labaKotor = round($penjualanPenuh - $hppPenuh);
+        $totalHpp = $totalPenjualan - $labaKotor;
+        $totalBiaya = round((float) $daftarBiaya->sum('jumlah'));
+
+        // 5. Laba bersih (negatif berarti rugi).
         $labaBersih = $labaKotor - $totalBiaya;
 
         // Tanggal transaksi terakhir di bulan ini (null jika belum ada transaksi).

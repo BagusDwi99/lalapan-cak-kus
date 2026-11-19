@@ -3,7 +3,6 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 // Aturan validasi formulir pencatatan barang masuk: SATU kali belanja, banyak baris bahan.
 //
@@ -54,9 +53,9 @@ class BarangMasukRequest extends FormRequest
     {
         return [
             // before_or_equal:today = tidak di masa depan.
-            // unique:tutup_buku,tanggal = tanggal yang sudah ditutup buku tidak boleh dipakai,
-            // supaya catatan persediaan hari yang sudah ditutup tidak berubah lagi.
-            'tanggal' => ['required', 'date', 'before_or_equal:today', Rule::unique('tutup_buku', 'tanggal')],
+            // Tanggal yang sudah tutup buku TETAP boleh: tutup buku hanya membekukan angka penjualan
+            // (total penjualan, tunai, QRIS, laba kotor), dan barang masuk tidak mengubah angka itu.
+            'tanggal' => ['required', 'date', 'before_or_equal:today'],
             'item' => ['required', 'array', 'min:1'],
             // distinct: bahan yang sama tidak boleh ada di dua baris.
             'item.*.bahan_baku_id' => ['required', 'integer', 'exists:bahan_baku,id', 'distinct'],
@@ -73,8 +72,7 @@ class BarangMasukRequest extends FormRequest
             'gt' => ':attribute harus lebih dari nol.',
             'max' => ':attribute terlalu besar.',
             'date' => ':attribute bukan tanggal yang valid.',
-            'tanggal.before_or_equal' => 'Tanggal tidak boleh di masa depan.',
-            'tanggal.unique' => 'Tanggal ini sudah ditutup buku, barang masuk tidak dapat dicatat.',
+            'tanggal.before_or_equal' => 'Tanggal belanja tidak boleh melewati hari ini.',
             'item.required' => 'Isi minimal satu baris belanja.',
             'item.min' => 'Isi minimal satu baris belanja.',
             'item.*.bahan_baku_id.required' => 'Pilih bahan baku.',

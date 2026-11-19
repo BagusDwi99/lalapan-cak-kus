@@ -82,6 +82,11 @@
             .table-responsive:has(> .tabel-tumpuk) { overflow-x: visible; }
         }
 
+        /* Pembungkus tabel ringkasan: tinggi mengikuti tabel, tanpa gulir di dalam, semua bahan tampil penuh.
+           Jika tabel lebih lebar dari layar, yang bergeser ke samping hanya pembungkus ini, bukan halaman.
+           Ditulis sesudah aturan HP di atas supaya berlaku di semua lebar layar. */
+        .table-responsive.pembungkus-ringkasan { overflow-x: auto; overflow-y: hidden; }
+
         /* Angka besar kartu prediksi 34px, satuannya ukuran biasa */
         .angka-prediksi { font-size: 34px; font-weight: 700; line-height: 1.15; letter-spacing: -.01em; }
         .angka-prediksi .satuan { font-size: 14px; font-weight: 400; color: var(--teks-muted); margin-left: 4px; letter-spacing: 0; }
@@ -165,9 +170,12 @@
                 <h2 class="fs-6 fw-semibold mb-0" id="judul-ringkasan">Kebutuhan {{ $namaHariRingkasan }} untuk semua bahan</h2>
                 <span class="small" style="color: var(--teks-muted);">{{ $ringkasan['tanggalTarget']->format('d/m/Y') }}</span>
             </div>
-            <div class="table-responsive">
-                <table class="table table-hover tabel-kartu align-middle tabel-tumpuk tabel-ringkasan">
-                    <caption class="visually-hidden">Kebutuhan {{ $namaHariRingkasan }} untuk semua bahan, diurutkan dari yang perlu dibeli terbanyak</caption>
+            {{-- Nama tabel untuk pembaca layar diambil dari judul kartu (aria-labelledby), bukan <caption>:
+                 caption tersembunyi Bootstrap menambah 1px di bawah tabel sehingga muncul gulir di dalam pembungkus. --}}
+            <span id="urutan-ringkasan" class="visually-hidden">Diurutkan dari yang perlu dibeli terbanyak.</span>
+            <div class="table-responsive pembungkus-ringkasan">
+                <table class="table table-hover tabel-kartu align-middle tabel-tumpuk tabel-ringkasan"
+                       aria-labelledby="judul-ringkasan" aria-describedby="urutan-ringkasan">
                     <thead>
                         <tr>
                             <th scope="col">Bahan Baku</th>
@@ -223,8 +231,7 @@
                 </table>
             </div>
             <div class="card-footer small" style="color: var(--teks-muted);">
-                Prediksi memakai metode dengan MAPE terkecil untuk tiap bahan, dari pemakaian
-                {{ $ringkasan['tanggalAwal']->format('d/m/Y') }} s.d. {{ $ringkasan['tanggalAkhir']->format('d/m/Y') }}.
+                @include('prediksi._jendela', ['jendela' => $ringkasan, 'awalan' => 'Prediksi memakai metode dengan MAPE terkecil untuk tiap bahan, dari pemakaian'])
                 Dihitung langsung, tidak disimpan ke tabel prediksi.<br>
                 Perlu Dibeli = prediksi &minus; stok sekarang (minimal 0), dibulatkan ke atas: kg dan liter satu angka desimal,
                 satuan lain bilangan bulat. Klik baris untuk melihat rincian bahan itu.

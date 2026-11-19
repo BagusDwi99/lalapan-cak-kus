@@ -12,7 +12,8 @@ use Illuminate\Support\Carbon;
 
 // Tutup buku harian: merekap dan "membekukan" total penjualan, tunai, QRIS, dan laba kotor satu tanggal.
 // Khusus owner (middleware peran:owner). Tombolnya ada di halaman Transaksi Harian.
-// Setelah ditutup, transaksi dan barang masuk untuk tanggal itu ditolak.
+// Setelah ditutup, transaksi penjualan untuk tanggal itu ditolak. Barang masuk tetap boleh dicatat,
+// karena tidak mengubah angka yang dibekukan (penjualan, tunai, QRIS, laba kotor).
 class TutupBukuController extends Controller
 {
     // Menutup buku satu tanggal (dikirim dari modal konfirmasi).
