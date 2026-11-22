@@ -121,9 +121,9 @@ class LaporanService
         $hppPenuh = (float) DetailTransaksi::whereHas('transaksi', fn ($query) => $query->whereBetween('tanggal', $rentang))
             ->sum(DB::raw('hpp * jumlah'));
 
-        // 3. Biaya operasional bulan ini (periode disimpan sebagai tanggal 1).
-        //    whereDate: yang dibandingkan hanya bagian tanggalnya (di SQLite untuk feature test, tanggal tersimpan beserta jamnya).
-        $daftarBiaya = BiayaOperasional::whereDate('periode', $awalBulan->toDateString())->orderBy('nama')->get();
+        // 3. Biaya operasional bulan ini: semua biaya yang TANGGAL BAYARNYA di antara tanggal 1 dan akhir bulan
+        //    (bulanan, gas, dan tak terduga). Lihat BiayaOperasional::scopeDalamBulan().
+        $daftarBiaya = BiayaOperasional::dalamBulan($awalBulan)->orderBy('tanggal')->orderBy('id')->get();
 
         // 4. Pembulatan ke rupiah dilakukan SEKALI di akhir, pada angka total yang ditampilkan,
         //    lalu baris-baris laporan dihitung dari angka bulat itu. Dengan begitu angka yang tampil

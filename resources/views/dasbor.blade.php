@@ -138,7 +138,7 @@
                     </table>
                     {{-- mt-3 = 16px tepat di bawah baris laba/rugi bersih; sisa ruang kartu dibiarkan kosong --}}
                     <div class="small text-body-secondary mt-3">
-                        Biaya operasional dihitung untuk satu bulan penuh, sedangkan penjualan baru sampai hari ini.
+                        Laba bersih bulan ini dihitung dari penjualan sampai hari ini dikurangi biaya yang sudah dicatat.
                     </div>
                 </div>
             </div>

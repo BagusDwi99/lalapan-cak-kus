@@ -6,6 +6,15 @@
     {{-- Untuk BiayaOperasional::namaBulan() (nama bulan bahasa Indonesia, contoh "November 2026") --}}
     @use('App\Models\BiayaOperasional')
 
+    @php
+        // Judul dan teks kosong tiap kelompok jenis, urut tampil.
+        $kelompokJenis = [
+            'bulanan' => ['judul' => 'Bulanan', 'kosong' => 'Belum ada biaya bulanan.'],
+            'gas' => ['judul' => 'Gas', 'kosong' => 'Belum ada pembelian gas.'],
+            'tak_terduga' => ['judul' => 'Tak terduga', 'kosong' => 'Belum ada biaya tak terduga.'],
+        ];
+    @endphp
+
     {{-- Gaya khusus halaman biaya operasional --}}
     <style>
         /* Judul bulan: sama dengan judul kelompok di Barang Masuk dan Menu */
@@ -14,32 +23,35 @@
             text-transform: none; letter-spacing: 0; border-top: 1px solid var(--card-border);
         }
         .tabel-biaya tbody:first-of-type .kepala-bulan > th { border-top: 0; }
+        /* Judul jenis di dalam bulan: huruf kecil kapital, lebih ringan dari judul bulan */
+        .tabel-biaya .kepala-jenis > th {
+            background: #F7F9FB; color: var(--teks-muted); font-size: 12px; font-weight: 600;
+            text-transform: uppercase; letter-spacing: .04em;
+        }
         .tabel-biaya .baris-subtotal > td { font-weight: 600; }
+        .tabel-biaya .baris-total > td { font-weight: 700; border-top: 2px solid #AEB9C8; }
         .tabel-biaya .perbandingan { display: block; font-size: 12px; font-weight: 400; color: var(--teks-muted); }
         .tabel-biaya .sel-kelola { white-space: nowrap; width: 1%; }
+        .tabel-biaya .sel-tanggal { white-space: nowrap; width: 1%; }
+        .tabel-biaya .teks-redup { color: var(--teks-muted); }
 
-        /* HP: setiap biaya menjadi kartu bertumpuk (nama di atas, jumlah, lalu tombol 44px) */
+        /* HP: setiap biaya menjadi kartu bertumpuk (tanggal, keterangan, jumlah, lalu tombol 44px) */
         @media (max-width: 575.98px) {
             .tabel-biaya thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
             .tabel-biaya, .tabel-biaya tbody, .tabel-biaya tr, .tabel-biaya th, .tabel-biaya td { display: block; width: auto !important; }
             .tabel-biaya tr { border-bottom: 1px solid var(--card-border); }
-            .tabel-biaya td { border: 0 !important; padding: 2px 16px !important; }
-            .tabel-biaya .kepala-bulan > th { padding: 10px 16px !important; }
-            .tabel-biaya .baris-biaya td:first-child { padding-top: 12px !important; font-weight: 600; }
-            .tabel-biaya .baris-biaya .sel-jumlah { text-align: left !important; }
+            .tabel-biaya td, .tabel-biaya th { border: 0 !important; padding: 2px 16px !important; text-align: left !important; }
+            .tabel-biaya .kepala-bulan > th, .tabel-biaya .kepala-jenis > th { padding: 10px 16px !important; }
+            .tabel-biaya .baris-biaya .sel-tanggal { padding-top: 12px !important; }
+            .tabel-biaya .baris-biaya .sel-keterangan { font-weight: 600; }
             .tabel-biaya .sel-kelola { display: flex !important; gap: 8px; padding: 8px 16px 12px !important; }
             .tabel-biaya .sel-kelola .btn { flex: 1; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
-            .tabel-biaya .baris-subtotal td { text-align: left !important; padding-top: 10px !important; padding-bottom: 10px !important; }
-            .tabel-biaya .baris-subtotal td:first-child { padding-bottom: 0 !important; }
-            .tabel-biaya .baris-subtotal .sel-kelola { display: none !important; } /* sel kosong, tidak perlu ruang */
+            .tabel-biaya .baris-subtotal td, .tabel-biaya .baris-total td { padding-top: 8px !important; padding-bottom: 8px !important; }
+            .tabel-biaya .sel-kosong-hp { display: none !important; } /* sel kosong, tidak perlu ruang */
         }
     </style>
 
-    <x-kepala-halaman judul="Biaya Operasional" keterangan="Beban bulanan warung, dikelompokkan per bulan.">
-        {{-- Tampil jika bulan berjalan belum memuat semua nama biaya bulan lalu --}}
-        @if ($bulanLalu)
-            <a href="/biaya-operasional/salin?dari={{ $bulanLalu->format('Y-m') }}" class="btn btn-saring">Salin dari {{ BiayaOperasional::namaBulan($bulanLalu) }}</a>
-        @endif
+    <x-kepala-halaman judul="Biaya Operasional" keterangan="Biaya yang dibayar warung, dicatat per tanggal bayar dan dikelompokkan per bulan.">
         <a href="/biaya-operasional/create" class="btn btn-primary">Tambah Biaya</a>
     </x-kepala-halaman>
 
@@ -58,13 +70,9 @@
             <div class="text-center p-4" style="color: var(--teks-muted);">
                 @if ($periodeKosong)
                     <p class="mb-3">Belum ada biaya untuk {{ BiayaOperasional::namaBulan($periodeKosong) }}.</p>
-                    <div class="d-flex flex-wrap justify-content-center gap-2">
+                    @if ($periodeKosong->lte(now()->startOfMonth()))
                         <a href="/biaya-operasional/create?bulan={{ $periodeKosong->month }}&tahun={{ $periodeKosong->year }}" class="btn btn-primary">Tambah Biaya</a>
-                        @if ($salinKosong)
-                            <a href="/biaya-operasional/salin?dari={{ $salinKosong->format('Y-m') }}&bulan={{ $periodeKosong->month }}&tahun={{ $periodeKosong->year }}"
-                               class="btn btn-saring">Salin dari {{ BiayaOperasional::namaBulan($salinKosong) }}</a>
-                        @endif
-                    </div>
+                    @endif
                 @else
                     <p class="mb-3">
                         @if ($tahun)
@@ -79,42 +87,88 @@
                 @endif
             </div>
         @else
-            {{-- Tabel langsung di dalam kartu (tanpa wadah gulir). Satu tbody per bulan. --}}
+            {{-- Tabel langsung di dalam kartu (tanpa wadah gulir). Satu tbody per bulan, di dalamnya tiga kelompok jenis. --}}
             <table class="table align-middle mb-0 tabel-biaya">
-                <caption class="visually-hidden">Biaya operasional per bulan, terbaru di atas</caption>
+                <caption class="visually-hidden">Biaya operasional per bulan, terbaru di atas, dikelompokkan per jenis</caption>
                 <thead class="table-light">
                     <tr>
-                        <th scope="col">Nama Biaya</th>
+                        <th scope="col">Tanggal</th>
+                        <th scope="col">Keterangan</th>
                         <th scope="col" class="text-end">Jumlah</th>
                         <th scope="col" class="text-center">Kelola</th>
                     </tr>
                 </thead>
-                @foreach ($kelompokBiaya as $kunci => $daftarBiaya)
-                    @php $namaPeriode = BiayaOperasional::namaBulan($daftarBiaya->first()->periode); @endphp
+                @foreach ($kelompokBiaya as $kunci => $isiBulan)
+                    @php $namaBulan = BiayaOperasional::namaBulan($isiBulan['bulan']); @endphp
                     <tbody>
                         <tr class="kepala-bulan">
-                            <th colspan="3" scope="rowgroup">{{ $namaPeriode }}</th>
+                            <th colspan="4" scope="rowgroup">{{ $namaBulan }}</th>
                         </tr>
-                        @foreach ($daftarBiaya as $biaya)
-                            <tr class="baris-biaya">
-                                <td>{{ $biaya->nama }}</td>
-                                <td class="text-end sel-jumlah">{{ rupiah($biaya->jumlah) }}</td>
-                                <td class="text-center sel-kelola">
-                                    <a href="/biaya-operasional/{{ $biaya->id }}/edit" class="btn btn-sm btn-outline-primary"
-                                       aria-label="Ubah {{ $biaya->nama }} {{ $namaPeriode }}">Ubah</a>
-                                    {{-- Membuka modal konfirmasi. Nama, bulan, jumlah, dan alamat hapus dibawa lewat data-* --}}
-                                    <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#modal-hapus"
-                                            data-nama="{{ $biaya->nama }}" data-periode="{{ $namaPeriode }}" data-jumlah="{{ rupiah($biaya->jumlah) }}"
-                                            data-url="/biaya-operasional/{{ $biaya->id }}"
-                                            aria-label="Hapus {{ $biaya->nama }} {{ $namaPeriode }}">Hapus</button>
-                                </td>
+
+                        @foreach ($kelompokJenis as $jenis => $info)
+                            @php $daftar = $isiBulan[$jenis]; @endphp
+                            <tr class="kepala-jenis">
+                                <th colspan="4" scope="colgroup">{{ $info['judul'] }}</th>
                             </tr>
+
+                            @forelse ($daftar as $biaya)
+                                @php
+                                    $tanggal = $biaya->tanggal->format('d/m/Y');
+                                    // Gas: keterangan berupa jumlah tabung. Data lama tanpa jumlah tabung ditulis apa adanya.
+                                    $keterangan = $jenis === 'gas'
+                                        ? ($biaya->jumlah_tabung ? $biaya->jumlah_tabung . ' tabung' : null)
+                                        : $biaya->nama;
+                                    $labelAria = $biaya->nama . ($biaya->jumlah_tabung ? ' ' . $biaya->jumlah_tabung . ' tabung' : '') . ' tanggal ' . $tanggal;
+                                @endphp
+                                <tr class="baris-biaya">
+                                    <td class="sel-tanggal">{{ $tanggal }}</td>
+                                    <td class="sel-keterangan">
+                                        @if ($keterangan)
+                                            {{ $keterangan }}
+                                        @else
+                                            <span class="teks-redup">Jumlah tabung belum dicatat</span>
+                                        @endif
+                                    </td>
+                                    <td class="text-end">{{ rupiah($biaya->jumlah) }}</td>
+                                    <td class="text-center sel-kelola">
+                                        <a href="/biaya-operasional/{{ $biaya->id }}/edit" class="btn btn-sm btn-outline-primary"
+                                           aria-label="Ubah {{ $labelAria }}">Ubah</a>
+                                        {{-- Membuka modal konfirmasi. Keterangan, bulan, jumlah, dan alamat hapus dibawa lewat data-* --}}
+                                        <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#modal-hapus"
+                                                data-nama="{{ $labelAria }}" data-periode="{{ $namaBulan }}" data-jumlah="{{ rupiah($biaya->jumlah) }}"
+                                                data-url="/biaya-operasional/{{ $biaya->id }}"
+                                                aria-label="Hapus {{ $labelAria }}">Hapus</button>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="4" class="teks-redup">{{ $info['kosong'] }}</td>
+                                </tr>
+                            @endforelse
+
+                            {{-- Subtotal kelompok (hanya jika ada isinya). Gas: ditambah total tabung. --}}
+                            @if ($daftar->isNotEmpty())
+                                <tr class="baris-subtotal">
+                                    <td class="sel-kosong-hp"></td>
+                                    <td>
+                                        Subtotal {{ strtolower($info['judul']) }}
+                                        @if ($jenis === 'gas')
+                                            {{-- "N tabung", "N tabung + M pembelian belum dicatat", atau "belum dicatat" --}}
+                                            <span class="perbandingan">Jumlah tabung: {{ BiayaOperasional::teksTabung($daftar) }}</span>
+                                        @endif
+                                    </td>
+                                    <td class="text-end">{{ rupiah($daftar->sum('jumlah')) }}</td>
+                                    <td class="sel-kosong-hp"></td>
+                                </tr>
+                            @endif
                         @endforeach
-                        {{-- Subtotal bulan ini, dengan perbandingan kecil terhadap bulan sebelumnya jika ada --}}
-                        <tr class="baris-subtotal">
-                            <td class="text-end">Subtotal {{ $namaPeriode }}</td>
+
+                        {{-- Total bulan ini, dengan perbandingan kecil terhadap bulan sebelumnya jika ada --}}
+                        <tr class="baris-total">
+                            <td class="sel-kosong-hp"></td>
+                            <td>Total {{ $namaBulan }}</td>
                             <td class="text-end">
-                                {{ rupiah($daftarBiaya->sum('jumlah')) }}
+                                {{ rupiah($isiBulan['total']) }}
                                 @isset($perbandingan[$kunci])
                                     @php $banding = $perbandingan[$kunci]; @endphp
                                     <span class="perbandingan">
@@ -128,7 +182,7 @@
                                     </span>
                                 @endisset
                             </td>
-                            <td class="sel-kelola"></td>
+                            <td class="sel-kosong-hp"></td>
                         </tr>
                     </tbody>
                 @endforeach
@@ -166,7 +220,7 @@
         // Teks diisi lewat textContent supaya aman walaupun nama mengandung tanda khusus.
         document.getElementById('modal-hapus').addEventListener('show.bs.modal', (event) => {
             const data = event.relatedTarget.dataset;
-            document.getElementById('judul-modal-hapus').textContent = `Hapus biaya ${data.nama} ${data.periode}?`;
+            document.getElementById('judul-modal-hapus').textContent = `Hapus biaya ${data.nama}?`;
             document.getElementById('isi-modal-hapus').textContent =
                 `Jumlah ${data.jumlah}. Laba bersih ${data.periode} di Laporan Laba Rugi ikut berubah.`;
             document.getElementById('form-hapus').action = data.url;

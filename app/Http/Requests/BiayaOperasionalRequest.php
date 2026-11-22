@@ -5,11 +5,18 @@ namespace App\Http\Requests;
 use App\Models\BiayaOperasional;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
-// Aturan validasi formulir tambah dan ubah biaya operasional.
-// Periode dikirim sebagai dua isian (bulan dan tahun), lalu disimpan
-// sebagai tanggal 1 pada bulan itu, contoh: bulan 11 tahun 2026 -> 2026-11-01.
+// Aturan validasi tambah dan ubah biaya operasional. Satu permintaan = satu kali bayar.
+//
+// Semua jenis : tanggal wajib dan tidak boleh melewati hari ini (tanggal lampau boleh, untuk biaya
+//               yang lupa dicatat); jumlah wajib dan lebih dari nol.
+// bulanan     : nama wajib; satu nama hanya sekali dalam satu bulan (tidak peka huruf besar/kecil).
+// gas         : nama otomatis "Gas LPG"; jumlah tabung wajib, bilangan bulat 1 sampai 20; boleh berkali-kali.
+// tak_terduga : nama barang/keperluan wajib; boleh berkali-kali.
+//
+// Saat MENGUBAH, jenis diambil dari biaya yang diubah (jenis tidak bisa diganti).
 class BiayaOperasionalRequest extends FormRequest
 {
     public function authorize(): bool
@@ -17,23 +24,32 @@ class BiayaOperasionalRequest extends FormRequest
         return true;
     }
 
+    // Biaya yang sedang diubah (null saat menambah).
+    private function biayaDiubah(): ?BiayaOperasional
+    {
+        return $this->route('biaya_operasional');
+    }
+
     // Dijalankan sebelum validasi:
-    // - Nama dirapikan: spasi di awal/akhir dibuang, spasi berturut-turut menjadi satu ("Gas  LPG" -> "Gas LPG").
+    // - Jenis: dari biaya yang diubah, atau dari isian tersembunyi di formulir tambah.
+    // - Nama gas selalu "Gas LPG". Nama lain dirapikan: spasi di awal/akhir dibuang, spasi ganda menjadi satu.
     // - Jumlah diketik dengan titik ribuan ("2.500.000") -> angka murni 2500000.
-    // - Bulan dan tahun digabung menjadi tanggal periode, untuk memeriksa nama yang sama dalam satu periode.
     protected function prepareForValidation(): void
     {
-        $data = [];
+        $jenis = $this->biayaDiubah()?->jenis ?? $this->input('jenis');
+        $data = ['jenis' => $jenis];
 
-        if (is_string($this->nama)) {
+        if ($jenis === 'gas') {
+            $data['nama'] = BiayaOperasional::NAMA_GAS;
+        } elseif (is_string($this->nama)) {
             $data['nama'] = preg_replace('/\s+/', ' ', trim($this->nama));
         }
         if (is_string($this->jumlah)) {
             $jumlah = str_replace([' ', 'Rp', '.'], '', $this->jumlah);
             $data['jumlah'] = str_replace(',', '.', $jumlah);
         }
-        if (is_numeric($this->input('bulan')) && is_numeric($this->input('tahun'))) {
-            $data['periode'] = $this->susunPeriode($this->input('bulan'), $this->input('tahun'));
+        if (is_string($this->jumlah_tabung)) {
+            $data['jumlah_tabung'] = trim($this->jumlah_tabung);
         }
 
         $this->merge($data);
@@ -42,38 +58,44 @@ class BiayaOperasionalRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'jenis' => ['required', Rule::in(array_keys(BiayaOperasional::JENIS))],
             'nama' => ['required', 'string', 'max:255'],
             'jumlah' => ['required', 'numeric', 'gt:0', 'max:999999999999'],
-            'bulan' => ['required', 'integer', 'between:1,12'],
-            'tahun' => ['required', 'integer', 'between:2000,2100'],
+            // before_or_equal:today = tidak boleh melewati hari ini (zona waktu aplikasi).
+            'tanggal' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            // Hanya untuk gas: wajib, bilangan bulat 1 sampai 20. Jenis lain tidak memakainya.
+            'jumlah_tabung' => [
+                Rule::requiredIf($this->input('jenis') === 'gas'),
+                'nullable', 'integer', 'between:' . BiayaOperasional::TABUNG_MIN . ',' . BiayaOperasional::TABUNG_MAKS,
+            ],
         ];
     }
 
-    // Pemeriksaan tambahan KHUSUS FORM UBAH: nama biaya tidak boleh diubah menjadi nama biaya lain
-    // PADA PERIODE YANG SAMA (nama yang sama di bulan lain boleh, misalnya "Listrik" setiap bulan).
-    // Pesannya menyebut jumlah yang sudah dicatat, dan id biaya itu dikirim lewat session
-    // supaya formulir bisa menampilkan tautan ke halaman ubahnya.
-    // Di form TAMBAH nama yang sama tidak ditolak: controller menawarkan untuk menambahkan jumlahnya
-    // ke biaya yang sudah ada (misalnya gas yang dibeli berkali-kali dalam sebulan).
+    // Biaya BULANAN: satu nama hanya sekali dalam satu bulan (bulan dari tanggal bayarnya).
+    // Saat mengubah, baris itu sendiri tidak dihitung. Pesannya menyebut tanggal dan jumlah yang sudah
+    // tercatat, dan id biaya itu dikirim lewat session supaya formulir bisa menampilkan tautan ubahnya.
     public function after(): array
     {
         return [
             function (Validator $validator) {
-                if (! $this->route('biaya_operasional') || $validator->errors()->hasAny(['nama', 'bulan', 'tahun'])) {
+                if ($this->input('jenis') !== 'bulanan' || $validator->errors()->hasAny(['jenis', 'nama', 'tanggal'])) {
                     return;
                 }
 
-                $sudahAda = BiayaOperasional::where('nama', $this->input('nama'))
-                    ->whereDate('periode', $this->input('periode'))
-                    ->when($this->route('biaya_operasional'), fn ($query, $biaya) => $query->whereKeyNot($biaya->id))
+                $bulan = Carbon::parse($this->input('tanggal'));
+                // LOWER(...) di kedua sisi: tidak peka huruf besar/kecil, juga di SQLite (feature test).
+                $sudahAda = BiayaOperasional::where('jenis', 'bulanan')
+                    ->dalamBulan($bulan)
+                    ->whereRaw('LOWER(nama) = ?', [mb_strtolower($this->input('nama'))])
+                    ->when($this->biayaDiubah(), fn ($query, $biaya) => $query->whereKeyNot($biaya->id))
                     ->first();
 
                 if ($sudahAda) {
-                    $periode = BiayaOperasional::namaBulan(Carbon::parse($this->input('periode')));
+                    $namaBulan = BiayaOperasional::namaBulan($bulan);
                     $validator->errors()->add('nama',
-                        "{$sudahAda->nama} untuk {$periode} sudah dicatat (" . rupiah($sudahAda->jumlah) . '). '
-                        . 'Ubah biaya itu untuk menambah jumlahnya.');
-                    $this->session()->flash('biayaGanda', ['id' => $sudahAda->id, 'teks' => "Ubah {$sudahAda->nama} {$periode}"]);
+                        "{$sudahAda->nama} untuk {$namaBulan} sudah dicatat tanggal " . $sudahAda->tanggal->format('d/m/Y')
+                        . ' sebesar ' . rupiah($sudahAda->jumlah) . '.');
+                    $this->session()->flash('biayaGanda', ['id' => $sudahAda->id, 'teks' => "Ubah {$sudahAda->nama} {$namaBulan}"]);
                 }
             },
         ];
@@ -87,34 +109,36 @@ class BiayaOperasionalRequest extends FormRequest
             'gt' => ':attribute harus lebih dari nol.',
             'max.numeric' => ':attribute terlalu besar.',
             'max.string' => ':attribute maksimal :max karakter.',
-            'integer' => ':attribute tidak valid.',
-            'between' => ':attribute tidak valid.',
+            'jenis.in' => 'Jenis biaya tidak valid.',
+            'tanggal.date_format' => 'Tanggal tidak valid.',
+            'tanggal.before_or_equal' => 'Tanggal tidak boleh melewati hari ini.',
+            'jumlah_tabung.integer' => 'Jumlah tabung harus bilangan bulat.',
+            'jumlah_tabung.between' => 'Jumlah tabung antara :min sampai :max.',
         ];
     }
 
     public function attributes(): array
     {
         return [
-            'nama' => 'Nama biaya',
+            'jenis' => 'Jenis biaya',
+            'nama' => $this->input('jenis') === 'tak_terduga' ? 'Nama barang/keperluan' : 'Nama biaya',
             'jumlah' => 'Jumlah',
-            'bulan' => 'Bulan',
-            'tahun' => 'Tahun',
+            'tanggal' => 'Tanggal',
+            'jumlah_tabung' => 'Jumlah tabung',
         ];
     }
 
-    // Data yang disimpan ke tabel biaya_operasional.
+    // Data yang disimpan ke tabel biaya_operasional. Jumlah tabung hanya untuk gas.
     public function dataBiaya(): array
     {
+        $jenis = $this->validated('jenis');
+
         return [
+            'jenis' => $jenis,
             'nama' => $this->validated('nama'),
             'jumlah' => $this->validated('jumlah'),
-            'periode' => $this->susunPeriode($this->validated('bulan'), $this->validated('tahun')),
+            'jumlah_tabung' => $jenis === 'gas' ? (int) $this->validated('jumlah_tabung') : null,
+            'tanggal' => $this->validated('tanggal'),
         ];
-    }
-
-    // Contoh: bulan 3, tahun 2026 -> "2026-03-01".
-    private function susunPeriode($bulan, $tahun): string
-    {
-        return sprintf('%04d-%02d-01', $tahun, $bulan);
     }
 }

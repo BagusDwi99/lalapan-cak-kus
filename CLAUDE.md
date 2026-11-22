@@ -47,7 +47,8 @@ Objek penelitian: Warung Lalapan Cak Kus, Ketewel, Sukawati, Gianyar.
 6. transaksi — tanggal, total, metode_pembayaran (tunai/qris, default tunai),
    uang_diterima (hanya tunai, null untuk QRIS), user_id
 7. detail_transaksi — transaksi_id, menu_id, jumlah, harga_jual, hpp, laba_kotor
-8. biaya_operasional — nama, jumlah, periode
+8. biaya_operasional — nama, jenis (bulanan/gas/tak_terduga, default bulanan), jumlah,
+   jumlah_tabung (hanya gas, nullable), tanggal (tanggal bayar sebenarnya; dulu kolom periode)
 9. prediksi — bahan_baku_id, tanggal, periode_n, metode (SMA/WMA),
    nilai_prediksi, nilai_aktual, ape
 10. tutup_buku — tanggal, total_penjualan, total_tunai, total_qris, total_laba
@@ -125,6 +126,8 @@ Aturan pemakaian_bahan:
   620, 624, 625, 636, 637) dan tutup buku 15/11/2026 sudah dihapus lewat command sekali jalan
   `php artisan data:bersihkan-transaksi-uji` (stok dikembalikan sebesar pemakaiannya).
   Cadangan sebelum pembersihan: storage/app/cadangan/sebelum-bersihkan-uji-2026-11-18.sql.
+- data-uji-bersih-sebelum-biaya.sql adalah salinan LAMA (struktur biaya_operasional sebelum migration 000020).
+  JANGAN dipulihkan lagi. data-uji-bersih.sql dibuat ulang sesudah migration 000020 (struktur biaya baru).
 - Salinan data uji bersih: storage/app/cadangan/data-uji-bersih.sql (mysqldump, tanpa tabel
   sessions, cache, cache_locks sehingga pengguna yang sedang login tidak keluar).
   Folder storage/app/cadangan tidak masuk git.
@@ -183,17 +186,30 @@ Pakai istilah ini persis, jangan diganti sinonim:
 - biaya_operasional BOLEH diubah dan dihapus, karena sifatnya beban bulanan.
 
 ## Biaya operasional
-- Nama biaya di data: Sewa Tempat, Listrik, Gas LPG, Air, Gaji Karyawan (bukan "Gaji Kasir").
-  Gaji Karyawan = total gaji semua karyawan bulan itu.
-- Satu nama hanya satu baris per bulan. Listrik, air, sewa diisi tagihan sebulan.
-- Biaya yang dibayar berkali-kali (contoh gas): setiap pembelian dicatat lewat form tambah.
-  Jika nama sudah ada di bulan yang sama, TIDAK ditolak: muncul modal konfirmasi
-  "Gas LPG November 2026 sudah tercatat Rp600.000. Tambahkan Rp22.000 sehingga menjadi Rp622.000?"
-  (Batal / Tambahkan). Penambahan dilakukan di server dalam DB::transaction dengan lockForUpdate.
-- Di form ubah, mengganti nama menjadi nama yang sudah ada di bulan yang sama tetap ditolak,
-  dengan tautan ke biaya itu.
-- Mengubah atau menghapus biaya bulan lalu mengubah laba bersih bulan itu di Laporan Laba Rugi,
-  jadi form ubah dan modal hapus menampilkan peringatannya.
+- Satu baris = satu kali bayar, dicatat pada TANGGAL BAYAR sebenarnya (migration 2026_11_22_000020).
+  Tiga jenis (BiayaOperasional::JENIS):
+  - bulanan: sewa, listrik, air, gaji. Satu nama hanya SEKALI dalam satu bulan (bulan dari tanggal bayar,
+    tidak peka huruf besar/kecil). Dijaga BiayaOperasionalRequest saja; tidak ada indeks unik di basis data
+    (indeks unik nama + periode dari migration 000019 sudah dilepas). Ditolak dengan pesan berisi tanggal dan
+    jumlah yang sudah tercatat, plus tautan ubah.
+  - gas: nama otomatis "Gas LPG", jumlah_tabung wajib 1 sampai 20. Boleh berkali-kali, juga di hari yang sama.
+  - tak_terduga: nama barang/keperluan wajib (Sapu, Perbaikan kompor). Boleh berkali-kali.
+- Semua jenis: tanggal wajib dan tidak boleh melewati hari ini (tanggal lampau boleh); jumlah > 0.
+- Nama di data lama: Sewa Tempat, Listrik, Gas LPG, Air, Gaji Karyawan. Data "Gaji Karyawan" di basis data
+  belum diubah (menunggu rincian gaji dari pemilik); seeder memakai "Gaji Karyawan 1".
+  Sampah, Banjar, dan Gaji Karyawan 2 belum ada di seeder sampai ada angka asli (TODO di seeder).
+- Gas lama (Oktober/November) tidak punya jumlah tabung (tidak dikarang). Total tabung ditulis lewat
+  BiayaOperasional::teksTabung(): semua tanpa tabung "belum dicatat"; sebagian "N tabung + M pembelian belum
+  dicatat"; semua tercatat "N tabung". Tidak pernah "0 tabung". Dipakai di halaman Tambah, daftar, dan Laba Rugi.
+- Halaman Tambah (/biaya-operasional/create, pilihan bulan paling lambat bulan berjalan): daftar periksa
+  biaya bulanan (sumber: biaya bulanan bulan sebelumnya, atau bulan terakhir yang punya), status
+  "Sudah dicatat"/"Belum", tombol Catat per baris; isian biaya bulanan baru; gas; tak terduga.
+  Setelah simpan kembali ke bulan yang sama. Fitur "Salin dari bulan lalu" dan "nama sama digabung"
+  sudah dihapus.
+- Daftar (/biaya-operasional): per bulan, tiga kelompok dengan subtotal (gas ditambah total tabung),
+  lalu total bulan dan "naik/turun Rp... dari [bulan]".
+- Ubah: jenis tidak bisa diganti, nama Gas LPG tidak bisa diubah. Mengubah atau menghapus biaya bulan lalu
+  mengubah laba bersih bulan itu di Laporan Laba Rugi, jadi form ubah dan modal hapus menampilkan peringatannya.
 
 ## Status jual menu (kolom dijual)
 - Menu yang pernah terjual TIDAK BOLEH dihapus supaya riwayat utuh. Untuk berhenti
@@ -216,6 +232,10 @@ Pakai istilah ini persis, jangan diganti sinonim:
 - Tab Laba Rugi: rugi ditulis "Rugi Bersih Rp1.742.322" (merah, tanpa minus); keterangan bulan
   berjalan; peringatan jika bulan itu belum punya biaya operasional; kolom pembanding bulan
   sebelumnya (tidak tampil jika bulan sebelumnya tanpa transaksi dan tanpa biaya).
+  Biaya bulan itu = semua biaya dengan tanggal bayar di dalam bulan tersebut, ditampilkan per kelompok:
+  bulanan per nama, gas satu baris "Gas LPG (N tabung)" atau "Gas LPG (N tabung + M pembelian belum dicatat)"
+  ("Gas LPG" saja jika semua gas bulan itu tanpa jumlah tabung),
+  tak terduga per nama.
 
 ## Hak akses
 - Kasir HANYA boleh mengakses: Kasir (mencatat transaksi penjualan) dan Transaksi Harian

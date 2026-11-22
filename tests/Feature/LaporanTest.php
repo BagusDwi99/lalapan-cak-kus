@@ -88,9 +88,9 @@ class LaporanTest extends TestCase
     {
         // Oktober: laba. November: rugi karena biaya besar.
         $this->jual('2026-10-20', 10, 0);
-        BiayaOperasional::create(['nama' => 'Sewa Tempat', 'jumlah' => 50000, 'periode' => '2026-10-01']);
+        BiayaOperasional::create(['nama' => 'Sewa Tempat', 'jumlah' => 50000, 'jenis' => 'bulanan', 'tanggal' => '2026-10-01']);
         $this->jual('2026-11-16', 1, 0);
-        BiayaOperasional::create(['nama' => 'Sewa Tempat', 'jumlah' => 60000, 'periode' => '2026-11-01']);
+        BiayaOperasional::create(['nama' => 'Sewa Tempat', 'jumlah' => 60000, 'jenis' => 'bulanan', 'tanggal' => '2026-11-01']);
 
         // November: laba kotor 10.000 - biaya 60.000 = rugi 50.000. Oktober: 100.000 - 50.000 = laba 50.000.
         $html = $this->actingAs($this->owner)->get('/laporan?tab=laba-rugi&bulan=11&tahun=2026')->assertOk()
@@ -114,7 +114,7 @@ class LaporanTest extends TestCase
         // HPP Ayam Goreng Rp10.000,50 per porsi: laba kotor penuh Rp9.999,50.
         BahanBaku::where('nama', 'Ayam')->update(['harga_rata_rata' => 10000.5]);
         $this->jual('2026-11-16', 1, 0);
-        BiayaOperasional::create(['nama' => 'Sewa Tempat', 'jumlah' => 60000, 'periode' => '2026-11-01']);
+        BiayaOperasional::create(['nama' => 'Sewa Tempat', 'jumlah' => 60000, 'jenis' => 'bulanan', 'tanggal' => '2026-11-01']);
 
         $lr = app(LaporanService::class)->labaRugi(Carbon::parse('2026-11-01'));
 

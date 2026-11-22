@@ -27,6 +27,9 @@
 
         /* Tabel laba rugi: rincian biaya menjorok, angka tidak terpotong ke baris baru */
         .tabel-laba-rugi .sel-rincian { padding-left: 36px !important; }
+        /* Judul kelompok biaya (Bulanan, Gas, Tak terduga): kecil dan redup; rinciannya menjorok lebih dalam */
+        .tabel-laba-rugi .judul-kelompok-biaya { font-size: 12px; font-weight: 600; color: var(--teks-muted); padding-top: 4px; padding-bottom: 4px; }
+        .tabel-laba-rugi .sel-rincian-2 { padding-left: 52px !important; }
         .tabel-laba-rugi td.text-end, .tabel-laba-rugi th.text-end { white-space: nowrap; }
         .tabel-laba-rugi .kolom-pembanding { color: var(--teks-muted); }
         .baris-hasil > * { font-size: 18px; font-weight: 700; }
@@ -41,6 +44,7 @@
             .angka-ringkasan { font-size: 18px; }
             .angka-ringkasan.utama { font-size: 22px; }
             .tabel-laba-rugi .sel-rincian { padding-left: 28px !important; }
+            .tabel-laba-rugi .sel-rincian-2 { padding-left: 40px !important; }
             .baris-hasil > * { font-size: 16px; }
             .baris-hasil .kolom-pembanding { font-size: 14px; }
 
@@ -383,19 +387,25 @@
                         <tr>
                             <td colspan="{{ $adaPembanding ? 3 : 2 }}" class="pt-3">Biaya Operasional:</td>
                         </tr>
-                        @forelse ($labaRugi['barisBiaya'] as $biaya)
+                        {{-- Per kelompok: Bulanan (per nama), Gas (satu baris), Tak terduga (per nama) --}}
+                        @forelse ($labaRugi['barisBiaya'] as $kelompokBiaya)
                             <tr>
-                                <td class="sel-rincian">{{ $biaya['nama'] }}</td>
-                                {{-- "-" berarti nama biaya ini tidak dicatat di bulan tersebut --}}
-                                <td class="text-end">
-                                    @if ($biaya['terpilih'] !== null) {{ rupiah($biaya['terpilih']) }} @else - <span class="visually-hidden">tidak dicatat</span> @endif
-                                </td>
-                                @if ($adaPembanding)
-                                    <td class="text-end kolom-pembanding">
-                                        @if ($biaya['pembanding'] !== null) {{ rupiah($biaya['pembanding']) }} @else - <span class="visually-hidden">tidak dicatat</span> @endif
-                                    </td>
-                                @endif
+                                <td colspan="{{ $adaPembanding ? 3 : 2 }}" class="sel-rincian judul-kelompok-biaya">{{ $kelompokBiaya['judul'] }}</td>
                             </tr>
+                            @foreach ($kelompokBiaya['baris'] as $biaya)
+                                <tr>
+                                    <td class="sel-rincian sel-rincian-2">{{ $biaya['nama'] }}</td>
+                                    {{-- "-" berarti biaya ini tidak dicatat di bulan tersebut --}}
+                                    <td class="text-end">
+                                        @if ($biaya['terpilih'] !== null) {{ rupiah($biaya['terpilih']) }} @else - <span class="visually-hidden">tidak dicatat</span> @endif
+                                    </td>
+                                    @if ($adaPembanding)
+                                        <td class="text-end kolom-pembanding">
+                                            @if ($biaya['pembanding'] !== null) {{ rupiah($biaya['pembanding']) }} @else - <span class="visually-hidden">tidak dicatat</span> @endif
+                                        </td>
+                                    @endif
+                                </tr>
+                            @endforeach
                         @empty
                             <tr>
                                 <td colspan="{{ $adaPembanding ? 3 : 2 }}" class="sel-rincian text-muted">Belum ada biaya operasional.</td>

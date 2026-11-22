@@ -73,10 +73,9 @@ Route::middleware('auth')->group(function () {
         Route::post('/transaksi-harian/tutup-buku', [TutupBukuController::class, 'store']);
 
         // Biaya operasional boleh diubah dan dihapus, jadi semua rute dipakai kecuali show.
-        // "Salin dari bulan lalu" ditulis sebelum resource supaya /salin tidak dianggap id biaya.
-        Route::get('/biaya-operasional/salin', [BiayaOperasionalController::class, 'salin']);
-        Route::post('/biaya-operasional/salin', [BiayaOperasionalController::class, 'simpanSalinan']);
-        Route::resource('biaya-operasional', BiayaOperasionalController::class)->except('show');
+        // id hanya angka, supaya alamat lain (misalnya /biaya-operasional/salin yang sudah dihapus) tidak dianggap id: 404.
+        Route::resource('biaya-operasional', BiayaOperasionalController::class)->except('show')
+            ->where(['biaya_operasional' => '[0-9]+']);
 
         // Prediksi: GET menampilkan hasil, POST (tombol Hitung Prediksi) menghitung dan menyimpan.
         Route::get('/prediksi', [PrediksiController::class, 'index']);
