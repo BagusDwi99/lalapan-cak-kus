@@ -19,6 +19,9 @@ use Illuminate\Validation\Validator;
 // Saat MENGUBAH, jenis diambil dari biaya yang diubah (jenis tidak bisa diganti).
 class BiayaOperasionalRequest extends FormRequest
 {
+    // Nilai pilihan "Biaya bulanan baru..." di daftar nama bulanan (nama diambil dari kolom teks).
+    public const NAMA_BARU = '__baru__';
+
     public function authorize(): bool
     {
         return true;
@@ -31,12 +34,29 @@ class BiayaOperasionalRequest extends FormRequest
     }
 
     // Dijalankan sebelum validasi:
-    // - Jenis: dari biaya yang diubah, atau dari isian tersembunyi di formulir tambah.
+    // - Jenis: dari biaya yang diubah, atau dari pilihan jenis di formulir Catat Biaya.
+    // - Formulir Catat Biaya punya tiga kelompok isian bernama gas[...], bulanan[...], tak_terduga[...]
+    //   (supaya tetap bisa dikirim tanpa JavaScript, saat ketiga kelompok tampil sekaligus).
+    //   Hanya kelompok jenis yang dipilih yang dipakai: isiannya dipindah ke nama, tanggal, jumlah, jumlah_tabung.
+    //   Bulanan: nama dari pilihan daftar, atau dari kolom "Biaya bulanan baru" jika itu yang dipilih.
+    //   Formulir ubah mengirim nama, tanggal, jumlah, jumlah_tabung langsung (tanpa kelompok).
     // - Nama gas selalu "Gas LPG". Nama lain dirapikan: spasi di awal/akhir dibuang, spasi ganda menjadi satu.
     // - Jumlah diketik dengan titik ribuan ("2.500.000") -> angka murni 2500000.
     protected function prepareForValidation(): void
     {
         $jenis = $this->biayaDiubah()?->jenis ?? $this->input('jenis');
+
+        $kelompok = is_string($jenis) ? $this->input($jenis) : null;
+        if (is_array($kelompok)) {
+            $pilihan = $kelompok['nama_pilihan'] ?? null;
+            $this->merge([
+                'nama' => $pilihan !== null && $pilihan !== '' && $pilihan !== self::NAMA_BARU ? $pilihan : ($kelompok['nama'] ?? null),
+                'tanggal' => $kelompok['tanggal'] ?? null,
+                'jumlah' => $kelompok['jumlah'] ?? null,
+                'jumlah_tabung' => $kelompok['jumlah_tabung'] ?? null,
+            ]);
+        }
+
         $data = ['jenis' => $jenis];
 
         if ($jenis === 'gas') {

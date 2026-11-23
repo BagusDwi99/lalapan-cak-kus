@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Requests\BiayaOperasionalRequest;
 use App\Models\BiayaOperasional;
 use App\Models\User;
 use App\Services\LaporanService;
@@ -32,9 +33,22 @@ class BiayaOperasionalTest extends TestCase
         parent::tearDown();
     }
 
+    // Jenis yang terpilih (radio checked) di formulir Catat Biaya, atau null jika tidak ada.
+    private function jenisTerpilih(string $html): ?string
+    {
+        preg_match_all('/<input type="radio"[^>]*name="jenis"[^>]*value="([a-z_]+)"[^>]*>/s', $html, $radio, PREG_SET_ORDER);
+        foreach ($radio as $r) {
+            if (preg_match('/\schecked[\s>]/', $r[0])) {
+                return $r[1];
+            }
+        }
+
+        return null;
+    }
+
     private function catat(array $isian)
     {
-        return $this->actingAs($this->owner)->from('/biaya-operasional/create')->post('/biaya-operasional', $isian);
+        return $this->actingAs($this->owner)->from('/biaya-operasional')->post('/biaya-operasional', $isian);
     }
 
     // (1) Biaya bulanan: nama sama di bulan yang sama ditolak (tidak peka huruf besar/kecil), di bulan berbeda diterima.
@@ -60,7 +74,7 @@ class BiayaOperasionalTest extends TestCase
         foreach ([1, 2] as $_) {
             $this->catat(['jenis' => 'gas', 'jumlah_tabung' => '2', 'jumlah' => '44.000', 'tanggal' => '2026-11-05'])
                 ->assertSessionHasNoErrors()
-                ->assertRedirect('/biaya-operasional/create?bulan=11&tahun=2026');
+                ->assertRedirect('/biaya-operasional?bulan=11&tahun=2026');
         }
 
         $gas = BiayaOperasional::where('jenis', 'gas')->get();
@@ -149,7 +163,7 @@ class BiayaOperasionalTest extends TestCase
     }
 
     // Membuat pembelian gas November 2026 dengan jumlah tabung tertentu (null = belum dicatat),
-    // lalu mengambil tiga halaman yang menampilkan total tabung: Tambah Biaya, daftar, dan Laba Rugi.
+    // lalu mengambil dua halaman yang menampilkan total tabung: halaman utama Biaya Operasional dan Laba Rugi.
     private function halamanGas(array $daftarTabung): array
     {
         foreach ($daftarTabung as $i => $tabung) {
@@ -158,7 +172,6 @@ class BiayaOperasionalTest extends TestCase
         $ambil = fn ($alamat) => preg_replace('/\s+/', ' ', $this->actingAs($this->owner)->get($alamat)->assertOk()->getContent());
 
         return [
-            'tambah' => $ambil('/biaya-operasional/create?bulan=11&tahun=2026'),
             'daftar' => $ambil('/biaya-operasional?bulan=11&tahun=2026'),
             'labaRugi' => $ambil('/laporan?tab=laba-rugi&bulan=11&tahun=2026'),
         ];
@@ -170,7 +183,6 @@ class BiayaOperasionalTest extends TestCase
         $halaman = $this->halamanGas([null, null]);
 
         $this->assertSame('belum dicatat', BiayaOperasional::teksTabung(BiayaOperasional::all()));
-        $this->assertStringContainsString('<td class="text-end">belum dicatat</td>', $halaman['tambah']); // baris total
         $this->assertStringContainsString('Jumlah tabung: belum dicatat', $halaman['daftar']);
         $this->assertStringContainsString('<td class="sel-rincian sel-rincian-2">Gas LPG</td>', $halaman['labaRugi']);
         foreach ($halaman as $isi) {
@@ -184,7 +196,6 @@ class BiayaOperasionalTest extends TestCase
         $halaman = $this->halamanGas([2, null, 3]);
 
         $this->assertSame('5 tabung + 1 pembelian belum dicatat', BiayaOperasional::teksTabung(BiayaOperasional::all()));
-        $this->assertStringContainsString('<td class="text-end">5 tabung + 1 pembelian belum dicatat</td>', $halaman['tambah']);
         $this->assertStringContainsString('Jumlah tabung: 5 tabung + 1 pembelian belum dicatat', $halaman['daftar']);
         $this->assertStringContainsString('Gas LPG (5 tabung + 1 pembelian belum dicatat)', $halaman['labaRugi']);
     }
@@ -195,7 +206,6 @@ class BiayaOperasionalTest extends TestCase
         $halaman = $this->halamanGas([2, 3]);
 
         $this->assertSame('5 tabung', BiayaOperasional::teksTabung(BiayaOperasional::all()));
-        $this->assertStringContainsString('<td class="text-end">5 tabung</td>', $halaman['tambah']);
         $this->assertStringContainsString('Jumlah tabung: 5 tabung', $halaman['daftar']);
         $this->assertStringContainsString('Gas LPG (5 tabung)', $halaman['labaRugi']);
         $this->assertStringNotContainsString('belum dicatat', $halaman['daftar']);
@@ -208,17 +218,121 @@ class BiayaOperasionalTest extends TestCase
             ->assertSessionHasErrors(['nama' => 'Nama barang/keperluan wajib diisi.']);
     }
 
-    // Halaman Tambah: daftar periksa bulanan dari bulan sebelumnya, dengan status Sudah dicatat / Belum.
-    public function test_halaman_tambah_menampilkan_daftar_periksa_bulan_lalu(): void
+    // Alamat lama halaman Tambah dialihkan ke halaman utama, bulan dan tahun ikut terbawa.
+    public function test_halaman_create_dialihkan_ke_halaman_utama(): void
+    {
+        $this->actingAs($this->owner)->get('/biaya-operasional/create?bulan=10&tahun=2026')
+            ->assertRedirect('/biaya-operasional?bulan=10&tahun=2026');
+        // Tanpa bulan: bulan berjalan. Bulan depan: dibatasi bulan berjalan.
+        $this->actingAs($this->owner)->get('/biaya-operasional/create')->assertRedirect('/biaya-operasional?bulan=11&tahun=2026');
+        $this->actingAs($this->owner)->get('/biaya-operasional/create?bulan=12&tahun=2026')->assertRedirect('/biaya-operasional?bulan=11&tahun=2026');
+    }
+
+    // Halaman utama: formulir Catat Biaya (bawaan Gas) dan daftar biaya bulan berjalan saja.
+    public function test_halaman_utama_menampilkan_formulir_dan_daftar_bulan_berjalan(): void
+    {
+        BiayaOperasional::create(['jenis' => 'tak_terduga', 'nama' => 'Sapu November', 'jumlah' => 25000, 'tanggal' => '2026-11-12']);
+        BiayaOperasional::create(['jenis' => 'tak_terduga', 'nama' => 'Ember Oktober', 'jumlah' => 30000, 'tanggal' => '2026-10-12']);
+
+        $this->actingAs($this->owner)->get('/biaya-operasional')
+            ->assertOk()
+            ->assertSee('Catat Biaya November 2026')
+            ->assertSee('Daftar Biaya November 2026')
+            ->assertSee('Sapu November')
+            ->assertDontSee('Ember Oktober')
+            ->assertDontSee('Semua bulan')
+            ->assertDontSee('Tambah Biaya');
+        $this->assertSame('gas', $this->jenisTerpilih($this->actingAs($this->owner)->get('/biaya-operasional')->getContent())); // bawaan Gas
+    }
+
+    // Pilihan nama bulanan hanya berisi nama dari bulan sumber yang BELUM dicatat bulan ini,
+    // dengan jumlah bulan sumber sebagai isian awal; ditambah pilihan "Biaya bulanan baru...".
+    public function test_pilihan_nama_bulanan_hanya_yang_belum_dicatat(): void
     {
         BiayaOperasional::create(['jenis' => 'bulanan', 'nama' => 'Listrik', 'jumlah' => 430000, 'tanggal' => '2026-10-01']);
         BiayaOperasional::create(['jenis' => 'bulanan', 'nama' => 'Air', 'jumlah' => 140000, 'tanggal' => '2026-10-01']);
         BiayaOperasional::create(['jenis' => 'bulanan', 'nama' => 'Air', 'jumlah' => 150000, 'tanggal' => '2026-11-02']);
 
-        $this->actingAs($this->owner)->get('/biaya-operasional/create?bulan=11&tahun=2026')
+        $html = $this->actingAs($this->owner)->get('/biaya-operasional?bulan=11&tahun=2026')
             ->assertOk()
-            ->assertSee('Daftar diambil dari biaya bulanan Oktober 2026')
-            ->assertSeeInOrder(['Air', 'Sudah dicatat', '02/11/2026', 'Rp150.000', 'Listrik', 'Belum'])
-            ->assertSee('value="430.000"', false); // jumlah bulan lalu sebagai isian awal
+            ->assertSee('Jumlah terisi dari Oktober 2026')
+            ->getContent();
+
+        // Hanya isi <select> pilihan nama (bukan datalist saran nama untuk kolom biaya bulanan baru).
+        preg_match('/<select id="bulanan-pilihan".*?<\/select>/s', $html, $select);
+        $this->assertStringContainsString('<option value="Listrik" data-jumlah="430.000"', $select[0]);
+        $this->assertStringNotContainsString('value="Air"', $select[0]);
+        $this->assertStringContainsString('Biaya bulanan baru...', $select[0]);
+    }
+
+    // Pengingat "Belum dicatat" muncul selama masih ada biaya bulanan bulan sumber yang belum dicatat,
+    // dan hilang setelah semuanya dicatat (formulir lalu menyebut semua sudah dicatat).
+    public function test_pengingat_belum_dicatat_muncul_dan_hilang(): void
+    {
+        BiayaOperasional::create(['jenis' => 'bulanan', 'nama' => 'Sampah', 'jumlah' => 30000, 'tanggal' => '2026-10-01']);
+        BiayaOperasional::create(['jenis' => 'bulanan', 'nama' => 'Banjar', 'jumlah' => 20000, 'tanggal' => '2026-10-01']);
+
+        $this->actingAs($this->owner)->get('/biaya-operasional?bulan=11&tahun=2026')
+            ->assertSee('Belum dicatat:')
+            ->assertSee('jenis=bulanan&nama=Banjar#catat-biaya', false)
+            ->assertSee('jenis=bulanan&nama=Sampah#catat-biaya', false);
+
+        // Sampah dicatat lewat kelompok isian bulanan, nama dari daftar.
+        $this->actingAs($this->owner)->post('/biaya-operasional', [
+            'jenis' => 'bulanan', 'halaman' => '2026-11',
+            'bulanan' => ['nama_pilihan' => 'Sampah', 'nama' => '', 'jumlah' => '30.000', 'tanggal' => '2026-11-05'],
+        ])->assertSessionHasNoErrors();
+        $this->actingAs($this->owner)->get('/biaya-operasional?bulan=11&tahun=2026')
+            ->assertSee('Belum dicatat:')
+            ->assertDontSee('nama=Sampah#catat-biaya', false);
+
+        // Banjar lewat pilihan "Biaya bulanan baru..." dengan nama yang diketik.
+        $this->actingAs($this->owner)->post('/biaya-operasional', [
+            'jenis' => 'bulanan', 'halaman' => '2026-11',
+            'bulanan' => ['nama_pilihan' => BiayaOperasionalRequest::NAMA_BARU, 'nama' => 'Banjar', 'jumlah' => '20.000', 'tanggal' => '2026-11-06'],
+        ])->assertSessionHasNoErrors();
+        $this->actingAs($this->owner)->get('/biaya-operasional?bulan=11&tahun=2026')
+            ->assertDontSee('Belum dicatat:')
+            ->assertSee('Semua biaya bulanan November 2026 sudah dicatat.');
+    }
+
+    // Galat validasi: kembali ke halaman utama dengan jenis yang tadi dipilih, isian lama, dan pesan di kolomnya.
+    public function test_galat_validasi_mengembalikan_jenis_yang_dipilih(): void
+    {
+        $halaman = $this->actingAs($this->owner)->from('/biaya-operasional?bulan=11&tahun=2026')->followingRedirects()
+            ->post('/biaya-operasional', [
+                'jenis' => 'tak_terduga', 'halaman' => '2026-11',
+                'gas' => ['tanggal' => '2026-11-17', 'jumlah_tabung' => '', 'jumlah' => ''],
+                'tak_terduga' => ['nama' => '', 'jumlah' => '25.000', 'tanggal' => '2026-11-17'],
+            ]);
+
+        $this->assertSame('tak_terduga', $this->jenisTerpilih($halaman->getContent()));
+        $halaman->assertOk()
+            ->assertSee('Nama barang/keperluan wajib diisi.')
+            ->assertSee('value="25.000"', false); // jumlah yang tadi diketik tetap ada
+        $this->assertSame(0, BiayaOperasional::count());
+    }
+
+    // Berhasil menyimpan gas lewat formulir: jenis Gas tetap terpilih, isian dikosongkan, pesan berhasil.
+    // Kelompok isian jenis lain yang ikut terkirim (seperti saat JavaScript mati) diabaikan.
+    public function test_simpan_lewat_formulir_jenis_tetap_terpilih_dan_kelompok_lain_diabaikan(): void
+    {
+        $this->actingAs($this->owner)->post('/biaya-operasional', [
+            'jenis' => 'tak_terduga', 'halaman' => '2026-11',
+            'tak_terduga' => ['nama' => 'Sapu', 'jumlah' => '25.000', 'tanggal' => '2026-11-17'],
+            'gas' => ['tanggal' => '2026-11-17', 'jumlah_tabung' => '9', 'jumlah' => '99.000'],
+        ])->assertSessionHasNoErrors();
+
+        $halaman = $this->actingAs($this->owner)->followingRedirects()->post('/biaya-operasional', [
+            'jenis' => 'gas', 'halaman' => '2026-11',
+            'gas' => ['tanggal' => '2026-11-17', 'jumlah_tabung' => '2', 'jumlah' => '44.000'],
+        ]);
+
+        $this->assertSame('gas', $this->jenisTerpilih($halaman->getContent()));
+        $halaman->assertOk()
+            ->assertSee('Gas LPG 2 tabung tanggal 17/11/2026 (Rp44.000) berhasil dicatat.')
+            ->assertDontSee('value="44.000"', false); // isian dikosongkan
+        $this->assertSame(['Sapu', 'Gas LPG'], BiayaOperasional::orderBy('id')->pluck('nama')->all());
+        $this->assertSame(2, BiayaOperasional::where('jenis', 'gas')->value('jumlah_tabung')); // bukan 9 dari kelompok lain
     }
 }

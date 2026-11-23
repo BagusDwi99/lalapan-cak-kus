@@ -201,13 +201,21 @@ Pakai istilah ini persis, jangan diganti sinonim:
 - Gas lama (Oktober/November) tidak punya jumlah tabung (tidak dikarang). Total tabung ditulis lewat
   BiayaOperasional::teksTabung(): semua tanpa tabung "belum dicatat"; sebagian "N tabung + M pembelian belum
   dicatat"; semua tercatat "N tabung". Tidak pernah "0 tabung". Dipakai di halaman Tambah, daftar, dan Laba Rugi.
-- Halaman Tambah (/biaya-operasional/create, pilihan bulan paling lambat bulan berjalan): daftar periksa
-  biaya bulanan (sumber: biaya bulanan bulan sebelumnya, atau bulan terakhir yang punya), status
-  "Sudah dicatat"/"Belum", tombol Catat per baris; isian biaya bulanan baru; gas; tak terduga.
-  Setelah simpan kembali ke bulan yang sama. Fitur "Salin dari bulan lalu" dan "nama sama digabung"
-  sudah dihapus.
-- Daftar (/biaya-operasional): per bulan, tiga kelompok dengan subtotal (gas ditambah total tabung),
-  lalu total bulan dan "naik/turun Rp... dari [bulan]".
+- SATU halaman /biaya-operasional dengan SATU formulir (halaman Tambah lama sudah dihapus;
+  /biaya-operasional/create dialihkan ke /biaya-operasional?bulan=&tahun= yang sama):
+  - Pemilih bulan dan tahun, selalu satu bulan (tanpa "Semua bulan"), bawaan dan paling lambat bulan berjalan.
+  - Kotak "Catat Biaya": pilih jenis lewat tiga radio bergaya tombol (Gas | Bulanan | Tak terduga, bawaan Gas),
+    isian berganti sesuai jenis, satu tombol Simpan. Isian bernama gas[...], bulanan[...], tak_terduga[...]
+    supaya bisa dikirim tanpa JavaScript (ketiga kelompok tampil); BiayaOperasionalRequest::prepareForValidation()
+    hanya memakai kelompok jenis yang dipilih. Bulanan: pilihan nama berisi biaya bulanan bulan sumber (bulan
+    sebelumnya, atau bulan terakhir yang punya) yang BELUM dicatat, jumlah terisi dari bulan sumber, plus
+    "Biaya bulanan baru..." (BiayaOperasionalRequest::NAMA_BARU) yang memakai kolom nama baru.
+  - Galat: jenis yang dipilih tetap terbuka, isian lama tetap, pesan di bawah kolomnya. Berhasil: kembali ke bulan
+    yang sama, jenis terakhir tetap terpilih (session jenisTerakhir), isian kosong.
+  - Di bawahnya daftar biaya bulan itu: pengingat "Belum dicatat: ..." (nama bisa diklik, memilih Bulanan dengan
+    nama itu; tanpa JavaScript lewat ?jenis=bulanan&nama=...), tiga kelompok dengan subtotal (gas ditambah total
+    tabung), total bulan dan "naik/turun Rp... dari [bulan]", tombol Ubah dan Hapus per baris.
+  - Fitur "Salin dari bulan lalu" dan "nama sama digabung" sudah dihapus.
 - Ubah: jenis tidak bisa diganti, nama Gas LPG tidak bisa diubah. Mengubah atau menghapus biaya bulan lalu
   mengubah laba bersih bulan itu di Laporan Laba Rugi, jadi form ubah dan modal hapus menampilkan peringatannya.
 

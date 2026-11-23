@@ -11,123 +11,93 @@ use Illuminate\Support\Carbon;
 // Jenis biaya: bulanan (sewa, listrik, air, gaji), gas (dibeli berkali-kali), dan tak terduga.
 // Berbeda dengan barang masuk, biaya operasional boleh diubah dan dihapus, karena hanya catatan beban
 // dan tidak memengaruhi stok maupun modal per satuan bahan.
+//
+// Semua dikerjakan di SATU halaman (/biaya-operasional): pilih bulan, catat biaya lewat satu formulir,
+// dan lihat daftar biaya bulan itu di bawahnya. Halaman Ubah tetap terpisah.
 class BiayaOperasionalController extends Controller
 {
-    // Halaman daftar, dikelompokkan per bulan, lalu per jenis (bulanan, gas, tak terduga).
-    // Penyaring bulan dan tahun langsung berjalan saat diubah. Bawaan: tahun berjalan, semua bulan.
+    // Halaman utama: pemilih bulan, formulir Catat Biaya, dan daftar biaya satu bulan (per jenis).
+    // Bulan dari alamat (?bulan=11&tahun=2026), bawaan bulan berjalan, paling lambat bulan berjalan
+    // (tanggal bayar tidak boleh melewati hari ini, jadi bulan depan tidak berguna).
     public function index(Request $request)
     {
-        // "tahun" ada di alamat tetapi kosong = pengguna memilih "Semua tahun".
-        // "tahun" tidak ada sama sekali = halaman baru dibuka, pakai tahun berjalan.
-        $tahun = $request->has('tahun') ? $this->angkaDalamRentang($request->query('tahun'), 2000, 2100) : now()->year;
-        $bulan = $this->angkaDalamRentang($request->query('bulan'), 1, 12);
+        $bulanTerpilih = $this->bulanDariAlamat($request);
+        $bulanLalu = $bulanTerpilih->copy()->subMonth();
 
-        // Semua biaya diambil sekali (tabel ini kecil), urut tanggal bayar.
-        $semuaBiaya = BiayaOperasional::orderBy('tanggal')->orderBy('id')->get();
-        $kunciBulan = fn ($biaya) => $biaya->tanggal->format('Y-m');
-        $totalPerBulan = $semuaBiaya->groupBy($kunciBulan)->map(fn ($daftar) => (float) $daftar->sum('jumlah'));
+        // Biaya bulan terpilih, urut tanggal bayar, dikelompokkan per jenis.
+        $biayaBulanIni = BiayaOperasional::dalamBulan($bulanTerpilih)->orderBy('tanggal')->orderBy('id')->get();
+        $kelompok = [
+            'bulanan' => $biayaBulanIni->where('jenis', 'bulanan')->values(),
+            'gas' => $biayaBulanIni->where('jenis', 'gas')->values(),
+            'tak_terduga' => $biayaBulanIni->where('jenis', 'tak_terduga')->values(),
+        ];
+        $totalBulanIni = (float) $biayaBulanIni->sum('jumlah');
 
-        // Biaya yang tampil sesuai penyaring, per bulan (terbaru di atas), lalu per jenis.
-        // Contoh: ['2026-11' => ['bulan' => Carbon 2026-11-01, 'bulanan' => [...], 'gas' => [...], 'tak_terduga' => [...]]]
-        $kelompokBiaya = $semuaBiaya
-            ->filter(fn ($biaya) => (! $tahun || $biaya->tanggal->year === $tahun) && (! $bulan || $biaya->tanggal->month === $bulan))
-            ->groupBy($kunciBulan)
-            ->sortKeysDesc()
-            ->map(fn ($daftar, $kunci) => [
-                'bulan' => Carbon::parse($kunci . '-01'),
-                'bulanan' => $daftar->where('jenis', 'bulanan')->values(),
-                'gas' => $daftar->where('jenis', 'gas')->values(),
-                'tak_terduga' => $daftar->where('jenis', 'tak_terduga')->values(),
-                'total' => (float) $daftar->sum('jumlah'),
-            ]);
+        // Perbandingan total dengan bulan sebelumnya (hanya jika bulan sebelumnya punya biaya).
+        $perbandingan = null;
+        if (BiayaOperasional::dalamBulan($bulanLalu)->exists()) {
+            $perbandingan = [
+                'selisih' => $totalBulanIni - (float) BiayaOperasional::dalamBulan($bulanLalu)->sum('jumlah'),
+                // Nama bulan saja jika tahunnya sama ("Oktober"), dengan tahun jika berbeda ("Desember 2025").
+                'bulan' => $bulanLalu->year === $bulanTerpilih->year ? $bulanLalu->locale('id')->translatedFormat('F') : BiayaOperasional::namaBulan($bulanLalu),
+            ];
+        }
 
-        // Perbandingan total dengan bulan sebelumnya (hanya jika bulan sebelumnya punya data).
-        // Contoh: ['2026-11' => ['selisih' => 120000, 'bulan' => 'Oktober']].
-        $perbandingan = [];
-        foreach ($kelompokBiaya->keys() as $kunci) {
-            $periode = Carbon::parse($kunci . '-01');
-            $sebelum = $periode->copy()->subMonth();
-            if ($totalPerBulan->has($sebelum->format('Y-m'))) {
-                $perbandingan[$kunci] = [
-                    'selisih' => $totalPerBulan[$kunci] - $totalPerBulan[$sebelum->format('Y-m')],
-                    // Nama bulan saja jika tahunnya sama ("Oktober"), dengan tahun jika berbeda ("Desember 2025").
-                    'bulan' => $sebelum->year === $periode->year ? $sebelum->locale('id')->translatedFormat('F') : BiayaOperasional::namaBulan($sebelum),
-                ];
-            }
+        // Biaya bulanan yang BELUM dicatat bulan ini: nama dari bulan sumber (bulan sebelumnya, atau bulan
+        // terakhir yang punya biaya bulanan) yang belum ada di bulan terpilih. Dipakai untuk pilihan nama di
+        // formulir (jumlahnya dari bulan sumber) dan pengingat "Belum dicatat" di atas daftar.
+        $sumber = $this->sumberDaftarBulanan($bulanTerpilih);
+        $namaTercatat = $kelompok['bulanan']->map(fn ($b) => mb_strtolower($b->nama));
+        $belumDicatat = $sumber['biaya']
+            ->reject(fn ($b) => $namaTercatat->contains(mb_strtolower($b->nama)))
+            ->map(fn ($b) => ['nama' => $b->nama, 'jumlahLalu' => (float) $b->jumlah])
+            ->values();
+
+        // Jenis yang terpilih di formulir: jenis yang gagal divalidasi (old), jenis terakhir yang berhasil
+        // disimpan (supaya mencatat gas dua kali tidak perlu memilih ulang), dari tautan pengingat
+        // (?jenis=bulanan&nama=Sampah), atau bawaan Gas.
+        $jenisTerpilih = old('jenis') ?? session('jenisTerakhir') ?? $request->query('jenis');
+        if (! array_key_exists((string) $jenisTerpilih, BiayaOperasional::JENIS)) {
+            $jenisTerpilih = 'gas';
         }
 
         return view('biaya_operasional.index', [
-            'kelompokBiaya' => $kelompokBiaya,
-            'perbandingan' => $perbandingan,
-            'bulan' => $bulan,
-            'tahun' => $tahun,
-            // Keadaan kosong untuk satu bulan tertentu: tombol Tambah langsung ke bulan itu.
-            'periodeKosong' => $bulan && $tahun ? Carbon::create($tahun, $bulan, 1) : null,
-        ]);
-    }
-
-    // Halaman Tambah Biaya: tiga bagian (bulanan, gas, tak terduga) untuk bulan terpilih.
-    // Bulan dari alamat (?bulan=11&tahun=2026), bawaan bulan berjalan, paling lambat bulan berjalan
-    // (tanggal bayar tidak boleh melewati hari ini, jadi bulan depan tidak berguna).
-    public function create(Request $request)
-    {
-        $bulan = $this->angkaDalamRentang($request->query('bulan'), 1, 12);
-        $tahun = $this->angkaDalamRentang($request->query('tahun'), 2000, 2100);
-        $bulanIni = now()->startOfMonth();
-        $bulanTerpilih = $bulan && $tahun ? Carbon::create($tahun, $bulan, 1) : $bulanIni->copy();
-        if ($bulanTerpilih->gt($bulanIni)) {
-            $bulanTerpilih = $bulanIni->copy();
-        }
-
-        // Tanggal bawaan isian: hari ini jika bulan terpilih adalah bulan berjalan,
-        // tanggal 1 bulan terpilih jika bulan itu sudah lewat.
-        $tanggalBawaan = $bulanTerpilih->isSameMonth(now()) ? today() : $bulanTerpilih->copy();
-
-        $biayaBulanIni = BiayaOperasional::dalamBulan($bulanTerpilih)->orderBy('tanggal')->orderBy('id')->get();
-        $bulananTercatat = $biayaBulanIni->where('jenis', 'bulanan');
-        $gas = $biayaBulanIni->where('jenis', 'gas')->values();
-
-        // a. Daftar periksa biaya bulanan.
-        $sumber = $this->sumberDaftarBulanan($bulanTerpilih);
-        $daftarPeriksa = collect();
-        foreach ($sumber['biaya'] as $biayaLalu) {
-            $tercatat = $bulananTercatat->first(fn ($b) => mb_strtolower($b->nama) === mb_strtolower($biayaLalu->nama));
-            $daftarPeriksa->push([
-                'nama' => $biayaLalu->nama,
-                'jumlahLalu' => (float) $biayaLalu->jumlah,
-                'tercatat' => $tercatat,
-            ]);
-        }
-        // Biaya bulanan yang sudah dicatat bulan ini tetapi tidak ada di bulan sumber (misalnya karyawan baru)
-        // ikut ditampilkan sebagai "Sudah dicatat", supaya daftar bulan ini lengkap.
-        foreach ($bulananTercatat as $biaya) {
-            if (! $daftarPeriksa->contains(fn ($baris) => mb_strtolower($baris['nama']) === mb_strtolower($biaya->nama))) {
-                $daftarPeriksa->push(['nama' => $biaya->nama, 'jumlahLalu' => null, 'tercatat' => $biaya]);
-            }
-        }
-
-        return view('biaya_operasional.create', [
             'bulanTerpilih' => $bulanTerpilih,
-            'tanggalBawaan' => $tanggalBawaan,
-            'daftarPeriksa' => $daftarPeriksa,
+            'kelompok' => $kelompok,
+            'totalBulanIni' => $totalBulanIni,
+            'perbandingan' => $perbandingan,
+            'belumDicatat' => $belumDicatat,
             'bulanSumber' => $sumber['bulan'],
-            'gas' => $gas,
-            'takTerduga' => $biayaBulanIni->where('jenis', 'tak_terduga')->values(),
+            'jenisTerpilih' => $jenisTerpilih,
+            // Nama bulanan yang dipilih lewat tautan pengingat (?nama=Sampah), jika memang belum dicatat.
+            'namaDariTautan' => $belumDicatat->firstWhere('nama', $request->query('nama'))['nama'] ?? null,
+            // Tanggal bawaan isian: hari ini untuk bulan berjalan, tanggal 1 untuk bulan yang sudah lewat.
+            'tanggalBawaan' => $bulanTerpilih->isSameMonth(now()) ? today() : $bulanTerpilih->copy(),
+            // Saran nama untuk kolom "Biaya bulanan baru" (nama biaya bulanan yang pernah dicatat).
             'daftarNamaBulanan' => BiayaOperasional::where('jenis', 'bulanan')->distinct()->orderBy('nama')->pluck('nama'),
         ]);
     }
 
-    // Menyimpan satu biaya (satu baris daftar periksa, satu pembelian gas, atau satu biaya tak terduga).
-    // Kembali ke halaman Tambah pada bulan yang sama dengan pesan berhasil.
+    // Halaman Tambah lama sudah digabung ke halaman utama: alamat lama dialihkan, bulan dan tahun ikut terbawa.
+    public function create(Request $request)
+    {
+        $bulan = $this->bulanDariAlamat($request);
+
+        return redirect($this->alamatDaftar($bulan));
+    }
+
+    // Menyimpan satu biaya dari formulir Catat Biaya, lalu kembali ke halaman utama pada bulan yang sama.
+    // Jenis yang baru disimpan tetap terpilih (session jenisTerakhir); isian dikosongkan.
     public function store(BiayaOperasionalRequest $request)
     {
         $biaya = BiayaOperasional::create($request->dataBiaya());
 
-        // Bulan halaman Tambah yang sedang dibuka (isian tersembunyi "halaman", contoh "2026-11").
+        // Bulan halaman yang sedang dibuka (isian tersembunyi "halaman", contoh "2026-11").
         $halaman = $this->bulanDariTeks($request->input('halaman')) ?? $biaya->tanggal->copy()->startOfMonth();
 
-        return redirect('/biaya-operasional/create?bulan=' . $halaman->month . '&tahun=' . $halaman->year)
-            ->with('berhasil', $this->keterangan($biaya) . ' berhasil dicatat.');
+        return redirect($this->alamatDaftar($halaman))
+            ->with('berhasil', $this->keterangan($biaya) . ' berhasil dicatat.')
+            ->with('jenisTerakhir', $biaya->jenis);
     }
 
     public function edit(BiayaOperasional $biayaOperasional)
@@ -141,6 +111,7 @@ class BiayaOperasionalController extends Controller
     }
 
     // Jenis tidak bisa diganti (BiayaOperasionalRequest mengambil jenis dari biaya yang diubah).
+    // Setelah simpan, kembali ke halaman utama pada bulan biaya itu.
     public function update(BiayaOperasionalRequest $request, BiayaOperasional $biayaOperasional)
     {
         $biayaOperasional->update($request->dataBiaya());
@@ -152,13 +123,25 @@ class BiayaOperasionalController extends Controller
     public function destroy(BiayaOperasional $biayaOperasional)
     {
         $keterangan = $this->keterangan($biayaOperasional);
+        $bulan = $biayaOperasional->tanggal->copy();
         $biayaOperasional->delete();
 
-        // Kembali ke daftar dengan penyaring yang sama.
-        return back()->with('berhasil', "{$keterangan} berhasil dihapus.");
+        return redirect($this->alamatDaftar($bulan))->with('berhasil', "{$keterangan} berhasil dihapus.");
     }
 
-    // Sumber daftar periksa biaya bulanan: biaya bulanan pada bulan sebelum bulan terpilih.
+    // Bulan dari alamat (?bulan=11&tahun=2026). Kosong atau tidak sah -> bulan berjalan;
+    // bulan depan dan seterusnya -> bulan berjalan.
+    private function bulanDariAlamat(Request $request): Carbon
+    {
+        $bulan = $this->angkaDalamRentang($request->query('bulan'), 1, 12);
+        $tahun = $this->angkaDalamRentang($request->query('tahun'), 2000, 2100);
+        $bulanIni = now()->startOfMonth();
+        $terpilih = $bulan && $tahun ? Carbon::create($tahun, $bulan, 1) : $bulanIni->copy();
+
+        return $terpilih->gt($bulanIni) ? $bulanIni->copy() : $terpilih;
+    }
+
+    // Sumber daftar biaya bulanan: biaya bulanan pada bulan sebelum bulan terpilih.
     // Jika bulan itu kosong, pakai bulan terakhir (sebelum bulan terpilih) yang punya biaya bulanan.
     // Hasil: ['bulan' => Carbon atau null, 'biaya' => koleksi biaya bulanan bulan itu, satu per nama].
     private function sumberDaftarBulanan(Carbon $bulanTerpilih): array
@@ -188,7 +171,7 @@ class BiayaOperasionalController extends Controller
         return "{$biaya->nama}{$tabung} tanggal " . $biaya->tanggal->format('d/m/Y') . ' (' . rupiah($biaya->jumlah) . ')';
     }
 
-    // Alamat daftar yang langsung menampilkan bulan suatu biaya.
+    // Alamat halaman utama yang langsung menampilkan bulan suatu tanggal.
     private function alamatDaftar(Carbon $tanggal): string
     {
         return '/biaya-operasional?bulan=' . $tanggal->month . '&tahun=' . $tanggal->year;
