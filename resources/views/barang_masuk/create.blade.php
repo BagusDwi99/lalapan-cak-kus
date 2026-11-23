@@ -57,16 +57,10 @@
             .tabel-rekomendasi td:first-child::before, .tabel-rekomendasi td.sel-kurang::before { content: none; }
         }
 
-        /* Tabel ringkasan di modal: bertumpuk di layar HP */
-        @media (max-width: 575.98px) {
-            .tabel-ringkasan thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-            .tabel-ringkasan, .tabel-ringkasan tbody, .tabel-ringkasan tfoot, .tabel-ringkasan tr { display: block; }
-            .tabel-ringkasan tr { padding: 8px 0; border-bottom: 1px solid var(--card-border); }
-            .tabel-ringkasan td { display: flex; justify-content: space-between; gap: 12px; border: 0 !important; padding: 2px 4px !important; text-align: right !important; }
-            .tabel-ringkasan td::before { content: attr(data-label); color: var(--teks-muted); text-align: left; }
-            .tabel-ringkasan td:first-child { display: block; text-align: left !important; font-weight: 600; }
-            .tabel-ringkasan td:first-child::before { content: none; }
-        }
+        /* Tabel ringkasan di modal (6 kolom): angka tidak dipotong ke baris baru; jika lebih lebar dari layar,
+           tabel digeser ke samping di dalam .table-responsive. Kolom nama boleh turun baris (catatan peringatan). */
+        .tabel-ringkasan :is(th, td):not(:first-child) { white-space: nowrap; }
+        .tabel-ringkasan td:first-child { min-width: 150px; }
     </style>
 
     <x-kepala-halaman judul="Catat Barang Masuk" keterangan="Satu kali belanja, semua bahan sekaligus. Isi jumlah dan harga total sesuai nota." />
@@ -215,7 +209,7 @@
         <div class="card jarak-bagian">
             <div class="card-header fw-semibold">Daftar belanja</div>
             <div class="kepala-baris" aria-hidden="true">
-                <span>Bahan baku</span><span>Jumlah</span><span>Total harga</span><span>Harga per satuan</span><span></span>
+                <span>Bahan baku</span><span>Jumlah</span><span>Total harga</span><span>Harga beli / satuan</span><span></span>
             </div>
 
             {{-- Baris belanja dibuat JavaScript dari templat di bawah --}}
@@ -265,7 +259,7 @@
                 <div class="invalid-feedback d-block galat" data-kolom="total_harga"></div>
             </div>
             <div class="kol-harga">
-                <span class="label-baris">Harga per satuan</span>
+                <span class="label-baris">Harga beli / satuan</span>
                 <div class="harga-satuan">-</div>
             </div>
             <div class="kol-hapus">
@@ -294,14 +288,17 @@
                 <div class="modal-body">
                     <p class="mb-2">Tanggal <strong id="ringkasan-tanggal"></strong></p>
                     <div class="alert alert-warning small d-none" id="ringkasan-peringatan-tanggal"></div>
-                    <table class="table table-sm align-middle tabel-ringkasan">
+                    {{-- 6 kolom: di layar HP tabel digeser ke samping di dalam pembungkus ini, halaman tidak ikut melebar --}}
+                    <div class="table-responsive mb-3">
+                    <table class="table table-sm align-middle tabel-ringkasan mb-0">
                         <thead class="table-light">
                             <tr>
                                 <th scope="col">Bahan</th>
                                 <th scope="col" class="text-end">Jumlah</th>
                                 <th scope="col" class="text-end">Total</th>
-                                <th scope="col" class="text-end">Harga per satuan</th>
-                                <th scope="col" class="text-end">Harga rata-rata</th>
+                                <th scope="col" class="text-end">Harga beli / satuan</th>
+                                <th scope="col" class="text-end">Modal lama</th>
+                                <th scope="col" class="text-end">Modal baru</th>
                             </tr>
                         </thead>
                         <tbody id="ringkasan-isi"></tbody>
@@ -312,10 +309,13 @@
                                 <td class="text-end" id="ringkasan-total"></td>
                                 <td></td>
                                 <td></td>
+                                <td></td>
                             </tr>
                         </tfoot>
                     </table>
+                    </div>
                     <div class="alert alert-warning d-none" id="ringkasan-peringatan"></div>
+                    <p class="small mb-1" style="color: var(--teks-muted);">Modal baru dipakai untuk menghitung modal menu dan laba pada transaksi setelah belanja ini disimpan.</p>
                     <p class="small mb-0" style="color: var(--teks-muted);">Barang masuk tidak dapat diubah atau dihapus setelah disimpan.</p>
                 </div>
                 <div class="modal-footer">
@@ -497,8 +497,8 @@
             // Format yyyy-mm-dd bisa dibandingkan langsung sebagai teks ("2026-11-17" < "2026-11-18").
             function teksPeringatanTanggal(nilai) {
                 if (!nilai || nilai >= hariIni) return '';
-                return 'Harga rata-rata dihitung saat nota disimpan. Transaksi yang sudah tercatat sejak '
-                    + formatTanggal(nilai) + ' tetap memakai harga rata-rata lama.';
+                return 'Modal per satuan dihitung saat nota disimpan. Transaksi yang sudah tercatat sejak '
+                    + formatTanggal(nilai) + ' tetap memakai modal lama.';
             }
             function perbaruiPeringatanTanggal() {
                 const teks = teksPeringatanTanggal(ambil('tanggal').value);
@@ -641,8 +641,10 @@
                     tr.append(tdNama,
                         sel(b.jumlah, 'Jumlah', 'text-end'),
                         sel(b.total_harga, 'Total', 'text-end'),
-                        sel(b.harga_per_satuan, 'Harga per satuan', 'text-end'),
-                        sel(`${b.rata_lama} → ${b.rata_baru}`, 'Harga rata-rata', 'text-end'));
+                        sel(b.harga_per_satuan, 'Harga beli / satuan', 'text-end'),
+                        // Modal per satuan sebelum dan sesudah belanja ini, masing-masing dengan satuan bahan.
+                        sel(`${b.rata_lama} / ${b.satuan}`, 'Modal lama', 'text-end'),
+                        sel(`${b.rata_baru} / ${b.satuan}`, 'Modal baru', 'text-end'));
                     isi.append(tr);
                 });
                 ambil('ringkasan-total').textContent = hasil.total;

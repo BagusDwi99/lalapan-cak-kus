@@ -174,7 +174,7 @@
 
     @if ($tampilkanLaba)
         <p class="small mt-2 mb-0" style="color: var(--teks-muted);">
-            Modal per porsi (HPP) dihitung dari takaran resep x harga rata-rata bahan saat ini.
+            Modal per porsi (HPP) dihitung dari takaran resep &times; modal per satuan bahan saat ini.
             Modal setiap transaksi dicatat saat penjualan terjadi.
         </p>
     @endif

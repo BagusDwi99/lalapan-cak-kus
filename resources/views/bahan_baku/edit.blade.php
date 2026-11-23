@@ -3,7 +3,7 @@
 @section('judul', 'Ubah Bahan Baku')
 
 @section('konten')
-    <x-kepala-halaman judul="Ubah Bahan Baku" keterangan="Stok dan harga rata-rata tidak bisa diubah langsung" />
+    <x-kepala-halaman judul="Ubah Bahan Baku" keterangan="Stok dan modal per satuan tidak bisa diubah langsung" />
 
     <div class="card kartu-form">
         <div class="card-body">

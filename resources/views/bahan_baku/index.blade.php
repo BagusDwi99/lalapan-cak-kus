@@ -80,7 +80,7 @@
                             <th scope="col">Bahan Baku</th>
                             <th scope="col" class="text-end">Stok</th>
                             <th scope="col" class="text-end">Stok Minimum</th>
-                            <th scope="col" class="text-end">Harga Rata-rata</th>
+                            <th scope="col" class="text-end">Modal per Satuan</th>
                             <th scope="col" class="text-end">Harga Beli Terakhir</th>
                             <th scope="col" class="text-center">Kelola</th>
                         </tr>
@@ -106,7 +106,7 @@
                                 <td class="text-end" data-label="Stok">{{ $denganSatuan($bahanBaku->stok, $bahanBaku->satuan) }}</td>
                                 <td class="text-end" data-label="Stok minimum">{{ $denganSatuan($bahanBaku->stok_minimum, $bahanBaku->satuan) }}</td>
                                 {{-- rupiah() dari app/helpers.php, contoh Rp8.798 / potong --}}
-                                <td class="text-end" data-label="Harga rata-rata">{{ rupiah($bahanBaku->harga_rata_rata) }} / {{ $bahanBaku->satuan }}</td>
+                                <td class="text-end" data-label="Modal per satuan">{{ rupiah($bahanBaku->harga_rata_rata) }} / {{ $bahanBaku->satuan }}</td>
                                 <td class="text-end" data-label="Harga beli terakhir">
                                     @if ($terakhir)
                                         {{ rupiah($terakhir->harga_beli) }} / {{ $bahanBaku->satuan }}
@@ -140,7 +140,7 @@
         </div>
 
         <p class="small mt-2" style="color: var(--teks-muted);">
-            Harga rata-rata adalah rata-rata harga beli stok yang ada sekarang, dipakai untuk menghitung modal per porsi.
+            Modal per satuan adalah rata-rata harga beli stok yang ada sekarang, dipakai untuk menghitung modal per porsi.
         </p>
     </div>
 

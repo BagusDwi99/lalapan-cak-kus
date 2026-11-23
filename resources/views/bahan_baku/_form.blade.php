@@ -75,7 +75,7 @@
 @if ($modeUbah)
     {{-- Mode ubah: harga rata-rata hanya ditampilkan, per satuan --}}
     <div class="mb-4">
-        <span class="form-label d-block">Harga Rata-rata</span>
+        <span class="form-label d-block">Modal per Satuan</span>
         <div class="form-control-plaintext">{{ rupiah($bahanBaku->harga_rata_rata) }} / {{ $bahanBaku->satuan }}</div>
         <div class="form-text">Dihitung otomatis setiap ada Barang Masuk.</div>
     </div>

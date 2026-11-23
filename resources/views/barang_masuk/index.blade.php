@@ -102,7 +102,7 @@
                         <th scope="col" class="text-end">Jumlah</th>
                         <th scope="col" class="text-end">Total Harga</th>
                         <th scope="col" class="text-end">Harga per Satuan</th>
-                        <th scope="col" class="text-end">Rata-rata Baru</th>
+                        <th scope="col" class="text-end">Modal Baru</th>
                     </tr>
                 </thead>
                 @foreach ($hariBelanja as $hari)
@@ -145,7 +145,7 @@
                                 <td class="text-end" data-label="Total harga">{{ rupiah($barangMasuk->total_harga) }}</td>
                                 {{-- Ditampilkan rupiah bulat; nilai tersimpan tetap presisi penuh --}}
                                 <td class="text-end" data-label="Harga per satuan">{{ rupiah($barangMasuk->harga_beli) }} / {{ $satuan }}</td>
-                                <td class="text-end" data-label="Rata-rata baru">
+                                <td class="text-end" data-label="Modal baru">
                                     {{ $barangMasuk->harga_rata_rata_setelah !== null ? rupiah($barangMasuk->harga_rata_rata_setelah) . ' / ' . $satuan : 'Tidak dicatat' }}
                                 </td>
                             </tr>
@@ -157,7 +157,7 @@
     </div>
 
     <p class="small mt-2" style="color: var(--teks-muted);">
-        Rata-rata Baru adalah harga rata-rata bahan setelah pembelian ini, dipakai untuk menghitung modal per porsi.
+        Modal Baru adalah modal per satuan bahan setelah pembelian ini, dipakai untuk menghitung modal per porsi.
     </p>
 
     {{-- Pagination per tanggal belanja (10 hari per halaman) --}}

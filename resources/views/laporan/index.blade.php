@@ -270,7 +270,7 @@
                                 <th class="text-end">Masuk</th>
                                 <th class="text-end">Terpakai</th>
                                 <th class="text-end">Stok Akhir</th>
-                                <th class="text-end">Harga Rata-rata</th>
+                                <th class="text-end">Modal per Satuan</th>
                                 <th class="text-end">Nilai Persediaan</th>
                             </tr>
                         </thead>
@@ -288,7 +288,7 @@
                                     <td class="text-end" data-label="Masuk">{{ $angka($baris['masuk']) }}</td>
                                     <td class="text-end" data-label="Terpakai">{{ $angka($baris['terpakai']) }}</td>
                                     <td class="text-end fw-semibold" data-label="Stok Akhir">{{ $angka($baris['stokAkhir']) }}</td>
-                                    <td class="text-end" data-label="Harga Rata-rata">{{ rupiah($baris['hargaRataRata']) }}</td>
+                                    <td class="text-end" data-label="Modal per Satuan">{{ rupiah($baris['hargaRataRata']) }}</td>
                                     <td class="text-end" data-label="Nilai Persediaan">{{ rupiah($baris['nilai']) }}</td>
                                 </tr>
                             @empty
@@ -305,7 +305,7 @@
                 </div>
             </div>
             <p class="small text-muted mt-2">
-                Stok akhir = stok awal + masuk &minus; terpakai. Nilai persediaan = stok akhir &times; harga rata-rata saat ini.
+                Stok akhir = stok awal + masuk &minus; terpakai. Nilai persediaan = stok akhir &times; modal per satuan saat ini.
                 Baris merah: stok akhir periode kurang dari atau sama dengan stok minimum.
             </p>
         </div>
