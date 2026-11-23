@@ -16,7 +16,7 @@ use Illuminate\Support\Carbon;
 // dan lihat daftar biaya bulan itu di bawahnya. Halaman Ubah tetap terpisah.
 class BiayaOperasionalController extends Controller
 {
-    // Halaman utama: pemilih bulan, formulir Catat Biaya, dan daftar biaya satu bulan (per jenis).
+    // Halaman utama: pemilih bulan, formulir Tambah Biaya, dan daftar biaya satu bulan (per jenis).
     // Bulan dari alamat (?bulan=11&tahun=2026), bawaan bulan berjalan, paling lambat bulan berjalan
     // (tanggal bayar tidak boleh melewati hari ini, jadi bulan depan tidak berguna).
     public function index(Request $request)
@@ -86,7 +86,7 @@ class BiayaOperasionalController extends Controller
         return redirect($this->alamatDaftar($bulan));
     }
 
-    // Menyimpan satu biaya dari formulir Catat Biaya, lalu kembali ke halaman utama pada bulan yang sama.
+    // Menyimpan satu biaya dari formulir Tambah Biaya, lalu kembali ke halaman utama pada bulan yang sama.
     // Jenis yang baru disimpan tetap terpilih (session jenisTerakhir); isian dikosongkan.
     public function store(BiayaOperasionalRequest $request)
     {

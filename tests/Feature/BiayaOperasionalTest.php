@@ -33,7 +33,7 @@ class BiayaOperasionalTest extends TestCase
         parent::tearDown();
     }
 
-    // Jenis yang terpilih (radio checked) di formulir Catat Biaya, atau null jika tidak ada.
+    // Jenis yang terpilih (radio checked) di formulir Tambah Biaya, atau null jika tidak ada.
     private function jenisTerpilih(string $html): ?string
     {
         preg_match_all('/<input type="radio"[^>]*name="jenis"[^>]*value="([a-z_]+)"[^>]*>/s', $html, $radio, PREG_SET_ORDER);
@@ -228,7 +228,7 @@ class BiayaOperasionalTest extends TestCase
         $this->actingAs($this->owner)->get('/biaya-operasional/create?bulan=12&tahun=2026')->assertRedirect('/biaya-operasional?bulan=11&tahun=2026');
     }
 
-    // Halaman utama: formulir Catat Biaya (bawaan Gas) dan daftar biaya bulan berjalan saja.
+    // Halaman utama: formulir Tambah Biaya (bawaan Gas) dan daftar biaya bulan berjalan saja.
     public function test_halaman_utama_menampilkan_formulir_dan_daftar_bulan_berjalan(): void
     {
         BiayaOperasional::create(['jenis' => 'tak_terduga', 'nama' => 'Sapu November', 'jumlah' => 25000, 'tanggal' => '2026-11-12']);
@@ -236,12 +236,12 @@ class BiayaOperasionalTest extends TestCase
 
         $this->actingAs($this->owner)->get('/biaya-operasional')
             ->assertOk()
-            ->assertSee('Catat Biaya November 2026')
+            ->assertSee('Tambah Biaya November 2026')
             ->assertSee('Daftar Biaya November 2026')
             ->assertSee('Sapu November')
             ->assertDontSee('Ember Oktober')
             ->assertDontSee('Semua bulan')
-            ->assertDontSee('Tambah Biaya');
+            ->assertDontSee('/biaya-operasional/create', false); // tombol halaman Tambah lama sudah tidak ada
         $this->assertSame('gas', $this->jenisTerpilih($this->actingAs($this->owner)->get('/biaya-operasional')->getContent())); // bawaan Gas
     }
 

@@ -34,8 +34,8 @@ class BiayaOperasionalRequest extends FormRequest
     }
 
     // Dijalankan sebelum validasi:
-    // - Jenis: dari biaya yang diubah, atau dari pilihan jenis di formulir Catat Biaya.
-    // - Formulir Catat Biaya punya tiga kelompok isian bernama gas[...], bulanan[...], tak_terduga[...]
+    // - Jenis: dari biaya yang diubah, atau dari pilihan jenis di formulir Tambah Biaya.
+    // - Formulir Tambah Biaya punya tiga kelompok isian bernama gas[...], bulanan[...], tak_terduga[...]
     //   (supaya tetap bisa dikirim tanpa JavaScript, saat ketiga kelompok tampil sekaligus).
     //   Hanya kelompok jenis yang dipilih yang dipakai: isiannya dipindah ke nama, tanggal, jumlah, jumlah_tabung.
     //   Bulanan: nama dari pilihan daftar, atau dari kolom "Biaya bulanan baru" jika itu yang dipilih.

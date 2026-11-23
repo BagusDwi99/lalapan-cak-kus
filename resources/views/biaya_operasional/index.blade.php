@@ -98,10 +98,10 @@
         </div>
     </form>
 
-    {{-- 1b. Formulir Catat Biaya --}}
+    {{-- 1b. Formulir Tambah Biaya --}}
     <section class="card jarak-bagian" id="catat-biaya" aria-labelledby="judul-catat">
         <div class="card-header">
-            <h2 class="fs-6 fw-semibold mb-0" id="judul-catat">Catat Biaya {{ $namaBulan }}</h2>
+            <h2 class="fs-6 fw-semibold mb-0" id="judul-catat">Tambah Biaya {{ $namaBulan }}</h2>
         </div>
         <div class="card-body">
             @if ($errors->any())
@@ -421,7 +421,7 @@
             // Pilihan bulan langsung berpindah saat diubah.
             ambil('form-bulan').addEventListener('change', (event) => event.currentTarget.submit());
 
-            // ===== Formulir Catat Biaya =====
+            // ===== Formulir Tambah Biaya =====
             // Dengan JavaScript hanya kelompok isian jenis terpilih yang tampil. Tanpa JavaScript ketiganya tampil,
             // dan server hanya memakai kelompok jenis yang dipilih (lihat BiayaOperasionalRequest).
             const form = ambil('form-catat');

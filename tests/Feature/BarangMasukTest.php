@@ -11,7 +11,7 @@ use App\Services\TransaksiService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-// Menguji tanggal belanja dan ringkasan rekomendasi di formulir Catat Barang Masuk.
+// Menguji tanggal belanja dan ringkasan rekomendasi di formulir Tambah Barang Masuk.
 // Berjalan di SQLite memori (phpunit.xml), bukan di basis data lalapan_cak_kus.
 class BarangMasukTest extends TestCase
 {

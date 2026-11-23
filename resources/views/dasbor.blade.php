@@ -182,7 +182,7 @@
             <div class="card h-100">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <span class="fw-semibold">Bahan Baku Menipis</span>
-                    <a href="/barang-masuk/create" class="btn btn-sm btn-primary">Catat Barang Masuk</a>
+                    <a href="/barang-masuk/create" class="btn btn-sm btn-primary">Tambah Barang Masuk</a>
                 </div>
                 @if ($bahanMenipis->isNotEmpty())
                     <table class="table tabel-kartu align-middle tabel-menipis">

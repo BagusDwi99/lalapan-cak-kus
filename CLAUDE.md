@@ -204,7 +204,7 @@ Pakai istilah ini persis, jangan diganti sinonim:
 - SATU halaman /biaya-operasional dengan SATU formulir (halaman Tambah lama sudah dihapus;
   /biaya-operasional/create dialihkan ke /biaya-operasional?bulan=&tahun= yang sama):
   - Pemilih bulan dan tahun, selalu satu bulan (tanpa "Semua bulan"), bawaan dan paling lambat bulan berjalan.
-  - Kotak "Catat Biaya": pilih jenis lewat tiga radio bergaya tombol (Gas | Bulanan | Tak terduga, bawaan Gas),
+  - Kotak "Tambah Biaya": pilih jenis lewat tiga radio bergaya tombol (Gas | Bulanan | Tak terduga, bawaan Gas),
     isian berganti sesuai jenis, satu tombol Simpan. Isian bernama gas[...], bulanan[...], tak_terduga[...]
     supaya bisa dikirim tanpa JavaScript (ketiga kelompok tampil); BiayaOperasionalRequest::prepareForValidation()
     hanya memakai kelompok jenis yang dipilih. Bulanan: pilihan nama berisi biaya bulanan bulan sumber (bulan

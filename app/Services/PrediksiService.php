@@ -176,7 +176,7 @@ class PrediksiService
     }
 
     /**
-     * Rekomendasi belanja untuk SEMUA bahan baku, dipakai di atas formulir Catat Barang Masuk.
+     * Rekomendasi belanja untuk SEMUA bahan baku, dipakai di atas formulir Tambah Barang Masuk.
      * Tidak ada rumus baru: setiap bahan dihitung dengan hitung() yang sama seperti halaman Prediksi,
      * jadi angka rekomendasinya pasti sama. Tidak ada yang disimpan ke tabel prediksi.
      *

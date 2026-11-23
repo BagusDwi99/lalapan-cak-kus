@@ -73,7 +73,7 @@ class BarangMasukController extends Controller
         ]);
     }
 
-    // Formulir "Catat Barang Masuk": satu kali belanja, banyak baris bahan.
+    // Formulir "Tambah Barang Masuk": satu kali belanja, banyak baris bahan.
     public function create(Request $request, PrediksiService $prediksiService)
     {
         // Panel "Rekomendasi belanja": dihitung oleh PrediksiService (sama dengan halaman Prediksi).

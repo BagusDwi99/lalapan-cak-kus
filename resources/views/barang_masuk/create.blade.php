@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('judul', 'Catat Barang Masuk')
+@section('judul', 'Tambah Barang Masuk')
 
 @section('konten')
     {{-- Gaya khusus formulir belanja --}}
@@ -85,7 +85,7 @@
         .tabel-ringkasan td:first-child { min-width: 150px; }
     </style>
 
-    <x-kepala-halaman judul="Catat Barang Masuk" keterangan="Satu kali belanja, semua bahan sekaligus. Isi jumlah dan harga total sesuai nota." />
+    <x-kepala-halaman judul="Tambah Barang Masuk" keterangan="Satu kali belanja, semua bahan sekaligus. Isi jumlah dan harga total sesuai nota." />
 
     {{-- Pesan galat umum: dari server (setelah dikirim) atau dari pratinjau --}}
     <div id="galat-umum" class="alert alert-danger {{ $errors->any() ? '' : 'd-none' }}" role="alert">

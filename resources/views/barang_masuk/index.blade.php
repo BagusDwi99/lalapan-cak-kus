@@ -53,7 +53,7 @@
     </style>
 
     <x-kepala-halaman judul="Barang Masuk" keterangan="Pembelian bahan baku per tanggal belanja. Barang masuk tidak dapat diubah atau dihapus.">
-        <a href="/barang-masuk/create" class="btn btn-primary">Catat Barang Masuk</a>
+        <a href="/barang-masuk/create" class="btn btn-primary">Tambah Barang Masuk</a>
     </x-kepala-halaman>
 
     {{-- Filter langsung berlaku saat diubah (tanpa tombol Saring). Nilainya masuk ke query string. --}}
@@ -90,7 +90,7 @@
         @if ($hariBelanja->isEmpty())
             <div class="text-center p-4" style="color: var(--teks-muted);">
                 <p class="mb-3">Belum ada barang masuk pada {{ $namaBulan }}{{ $namaBahanTerpilih ? ' untuk ' . $namaBahanTerpilih : '' }}.</p>
-                <a href="/barang-masuk/create" class="btn btn-saring">Catat Barang Masuk</a>
+                <a href="/barang-masuk/create" class="btn btn-saring">Tambah Barang Masuk</a>
             </div>
         @else
             {{-- Tabel langsung di dalam kartu (tanpa wadah gulir). Satu tbody per tanggal belanja. --}}
