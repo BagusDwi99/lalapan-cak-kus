@@ -40,7 +40,7 @@ Objek penelitian: Warung Lalapan Cak Kus, Ketewel, Sukawati, Gianyar.
    minimum di seeder masih perkiraan sampai ada data asli dari pemilik warung.
    Di halaman Kasir harga kartu tambahan ditulis "+Rp5.000"; di keranjang dan ringkasan
    menu utama tampil lebih dulu, menu tambahan di bawahnya dengan label "Tambahan".
-   Menu terlaris di Dashboard hanya menghitung menu utama.
+   Menu terlaris di Dashboard hanya menghitung menu utama (lima teratas, ditampilkan dengan porsi, tanpa rupiah).
 4. menu_bahan_baku — pivot menu dan bahan baku, jumlah pemakaian per porsi
 5. barang_masuk — bahan_baku_id, tanggal, jumlah, total_harga (harga total dari nota),
    harga_beli (= total_harga / jumlah, untuk tampilan), harga_rata_rata_setelah
@@ -251,6 +251,11 @@ Pakai istilah ini persis, jangan diganti sinonim:
   setelah login (dan saat membuka / atau /dasbor) kasir langsung diarahkan ke /kasir
   (User::halamanAwal()). Owner tetap ke /dasbor. Dashboard hanya berisi data owner
   (bagian kasir dan DasborService::dataKasir() sudah dihapus).
+  Isi Dashboard (tahap 2 tampilan baru): pita tutup buku; tiga kartu (penjualan hari ini dengan pembanding
+  kemarin: naik lencana hijau, turun lencana netral, sama, atau "Kemarin belum ada penjualan"; transaksi dan porsi
+  hari ini; bahan menipis); grafik batang 14 hari; menu terlaris; ringkasan bulan (laba bersih hijau, rugi dengan
+  minus dan lencana kuning "Rugi", bukan merah); tabel bahan menipis dengan bilah sisa terhadap minimum.
+  Kartu laba kotor hari ini sudah dihapus. Semua angka dihitung di DasborService, bukan di Blade.
 - Semua halaman lain khusus owner: Bahan Baku, Menu, Barang Masuk,
   Biaya Operasional, Prediksi, Laporan (termasuk tab Laba Rugi), termasuk formulir tambah/ubah
   dan aksi simpan/hapusnya, serta aksi tutup buku (POST /transaksi-harian/tutup-buku).

@@ -124,11 +124,12 @@ class LaporanTest extends TestCase
         $this->assertEquals($lr['labaKotor'] - $lr['totalBiaya'], $lr['labaBersih']);
         $this->assertEquals(-50000, $lr['labaBersih']); // dulu -50.000,50, tampil Rp50.001
 
-        // Dasbor: rugi tanpa tanda minus, sama dengan tab Laba Rugi.
+        // Dashboard (sejak tahap 2 tampilan baru): rugi ditulis dengan tanda minus dan lencana kuning "Rugi",
+        // angkanya bukan merah. Tab Laba Rugi tetap "Rugi Bersih" tanpa minus.
         $html = preg_replace('/\s+/', ' ', $this->actingAs($this->owner)->get('/dasbor')->assertOk()->getContent());
-        $this->assertStringContainsString('Rugi Bersih', $html);
-        $this->assertStringContainsString('Rp50.000', $html);
-        $this->assertStringNotContainsString('-Rp50.000', $html);
+        $this->assertStringContainsString('<span class="badge lencana-rugi me-1">Rugi</span> <span class="fs-5 fw-bold text-nowrap">-Rp50.000</span>', $html);
+        $this->actingAs($this->owner)->get('/laporan?tab=laba-rugi&bulan=11&tahun=2026')
+            ->assertSee('Rugi Bersih')->assertDontSee('-Rp50.000');
     }
 
     public function test_bulan_tanpa_biaya_menampilkan_peringatan(): void

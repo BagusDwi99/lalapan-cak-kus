@@ -36,6 +36,6 @@ class HalamanAwalTest extends TestCase
 
         $this->post('/login', ['email' => 'owner@uji.test', 'password' => 'rahasia123'])->assertRedirect('/dasbor');
         $this->get('/')->assertRedirect('/dasbor');
-        $this->get('/dasbor')->assertOk()->assertSee('Laba Kotor Hari Ini');
+        $this->get('/dasbor')->assertOk()->assertSee('Penjualan hari ini');
     }
 }

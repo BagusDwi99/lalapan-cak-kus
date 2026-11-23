@@ -44,7 +44,8 @@ tanpa bayangan, merah bata hanya untuk peringatan.
 | `--page-bg` | `#F7F5F0` | Latar halaman; latar kotak "Rp" di isian; baris kelompok tabel Laporan |
 | `--card-border` | `#E7E3D9` | Garis tepi kartu, modal, garis bawah judul kolom tabel; sumbu grafik |
 | `--garis-pemisah` | `#F0EDE5` | Garis antarbaris tabel; garis bantu horizontal grafik |
-| `--garis-isian` | `#D9D4C8` | Garis isian dan pilihan; garis atas baris total tabel (2px); tombol garis netral |
+| `--garis-input` | `#8C857A` | Garis tepi isian, pilihan, kolom cari, kotak "Rp" (3,65:1 di putih, batas komponen WCAG 1.4.11) |
+| `--garis-isian` | `#D9D4C8` | Garis atas baris total tabel (2px); garis tombol garis netral (Batal, Kembali) |
 | `--latar-segmen` | `#ECE8DF` | Latar lencana netral (Habis, Tidak dijual) |
 | `--teks` | `#14212B` | Teks utama |
 | `--teks-muted` | `#586470` | Teks keterangan, label kartu, judul kolom tabel |
@@ -59,6 +60,10 @@ tanpa bayangan, merah bata hanya untuk peringatan.
 | (langsung) | `#F4C7C1` | Garis kotak galat dan tombol hapus |
 | (langsung) | `#3A6F94` | Garis tombol Keluar di sidebar |
 | (langsung, Bahan Baku) | `#FBE1DD` / `#F8D7D2` | Baris stok habis / saat disorot |
+| (langsung, Dashboard) | `#36434F` | Teks lencana "Turun N% dari kemarin" (latar `--latar-segmen`) |
+| (langsung, Dashboard) | `#EEF3F6` / `#0A4870` | Lingkaran nomor menu terlaris peringkat 2 sampai 5 (peringkat 1: `--primary` / putih) |
+| (langsung, Dashboard) | `#EDE9E0` | Garis bantu horizontal grafik batang penjualan |
+| `--bs-emphasis-color` | = `--teks` | Warna teks sel tabel Bootstrap (bawaannya hitam murni) |
 
 ### Kotak pesan dan kepala modal
 
@@ -90,7 +95,8 @@ tanpa bayangan, merah bata hanya untuk peringatan.
 | `--sma` / `--sma-bg` / `--sma-bg-lembut` | `#0E5E8C` / `#E3F1FA` / `#F5FAFD` | Kolom tabel dan label "Terpilih" SMA |
 | `--wma` / `--wma-bg` / `--wma-bg-lembut` | `#8A4B10` / `#FBF0E6` / `#FEFCF9` | Kolom tabel dan label "Terpilih" WMA |
 
-Grafik dashboard memakai satu garis `--primary`, tebal 2px; sumbu `#E7E3D9`, garis bantu `#F0EDE5`.
+Grafik Dashboard: batang (Chart.js lokal), hari ini `--primary` dengan label nilai ringkas di atasnya (contoh "1,93 jt"),
+hari lain `--biru-awan`; sudut atas batang 6px; sumbu `#E7E3D9`, garis bantu `#EDE9E0`; tanpa animasi.
 
 ### Kontras (dihitung dari kode warna di atas, rumus WCAG 2.1)
 
@@ -110,10 +116,15 @@ Grafik dashboard memakai satu garis `--primary`, tebal 2px; sumbu `#E7E3D9`, gar
 | Baris stok habis: `--teks` / `--teks-muted` / angka `--danger` di `#FBE1DD` (disorot `#F8D7D2`) | 13,19:1 / 4,87:1 / 5,30:1 (12,20 / 4,51 / 4,90) |
 | Garis grafik aktual / SMA / WMA di putih | 16,38:1 / 7,00:1 / 5,18:1 |
 | Cincin fokus `--biru-awan` di `--sidebar-bg` | 8,58:1 |
+| Garis isian `--garis-input` di putih / di `--page-bg` (batas komponen, minimal 3:1) | 3,65:1 / 3,35:1 |
+| Dashboard: lencana naik (`--hijau` di `--hijau-tipis`) / lencana turun (`#36434F` di `--latar-segmen`) | 5,76:1 / 8,29:1 |
+| Dashboard: nomor peringkat 1 (putih di `--primary`) / peringkat 2-5 (`#0A4870` di `#EEF3F6`) | 7,00:1 / 8,64:1 |
+| Dashboard: lencana Rugi (`#7A5C18` di `#FDF6E3`) / angka laba bersih `--hijau` di putih | 5,77:1 / 6,52:1 |
+| Dashboard: batang hari ini `--primary` di putih / batang lain `--biru-awan` di putih | 7,00:1 / 1,42:1 |
 
-Semua pasangan teks di atas memenuhi WCAG AA (4,5:1). Catatan: garis isian (`#D9D4C8`, 1,48:1) dan garis tombol
-garis biru (`#BFDDF0`, 1,42:1) di putih di bawah 3:1 untuk batas komponen (WCAG 1.4.11); tombol tetap terbaca dari
-teksnya, dan isian selalu punya label di atasnya. Bisa dinaikkan di tahap berikutnya jika diminta.
+Semua pasangan teks di atas memenuhi WCAG AA (4,5:1). Garis isian memenuhi 3:1 (WCAG 1.4.11) sejak tahap 2.
+Catatan: garis tombol garis biru (`#BFDDF0`, 1,42:1) di putih di bawah 3:1, tetapi tombol terbaca dari teksnya;
+batang grafik selain hari ini (`#BFDDF0`, 1,42:1) juga di bawah 3:1, nilainya tersedia lewat tooltip dan aria-label grafik.
 
 ## 4. Aturan aksen
 
@@ -173,7 +184,7 @@ Kembalian di pop up Transaksi Berhasil (`.angka-kembalian`, 44px).
   hover latar `--primary-tipis`. Pilihan bergaya tombol (`.btn-check`) yang terpilih: latar `--primary`, teks putih.
 - Tombol garis netral `.btn-outline-secondary` (Batal, Kembali): latar putih, garis `--garis-isian`, teks `--teks`.
 - Tombol hapus `.btn-outline-danger`: latar putih, garis `#F4C7C1`, teks `--danger`.
-- Isian dan pilihan: tinggi minimal 44px, garis `--garis-isian`; fokus garis `--primary` + cincin `rgba(14, 94, 140, .25)`.
+- Isian dan pilihan: tinggi minimal 44px, garis `--garis-input`; fokus garis `--primary` + cincin `rgba(14, 94, 140, .25)`.
 - Tabel: judul kolom latar putih dengan garis bawah `--card-border`; garis antarbaris `--garis-pemisah`.
 
 ### Bayangan
@@ -353,3 +364,9 @@ Satu baris per keputusan tampilan baru, dengan alasannya.
 - 2026-11-23: Label kartu dan judul kolom tabel tidak lagi huruf kapital (13px dan 12px tebal), karena huruf biasa lebih mudah dibaca pengguna awam; judul kolom berlatar putih supaya tabel terasa ringan di atas latar krem.
 - 2026-11-23: Sidebar: ikon garis hanya di tiga menu harian teratas (Dashboard, Kasir, Transaksi Harian) sebagai penanda cepat, menu kelompok tanpa ikon dan menjorok sejajar teksnya; menu aktif berlatar biru, teks putih tebal, tinggi 42px. "Dasbor" ditulis "Dashboard" (alamat /dasbor tetap).
 - 2026-11-23: Tombol garis biru bergaris biru awan (bukan garis biru penuh) dan tombol hapus bergaris merah muda, supaya tombol sekunder yang muncul berkali-kali di tabel tidak bersaing dengan satu tombol utama.
+- 2026-11-23: Garis tepi isian, pilihan, dan kolom cari diganti `#8C857A` (variabel baru `--garis-input`, 3,65:1 di putih) supaya batas kolom isian memenuhi WCAG 1.4.11; garis kartu, garis pemisah, dan garis tombol biru muda tidak berubah. `--garis-isian` (#D9D4C8) tetap untuk garis total dan tombol netral supaya halaman lain tidak tersentuh.
+- 2026-11-23: Dashboard tahap 2: tiga kartu ringkasan (kartu laba kotor hari ini dihapus karena laba harian sudah ada di Transaksi Harian dan ringkasan bulan). Penjualan hari ini diberi pembanding dengan kemarin; "turun" memakai lencana netral, bukan merah, karena merah hanya untuk stok, galat, dan hapus.
+- 2026-11-23: Grafik penjualan 14 hari menjadi batang: hari ini biru tua dengan label nilai, hari lain biru awan, supaya hari berjalan langsung terlihat; animasi Chart.js dimatikan sesuai aturan gerak (hanya transisi bawaan Bootstrap).
+- 2026-11-23: Menu terlaris berupa daftar bernomor lingkaran (peringkat 1 biru penuh) dengan porsi di kanan, tanpa kolom rupiah, karena yang ingin dilihat pemilik adalah menu yang paling laku.
+- 2026-11-23: Di ringkasan bulan Dashboard, laba bersih berwarna hijau; rugi memakai warna teks biasa dengan tanda minus dan lencana kuning "Rugi" (bukan merah). Tab Laba Rugi di Laporan tetap "Rugi Bersih" tanpa minus.
+- 2026-11-23: Bahan baku menipis di Dashboard diberi bilah tipis "Sisa terhadap minimum" (stok / minimum, maksimal 100%) dengan angka persen di sebelahnya, supaya bahan yang paling mendesak langsung terlihat; "Tidak perlu" memakai lencana hijau.

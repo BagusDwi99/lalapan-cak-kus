@@ -27,7 +27,8 @@
             --page-bg: #F7F5F0;          /* latar halaman: krem pasir, kartu putih di atasnya */
             --card-border: #E7E3D9;
             --garis-pemisah: #F0EDE5;    /* garis antarbaris tabel */
-            --garis-isian: #D9D4C8;      /* garis isian dan pilihan */
+            --garis-isian: #D9D4C8;      /* garis atas baris total tabel dan tombol garis netral */
+            --garis-input: #8C857A;      /* garis tepi isian, pilihan, dan kolom cari: 3,65:1 di putih (WCAG 1.4.11) */
             --latar-segmen: #ECE8DF;     /* latar lencana netral dan bagian yang diredupkan */
             --teks: #14212B;
             --teks-muted: #586470;
@@ -49,6 +50,9 @@
             /* Catatan: --bs-body-bg sengaja tidak diubah, karena Bootstrap juga memakainya untuk
                latar kartu, tabel, dan isian. Latar halaman diatur langsung pada body di bawah. */
             --bs-body-color: var(--teks);
+            /* Warna teks tabel Bootstrap (bawaannya hitam murni) disamakan dengan --teks */
+            --bs-emphasis-color: var(--teks);
+            --bs-emphasis-color-rgb: 20, 33, 43;
             --bs-secondary-color: var(--teks-muted);
             --bs-border-color: var(--card-border);
             --bs-border-radius: 10px;
@@ -136,10 +140,10 @@
         .dropdown-menu { --bs-dropdown-link-active-bg: var(--primary); }
         .progress, .progress-stacked { --bs-progress-bar-bg: var(--primary); }
 
-        /* ---------- Isian dan pilihan: tinggi minimal 44px, garis --garis-isian, sudut 10px ---------- */
-        .form-control, .form-select { min-height: 44px; border-color: var(--garis-isian); }
+        /* ---------- Isian dan pilihan: tinggi minimal 44px, garis --garis-input, sudut 10px ---------- */
+        .form-control, .form-select { min-height: 44px; border-color: var(--garis-input); }
         .form-control-sm, .form-select-sm { min-height: 36px; }
-        .input-group-text { background: var(--page-bg); border-color: var(--garis-isian); color: var(--teks-muted); }
+        .input-group-text { background: var(--page-bg); border-color: var(--garis-input); color: var(--teks-muted); }
         /* Fokus: garis biru dan cincin biru tipis.
            :focus-within untuk kolom tanggal: saat Tab sampai di ikon kalender bawaan peramban,
            kolomnya tidak lagi :focus, sehingga tanpa ini cincin fokusnya hilang. */
@@ -147,7 +151,7 @@
             border-color: var(--primary);
             box-shadow: 0 0 0 .2rem rgba(14, 94, 140, .25);
         }
-        .form-check-input { border-color: var(--garis-isian); }
+        .form-check-input { border-color: var(--garis-input); }
         .form-check-input:checked, .form-check-input[type=checkbox]:indeterminate {
             background-color: var(--primary); border-color: var(--primary);
         }

@@ -28,3 +28,6 @@ Thumbs.db
 
 # Cadangan basis data (mysqldump), tidak masuk git
 /storage/app/cadangan
+
+# Tangkapan layar pemeriksaan tiap tahap tampilan, tidak masuk git
+/storage/app/screenshot-tahap

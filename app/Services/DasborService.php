@@ -10,8 +10,9 @@ use App\Models\TutupBuku;
 use Carbon\CarbonPeriod;
 use Illuminate\Support\Facades\DB;
 
-// Menyusun data ringkasan untuk halaman dasbor.
-// Dasbor khusus owner (kasir langsung ke halaman Kasir), jadi hanya ada satu method.
+// Menyusun data ringkasan untuk halaman Dashboard (alamat /dasbor).
+// Dashboard khusus owner (kasir langsung ke halaman Kasir), jadi hanya ada satu method publik.
+// Semua angka dihitung di sini; Blade hanya menampilkan.
 class DasborService
 {
     // Laravel otomatis memberikan LaporanService (laba rugi, menu terlaris) dan
@@ -21,24 +22,28 @@ class DasborService
     }
 
     /**
-     * Data dasbor owner: transaksi, penjualan, dan laba hari ini, bahan baku menipis,
-     * status tutup buku, ringkasan bulan berjalan, grafik penjualan, dan menu terlaris.
+     * Data Dashboard owner: penjualan hari ini dan pembandingnya dengan kemarin, transaksi dan porsi hari ini,
+     * bahan baku menipis, status tutup buku, ringkasan bulan berjalan, grafik 14 hari, dan menu terlaris.
      */
     public function dataOwner(): array
     {
+        $penjualanHariIni = (float) Transaksi::whereDate('tanggal', today())->sum('total');
+        $penjualanKemarin = (float) Transaksi::whereDate('tanggal', today()->subDay())->sum('total');
         $bahanMenipis = BahanBaku::stokMenipis()->orderBy('nama')->get();
 
         return [
+            'penjualanHariIni' => $penjualanHariIni,
+            'pembandingKemarin' => $this->pembanding($penjualanHariIni, $penjualanKemarin),
             'jumlahTransaksiHariIni' => Transaksi::whereDate('tanggal', today())->count(),
-            'penjualanHariIni' => (float) Transaksi::whereDate('tanggal', today())->sum('total'),
+            // Porsi terjual hari ini = jumlah semua item di detail transaksi hari ini (menu utama dan tambahan).
+            'porsiHariIni' => (int) DetailTransaksi::whereHas('transaksi', fn ($query) => $query->whereDate('tanggal', today()))
+                ->sum('jumlah'),
             'bahanMenipis' => $bahanMenipis,
-            'saranBeli' => $this->saranBeli($bahanMenipis),
             'jumlahMenipis' => $bahanMenipis->count(),
+            'persenSisa' => $this->persenSisa($bahanMenipis),
+            'saranBeli' => $this->saranBeli($bahanMenipis),
             // Baris tutup buku hari ini, atau null jika belum tutup buku.
             'tutupBukuHariIni' => TutupBuku::whereDate('tanggal', today())->first(),
-            // Laba kotor hari ini = jumlah laba_kotor detail transaksi hari ini.
-            'labaHariIni' => (float) DetailTransaksi::whereHas('transaksi', fn ($query) => $query->whereDate('tanggal', today()))
-                ->sum('laba_kotor'),
             // Penjualan, HPP, laba kotor, biaya operasional, dan laba bersih bulan ini.
             'bulanIni' => $this->laporan->labaRugi(today()),
             'grafik' => $this->penjualanHarian(14),
@@ -47,10 +52,48 @@ class DasborService
     }
 
     /**
+     * Pembanding penjualan hari ini dengan kemarin (hari kalender sebelumnya).
+     * Hasil: ['jenis' => 'naik'|'turun'|'sama'|'kemarinKosong', 'persen' => bilangan bulat atau null].
+     * Persen = selisih dibagi penjualan kemarin x 100, dibulatkan ke bilangan bulat.
+     * Jika kemarin Rp0, persen tidak bisa dihitung (pembagian dengan nol), jadi 'kemarinKosong'.
+     */
+    private function pembanding(float $hariIni, float $kemarin): array
+    {
+        if ($kemarin <= 0) {
+            return ['jenis' => 'kemarinKosong', 'persen' => null];
+        }
+        if ($hariIni == $kemarin) {
+            return ['jenis' => 'sama', 'persen' => 0];
+        }
+
+        return [
+            'jenis' => $hariIni > $kemarin ? 'naik' : 'turun',
+            'persen' => (int) round(abs($hariIni - $kemarin) / $kemarin * 100),
+        ];
+    }
+
+    /**
+     * Sisa stok terhadap stok minimum untuk setiap bahan menipis, dalam persen (bilah di tabel).
+     * Persen = stok / stok minimum x 100, dibulatkan, paling besar 100 dan paling kecil 0.
+     * Stok minimum 0 dianggap 0% (tidak bisa dibagi nol). Hasil per id bahan: [4 => 30, 6 => 74, ...].
+     */
+    private function persenSisa($bahanMenipis): array
+    {
+        $hasil = [];
+        foreach ($bahanMenipis as $bahan) {
+            $minimum = (float) $bahan->stok_minimum;
+            $persen = $minimum > 0 ? (float) $bahan->stok / $minimum * 100 : 0;
+            $hasil[$bahan->id] = (int) round(max(0, min(100, $persen)));
+        }
+
+        return $hasil;
+    }
+
+    /**
      * Jumlah yang disarankan dibeli untuk setiap bahan menipis, dari prediksi kebutuhan
      * (PrediksiService::hitung, sama dengan halaman Prediksi, dibulatkan ke atas sesuai satuan).
      * Hasil per id bahan: ['cukup' => true, 'perluDibeli' => 17.0] atau ['cukup' => false] jika data kurang dari 4 hari.
-     * Mengembalikan null jika perhitungan gagal, supaya dasbor tetap tampil dengan pesan galat.
+     * Mengembalikan null jika perhitungan gagal, supaya Dashboard tetap tampil dengan pesan galat.
      */
     private function saranBeli($bahanMenipis): ?array
     {
@@ -72,8 +115,10 @@ class DasborService
     }
 
     /**
-     * Total penjualan per hari selama $jumlahHari terakhir, termasuk hari ini.
-     * Hari tanpa transaksi bernilai 0. Hasil: ['label' => [...], 'nilai' => [...]].
+     * Total penjualan per hari selama $jumlahHari terakhir, termasuk hari ini (batang paling kanan).
+     * Hari tanpa transaksi bernilai 0.
+     * Hasil: label (dd/mm), nilai, tanggal lengkap per batang, serta hari tertinggi dan terendah
+     * (untuk kepala kartu dan aria-label grafik).
      */
     private function penjualanHarian(int $jumlahHari): array
     {
@@ -88,11 +133,20 @@ class DasborService
             ->pluck('penjualan', 'tanggal');
 
         // Susun deret tanggal lengkap; tanggal tanpa transaksi diisi 0.
-        $hasil = ['label' => [], 'nilai' => []];
+        $hasil = ['label' => [], 'nilai' => [], 'tanggal' => []];
         foreach (CarbonPeriod::create($awal, $akhir) as $hari) {
             $hasil['label'][] = $hari->format('d/m');
+            $hasil['tanggal'][] = $hari->format('d/m/Y');
             $hasil['nilai'][] = (float) ($perTanggal[$hari->toDateString()] ?? 0);
         }
+
+        // Hari tertinggi (jika sama, yang paling baru) dan nilai terendah.
+        $tertinggi = max($hasil['nilai']);
+        $indeksTertinggi = max(array_keys($hasil['nilai'], $tertinggi));
+        $hasil['tertinggi'] = ['nilai' => $tertinggi, 'tanggal' => $hasil['tanggal'][$indeksTertinggi]];
+        $hasil['terendah'] = min($hasil['nilai']);
+        $hasil['awal'] = $awal->format('d/m/Y');
+        $hasil['akhir'] = $akhir->format('d/m/Y');
 
         return $hasil;
     }
