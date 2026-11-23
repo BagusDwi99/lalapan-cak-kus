@@ -3,14 +3,28 @@
 @section('judul', 'Kasir')
 
 @section('konten')
+    @php
+        // Kartu menu merah ("hampir habis") jika sisa porsinya <= angka ini.
+        // Ini peringatan untuk MENJUAL (berapa porsi lagi yang bisa dilayani), berbeda dengan
+        // stok_minimum per bahan yang dipakai untuk BELANJA (pop up saat tutup buku).
+        // Dipakai Blade (keadaan awal) dan JavaScript (setiap isi keranjang berubah) lewat @json di bawah.
+        $BATAS_PORSI_MENIPIS = 5;
+        // Format stok gaya Indonesia tanpa nol di belakang koma: 6.5 -> "6,5", 4 -> "4".
+        $formatStok = fn ($angka) => Number::format($angka, maxPrecision: 3, locale: 'id');
+    @endphp
+
     {{-- Gaya khusus halaman kasir --}}
     <style>
         /* Dua kolom: menu sekitar 65%, pesanan sekitar 35%. Di layar sempit menjadi satu kolom. */
-        .tata-kasir { display: grid; grid-template-columns: minmax(0, 65fr) minmax(300px, 35fr); gap: 20px; align-items: start; }
+        .tata-kasir { display: grid; grid-template-columns: minmax(0, 65fr) minmax(320px, 35fr); gap: 20px; align-items: start; }
         @media (max-width: 991.98px) { .tata-kasir { grid-template-columns: minmax(0, 1fr); } }
 
         /* Panel pesanan menempel di atas saat halaman digulir */
         .kolom-pesanan { position: sticky; top: 24px; }
+
+        /* Baris penyaring: tombol bersegmen kategori dan kolom cari */
+        .baris-saring { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 20px; }
+        .baris-saring .kolom-cari { flex: 1 1 220px; }
 
         /* Grid kartu menu: 3 kartu per baris (2 di layar kecil) */
         .grid-menu { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
@@ -18,91 +32,136 @@
 
         /* Kelompok menu: Menu Utama lalu Tambahan, berjarak 20px */
         .kelompok-menu + .kelompok-menu { margin-top: 20px; }
-        .judul-kelompok {
-            margin-bottom: 10px; font-size: 12px; font-weight: 700; text-transform: none;
-            letter-spacing: .06em; color: var(--teks-muted);
-        }
+        .judul-kelompok { margin-bottom: 10px; font-size: 13px; font-weight: 700; color: var(--teks-muted); }
 
         /* Kartu menu berupa tombol: mengklik di mana saja pada kartu sama dengan menekan Tambah */
         .kartu-menu {
-            display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 118px;
+            position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 150px;
             padding: 16px; text-align: left; color: var(--teks); background: #fff;
-            border: 1px solid var(--card-border); border-radius: 12px;
+            border: 1px solid var(--card-border); border-radius: 14px;
             transition: border-color .15s, background-color .15s;
         }
-        .kartu-menu:hover:not(:disabled) { border-color: var(--primary); background: var(--primary-tipis); }
+        .kartu-menu:hover:not(:disabled) { border-color: var(--primary); }
         .kartu-menu:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-        .kartu-menu-nama { font-weight: 600; font-size: 15px; line-height: 1.3; }
-        .kartu-menu-harga { color: var(--teks-muted); }
+        .kartu-menu-nama { font-size: 15px; font-weight: 600; line-height: 1.3; padding-right: 30px; }
+        .kartu-menu-harga { font-size: 18px; font-weight: 800; letter-spacing: -.01em; }
+        /* Sisa porsi: selalu tampil. Biasa = redup; hampir habis = merah tebal. */
+        .teks-sisa { font-size: 13px; color: var(--teks-muted); }
+        .teks-pembatas { font-size: 12.5px; line-height: 1.35; color: var(--danger); }
+        .kartu-menu-tombol {
+            display: flex; align-items: center; justify-content: center; width: 100%; min-height: 40px; margin-top: auto;
+            padding: 0 12px; border: 1px solid var(--biru-awan); border-radius: 10px;
+            color: var(--primary); font-size: 14px; font-weight: 600; background: #fff;
+        }
+        /* Jarak antara teks sisa porsi dan tombol Tambah / label Habis */
+        .kartu-menu > .teks-sisa, .kartu-menu > .teks-pembatas { margin-bottom: 10px; }
+        .kartu-menu > .teks-sisa:has(+ .teks-pembatas:not(.d-none)) { margin-bottom: 0; }
+        .kartu-menu:hover:not(:disabled) .kartu-menu-tombol { background: var(--primary-tipis); border-color: var(--primary); }
+
+        /* Kartu yang sudah ada di pesanan: garis biru tebal di dalam kartu + lingkaran jumlah porsi di pojok kanan atas */
+        .kartu-menu.terpilih { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+        .jumlah-terpilih {
+            position: absolute; top: 10px; right: 10px; min-width: 26px; height: 26px; padding: 0 7px; border-radius: 13px;
+            display: inline-flex; align-items: center; justify-content: center;
+            font-size: 13px; font-weight: 700; color: #fff; background: var(--primary);
+        }
+
+        /* Hampir habis (sisa porsi 1 sampai batas): garis merah + teks merah tebal.
+           Garis merah tetap menang walaupun kartu sudah dipilih, karena peringatan stok lebih penting. */
+        .kartu-menu.kartu-menipis,
+        .kartu-menu.kartu-menipis:hover:not(:disabled) { border-color: var(--danger); box-shadow: inset 0 0 0 1px var(--danger); }
+        .kartu-menu.kartu-menipis .teks-sisa { color: var(--danger); font-weight: 700; }
+
+        /* Menu habis (porsi maksimal 0): abu-abu dan tidak bisa diklik */
+        .kartu-menu:disabled { cursor: not-allowed; color: var(--teks-muted); background: var(--page-bg); }
+        .label-habis {
+            margin-top: auto; padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 600;
+            color: var(--teks-muted); background: var(--latar-segmen);
+        }
+
         /* Label kecil "Tambahan" di keranjang dan ringkasan (warna sama dengan lencana Tambahan, kontras 6,13:1) */
         .label-tambahan {
             display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 4px; vertical-align: 1px;
             font-size: 11px; font-weight: 600; background: #FBF0E6; color: #8A4B10;
         }
-        .kartu-menu-tombol {
-            margin-top: auto; padding: 4px 14px; border: 1px solid var(--primary); border-radius: 6px;
-            color: var(--primary); font-size: 13px; font-weight: 500;
-        }
-        .kartu-menu:hover:not(:disabled) .kartu-menu-tombol { background: var(--primary); color: #fff; }
 
-        /* Menu yang punya bahan di bawah atau sama dengan stok minimum: bingkai merah + teks merah */
-        .kartu-menu.kartu-menipis,
-        .kartu-menu.kartu-menipis:hover:not(:disabled) { border-color: var(--danger); box-shadow: inset 0 0 0 1px var(--danger); }
-        .teks-menipis { font-size: 12.5px; line-height: 1.35; color: var(--danger); }
-
-        /* Menu habis (porsi maksimal 0): abu-abu dan tidak bisa diklik */
-        .kartu-menu:disabled { cursor: not-allowed; color: var(--teks-muted); background: var(--page-bg); }
-        .label-habis {
-            margin-top: auto; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
-            color: var(--teks-muted); background: var(--latar-segmen);
-        }
-
+        /* ===== Panel Pesanan ===== */
+        /* "Kosongkan": tombol teks bergaris bawah di kepala panel */
+        .tombol-kosongkan { padding: 0; font-size: 14px; font-weight: 600; color: var(--danger); text-decoration: underline; }
+        .tombol-kosongkan:hover { color: var(--danger-gelap); }
+        .tombol-kosongkan:disabled { color: var(--teks-muted); opacity: 1; text-decoration: none; }
         /* Daftar pesanan: digulir sendiri kalau item banyak, supaya panel tetap muat di layar */
         .daftar-pesanan { max-height: 45vh; overflow-y: auto; }
-        .baris-pesanan { padding: 12px 20px; border-bottom: 1px solid var(--card-border); }
+        .baris-pesanan { padding: 12px 20px; border-bottom: 1px solid var(--garis-pemisah); }
         .baris-pesanan-atas, .baris-pesanan-bawah { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-        .baris-pesanan-bawah { margin-top: 8px; }
+        .baris-pesanan-bawah { margin-top: 6px; }
         .baris-pesanan-nama { font-weight: 600; }
+        .harga-porsi { font-size: 13px; color: var(--teks-muted); }
         .pengatur-jumlah { display: inline-flex; align-items: center; gap: 6px; }
-        .pengatur-jumlah .btn { width: 32px; padding: 1px 0; font-weight: 600; }
+        .pengatur-jumlah .btn { width: 36px; height: 36px; min-height: 36px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
         /* Kotak jumlah yang bisa diketik. Panah bawaan peramban disembunyikan karena sudah ada tombol − dan +. */
-        .input-jumlah { width: 60px; padding: 2px 4px; text-align: center; font-weight: 600; appearance: textfield; -moz-appearance: textfield; }
+        .input-jumlah { width: 52px; height: 36px; min-height: 36px; padding: 2px 4px; text-align: center; font-weight: 700; appearance: textfield; -moz-appearance: textfield; }
         .input-jumlah::-webkit-outer-spin-button,
         .input-jumlah::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-        /* Tombol hapus satu baris: ikon tong sampah + teks kecil */
-        .tombol-hapus-item {
-            display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px;
-            font-size: 13px; color: var(--danger); text-decoration: none;
-        }
-        .tombol-hapus-item:hover { color: var(--danger-gelap); text-decoration: underline; }
         /* Peringatan jumlah melebihi perkiraan porsi maksimal */
-        .peringatan-porsi { margin-top: 6px; font-size: 12px; color: var(--danger); }
+        .peringatan-porsi { margin-top: 6px; font-size: 12.5px; color: var(--danger); }
         .pesanan-kosong { padding: 32px 20px; text-align: center; color: var(--teks-muted); }
+        .tombol-bayar { min-height: 48px !important; font-size: 16px; }
+
+        /* Layar sempit: target sentuh 44px untuk tombol − + dan tombol Tambah */
+        @media (max-width: 767.98px) {
+            .pengatur-jumlah .btn, .input-jumlah { width: 44px; height: 44px; min-height: 44px; }
+            .input-jumlah { width: 56px; }
+            .kartu-menu-tombol { min-height: 44px; }
+            .kartu-menu { padding: 14px; }
+            .kolom-pesanan { position: static; }
+            .baris-saring .segmen { flex: 1 1 100%; }
+        }
 
         /* ===== Pop up pembayaran ===== */
-        /* Dua tombol besar Tunai dan QRIS. Yang dipilih bergaris dan berlatar biru muda. */
-        .pilihan-bayar { display: flex; gap: 12px; }
+        /* Dua tombol besar Tunai dan QRIS, bersegmen. Yang dipilih berlatar biru muda dengan garis biru di dalam. */
+        .pilihan-bayar { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--latar-segmen); border-radius: 12px; }
         .tombol-metode {
-            flex: 1; padding: 18px 12px; font-size: 18px; font-weight: 600; color: var(--teks);
-            background: #fff; border: 1px solid var(--card-border); border-radius: 10px;
+            min-height: 64px; padding: 12px; font-size: 18px; font-weight: 700; color: var(--teks);
+            background: transparent; border: 0; border-radius: 10px;
         }
-        .tombol-metode:hover { border-color: var(--primary); }
+        .tombol-metode:hover { color: var(--primary); }
         /* Penanda fokus keyboard yang jelas (tombol ini bukan .btn Bootstrap, jadi diberi sendiri) */
         .tombol-metode:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-        .tombol-metode.active { color: var(--primary); background: var(--primary-tipis); border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
-        .baris-ringkas { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 4px 0; }
-        .baris-ringkas.kurang { color: var(--danger); }
-        /* Kembalian di pop up Transaksi Berhasil: elemen paling menonjol */
-        .angka-kembalian { font-size: 44px; font-weight: 700; line-height: 1.15; color: var(--teks); }
+        .tombol-metode.active { color: var(--primary); background: var(--primary-tipis); box-shadow: inset 0 0 0 2px var(--primary); }
+        .tombol-nominal { flex: 1 1 0; }
+        /* Kotak kembalian berlatar warna halaman */
+        .kotak-kembalian { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 14px 16px; background: var(--page-bg); border-radius: 10px; }
+        .kotak-kembalian .nilai { font-size: 22px; font-weight: 800; }
+        .kotak-kembalian.kurang { color: var(--danger); }
+        .baris-ringkas { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 5px 0; }
+        /* Daftar menu di Ringkasan Pesanan */
+        .daftar-ringkasan { list-style: none; margin: 0 0 8px; padding: 0; }
+        .daftar-ringkasan li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--garis-pemisah); }
+        .daftar-ringkasan .rincian { font-size: 13px; color: var(--teks-muted); }
+        /* Kembalian di pop up Transaksi Berhasil: titik fokus layar */
+        .angka-kembalian { font-size: 44px; font-weight: 800; line-height: 1.15; letter-spacing: -.02em; color: var(--teks); }
+        /* Pop up halaman ini: kepala putih tanpa latar, garis tipis */
+        .modal-header, .modal-footer { border-color: var(--garis-pemisah); }
+        .modal-header { padding: 18px 20px; }
+        .modal-title { font-weight: 700; }
+        .modal-body { padding: 20px; }
     </style>
 
-    <x-kepala-halaman judul="Kasir" keterangan="Pilih menu untuk mencatat pesanan pembeli" />
+    <x-kepala-halaman judul="Kasir" :keterangan="today()->locale('id')->translatedFormat('l, j F Y')">
+        {{-- Status tutup buku hari ini --}}
+        @if ($sudahTutupBuku)
+            <span class="badge lencana-kuning lencana-status" id="status-hari-ini">Hari ini sudah ditutup buku</span>
+        @else
+            <span class="badge lencana-hijau lencana-status" id="status-hari-ini">Hari ini belum tutup buku</span>
+        @endif
+    </x-kepala-halaman>
 
     {{-- Hari ini sudah ditutup buku: kasir diberi tahu sebelum mengisi keranjang --}}
     @if ($sudahTutupBuku)
         <div class="alert alert-warning">
             <strong>Hari ini sudah ditutup buku.</strong>
-            Transaksi baru tidak dapat dicatat sampai besok. Tombol Simpan Transaksi dinonaktifkan.
+            Transaksi baru tidak dapat dicatat sampai besok. Tombol Bayar dinonaktifkan.
         </div>
     @endif
 
@@ -134,42 +193,65 @@
     @endif
 
     <div class="tata-kasir">
-        {{-- ============ Kolom kiri: pencarian dan grid menu ============ --}}
+        {{-- ============ Kolom kiri: penyaring, pencarian, dan grid menu ============ --}}
         <section aria-label="Daftar menu">
-            <input type="search" id="cari-menu" class="form-control form-control-lg jarak-bagian"
-                   placeholder="Cari menu..." aria-label="Cari menu" autocomplete="off" autofocus>
+            <div class="baris-saring">
+                {{-- Penyaring kategori. Tombol asli dengan aria-pressed; diatur JavaScript di bawah. --}}
+                <div class="segmen" role="group" aria-label="Kategori menu">
+                    <button type="button" class="segmen-pilihan" data-kategori="semua" aria-pressed="true">Semua</button>
+                    <button type="button" class="segmen-pilihan" data-kategori="utama" aria-pressed="false">Menu Utama</button>
+                    <button type="button" class="segmen-pilihan" data-kategori="tambahan" aria-pressed="false">Tambahan</button>
+                </div>
+                <div class="kolom-cari">
+                    <input type="search" id="cari-menu" class="form-control"
+                           placeholder="Cari menu..." aria-label="Cari menu" autocomplete="off" autofocus>
+                </div>
+            </div>
 
             @php
                 // Dua kelompok kartu: menu utama dulu, lalu tambahan (topping).
                 // Kelompok yang belum punya menu tidak ditampilkan.
                 $kelompokMenu = [
-                    'Menu Utama' => $daftarMenu->where('kategori', 'utama'),
-                    'Tambahan' => $daftarMenu->where('kategori', 'tambahan'),
+                    'utama' => ['judul' => 'Menu Utama', 'menu' => $daftarMenu->where('kategori', 'utama')],
+                    'tambahan' => ['judul' => 'Tambahan', 'menu' => $daftarMenu->where('kategori', 'tambahan')],
                 ];
             @endphp
 
             <div id="daftar-menu">
-                @foreach ($kelompokMenu as $judulKelompok => $menuKelompok)
-                    @continue($menuKelompok->isEmpty())
+                @foreach ($kelompokMenu as $kategori => $kelompok)
+                    @continue($kelompok['menu']->isEmpty())
 
-                    <div class="kelompok-menu">
-                        <h2 class="judul-kelompok">{{ $judulKelompok }}</h2>
+                    <div class="kelompok-menu" data-kategori="{{ $kategori }}">
+                        <h2 class="judul-kelompok">{{ $kelompok['judul'] }}</h2>
                         <div class="grid-menu">
-                            @foreach ($menuKelompok as $menu)
+                            @foreach ($kelompok['menu'] as $menu)
                                 @php
-                                    // Keadaan awal saat halaman dibuka. Setelah itu JavaScript menghitung ulang
-                                    // sisa porsi, label Habis, dan teks peringatan setiap isi keranjang berubah.
-                                    // Habis = stok bahan tidak cukup untuk satu porsi pun.
-                                    $habis = $menu['porsiMaksimal'] === 0;
+                                    // Keadaan awal saat halaman dibuka (keranjang kosong). Setelah itu JavaScript
+                                    // menghitung ulang sisa porsi, label Habis, dan teks peringatan setiap isi keranjang berubah.
+                                    $porsi = $menu['porsiMaksimal'];          // null = menu belum punya resep
+                                    $habis = $porsi === 0;
+                                    $menipis = $porsi !== null && $porsi >= 1 && $porsi <= $BATAS_PORSI_MENIPIS;
+                                    $teksSisa = match (true) {
+                                        $porsi === null => 'Resep belum diisi',
+                                        $habis => '',
+                                        $menipis => "Sisa {$porsi} porsi, hampir habis",
+                                        default => "Sisa {$porsi} porsi",
+                                    };
+                                    // Hanya bahan pembatas (yang menentukan angka sisa porsi) yang disebut.
+                                    $teksPembatas = $menipis && $menu['pembatas']
+                                        ? $menu['pembatas']['nama'] . ' tersisa ' . $formatStok($menu['pembatas']['stok']) . ' ' . $menu['pembatas']['satuan']
+                                        : '';
                                 @endphp
-                                <button type="button" class="kartu-menu"
+                                <button type="button" class="kartu-menu {{ $menipis ? 'kartu-menipis' : '' }}"
                                         data-id="{{ $menu['id'] }}" data-nama="{{ mb_strtolower($menu['nama']) }}" @disabled($habis)
-                                        aria-label="{{ $habis ? $menu['nama'] . ', habis' : 'Tambah ' . $menu['nama'] }}">
+                                        aria-label="{{ $habis ? $menu['nama'] . ', habis' : 'Tambah ' . $menu['nama'] . ', ' . $teksSisa }}">
+                                    {{-- Lingkaran jumlah porsi di pesanan, tampil jika menu sudah dipilih --}}
+                                    <span class="jumlah-terpilih d-none" aria-hidden="true"></span>
                                     <span class="kartu-menu-nama">{{ $menu['nama'] }}</span>
                                     {{-- Menu tambahan (contoh Nasi Putih) ditulis "+Rp5.000": harganya menambah menu utama --}}
                                     <span class="kartu-menu-harga">{{ ($menu['kategori'] === 'tambahan' ? '+' : '') . rupiah($menu['harga']) }}</span>
-                                    {{-- Teks peringatan sisa porsi, diisi JavaScript jika sisa porsi menu sudah sedikit --}}
-                                    <span class="teks-menipis d-none"></span>
+                                    <span class="teks-sisa {{ $habis ? 'd-none' : '' }}">{{ $teksSisa }}</span>
+                                    <span class="teks-pembatas {{ $teksPembatas === '' ? 'd-none' : '' }}">{{ $teksPembatas }}</span>
                                     {{-- Dua-duanya selalu ada; JavaScript menampilkan salah satu --}}
                                     <span class="label-habis {{ $habis ? '' : 'd-none' }}">Habis</span>
                                     <span class="kartu-menu-tombol {{ $habis ? 'd-none' : '' }}">Tambah</span>
@@ -180,16 +262,19 @@
                 @endforeach
             </div>
 
-            <div id="menu-tidak-ada" class="pesanan-kosong d-none">Menu tidak ditemukan.</div>
+            <div id="menu-tidak-ada" class="pesanan-kosong d-none">Menu tidak ditemukan. Ubah kata pencarian atau pilih Semua.</div>
             @if ($daftarMenu->isEmpty())
-                <div class="pesanan-kosong">Belum ada menu. Tambahkan menu di halaman Menu.</div>
+                <div class="pesanan-kosong">Belum ada menu yang dijual. Owner dapat menambahkan menu di halaman Menu.</div>
             @endif
         </section>
 
         {{-- ============ Kolom kanan: pesanan (menempel saat digulir) ============ --}}
         <aside class="kolom-pesanan" aria-label="Pesanan">
             <div class="card">
-                <div class="card-header fw-semibold">Pesanan</div>
+                <div class="card-header d-flex justify-content-between align-items-center gap-2">
+                    <h2 class="fs-6 mb-0">Pesanan</h2>
+                    <button type="button" id="tombol-kosongkan" class="btn btn-link tombol-kosongkan" disabled>Kosongkan</button>
+                </div>
 
                 {{-- Diisi JavaScript dari isi keranjang --}}
                 <div class="daftar-pesanan" id="daftar-pesanan"></div>
@@ -206,11 +291,7 @@
 
                     <form method="POST" action="/kasir" id="form-kasir" class="mt-3">
                         @csrf
-                        {{-- Tanggal tidak bisa diubah: transaksi selalu dicatat pada hari ini (ditentukan server) --}}
-                        <div class="d-flex justify-content-between align-items-baseline">
-                            <span class="small" style="color: var(--teks-muted);">Tanggal</span>
-                            <span class="fw-semibold">{{ today()->locale('id')->translatedFormat('l, j F Y') }}</span>
-                        </div>
+                        {{-- Tanggal tidak dikirim: transaksi selalu dicatat pada hari ini (ditentukan server) --}}
 
                         {{-- Isian tersembunyi item[i][menu_id] dan item[i][jumlah], dibuat JavaScript. --}}
                         <div id="isian-item"></div>
@@ -219,26 +300,14 @@
                         <input type="hidden" name="metode_pembayaran" id="isian-metode">
                         <input type="hidden" name="uang_diterima" id="isian-uang">
 
-                        <div class="d-flex align-items-center gap-2 mt-3">
-                            {{-- Tidak langsung menyimpan: membuka pop up Cara Pembayaran lebih dulu.
-                                 Formulir baru dikirim dari pop up Ringkasan Pesanan. --}}
-                            <button type="button" id="tombol-simpan" class="btn btn-primary flex-grow-1" disabled>Simpan Transaksi</button>
-                            <button type="button" id="tombol-kosongkan" class="btn btn-sm btn-outline-danger" disabled>Kosongkan</button>
-                        </div>
+                        {{-- Tidak langsung menyimpan: membuka pop up Cara Pembayaran lebih dulu.
+                             Formulir baru dikirim dari pop up Ringkasan Pesanan. --}}
+                        <button type="button" id="tombol-bayar" class="btn btn-primary w-100 tombol-bayar" disabled>Bayar</button>
                     </form>
                 </div>
             </div>
         </aside>
     </div>
-
-    {{-- Ikon tong sampah (gambar SVG biasa, tanpa pustaka ikon). <template> tidak tampil di layar;
-         JavaScript menyalinnya ke setiap tombol Hapus di daftar pesanan. --}}
-    <template id="ikon-hapus">
-        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/>
-            <path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/>
-        </svg>
-    </template>
 
     {{-- ============ Pop up 1: Cara Pembayaran ============
          QRIS di warung ini statis (akrilik di meja): pembeli scan dan mengetik nominal sendiri.
@@ -264,26 +333,24 @@
 
                     {{-- Tampil jika Tunai dipilih --}}
                     <div id="panel-tunai" class="d-none mt-3">
-                        <label for="uang-diterima" class="form-label">Uang Diterima</label>
+                        <label for="uang-diterima" class="form-label fw-semibold">Uang Diterima</label>
                         <div class="input-group input-group-lg">
                             <span class="input-group-text">Rp</span>
                             {{-- Input teks (bukan number) supaya bisa tampil dengan titik ribuan, misalnya 80.000,
                                  dan tanpa panah naik-turun. inputmode="numeric" memunculkan papan angka di layar sentuh. --}}
                             <input type="text" id="uang-diterima" class="form-control" inputmode="numeric" autocomplete="off">
                         </div>
-                        {{-- Rincian tombol cepat yang diklik, misalnya "100.000 + 100.000" --}}
-                        <div class="small mt-1" id="rincian-uang" style="color: var(--teks-muted); min-height: 1.5em;"></div>
-                        {{-- Tombol cepat. Uang Pas mengganti nilai, 50.000 dan 100.000 menambah nilai, Ulang mengosongkan. --}}
-                        <div class="d-flex flex-wrap gap-2 mt-1">
-                            <button type="button" class="btn btn-saring" data-nominal="pas">Uang Pas</button>
-                            <button type="button" class="btn btn-saring" data-nominal="50000">50.000</button>
-                            <button type="button" class="btn btn-saring" data-nominal="100000">100.000</button>
-                            <button type="button" class="btn btn-outline-secondary" id="tombol-ulang">Ulang</button>
+                        {{-- Tombol cepat: MENGGANTI isi Uang Diterima dengan nominalnya.
+                             50.000 dan 100.000 hanya muncul jika nominalnya cukup untuk membayar total (diatur JavaScript). --}}
+                        <div class="d-flex flex-wrap gap-2 mt-2">
+                            <button type="button" class="btn btn-saring tombol-nominal" data-nominal="pas">Uang Pas</button>
+                            <button type="button" class="btn btn-saring tombol-nominal d-none" data-nominal="50000">50.000</button>
+                            <button type="button" class="btn btn-saring tombol-nominal d-none" data-nominal="100000">100.000</button>
                         </div>
                         {{-- Kembalian (atau kekurangan) dihitung langsung setiap uang diterima berubah --}}
-                        <div class="baris-ringkas mt-3 fs-5" id="baris-kembalian">
+                        <div class="kotak-kembalian mt-3" id="kotak-kembalian" aria-live="polite">
                             <span id="label-kembalian">Kembalian</span>
-                            <span class="fw-semibold" id="nilai-kembalian">-</span>
+                            <span class="nilai" id="nilai-kembalian">-</span>
                         </div>
                     </div>
 
@@ -308,24 +375,15 @@
                     <h2 class="modal-title fs-5" id="judul-modal-ringkasan">Ringkasan Pesanan</h2>
                 </div>
                 <div class="modal-body">
-                    <table class="table table-sm align-middle">
-                        <thead class="table-light">
-                            <tr>
-                                <th>Menu</th>
-                                <th class="text-end">Jumlah</th>
-                                <th class="text-end">Harga</th>
-                                <th class="text-end">Subtotal</th>
-                            </tr>
-                        </thead>
-                        <tbody id="ringkasan-isi"></tbody>
-                    </table>
+                    {{-- Daftar menu: nama, jumlah x harga, subtotal. Diisi JavaScript. --}}
+                    <ul class="daftar-ringkasan" id="ringkasan-isi"></ul>
 
                     <div class="baris-ringkas fs-5 fw-bold"><span>Total</span><span id="ringkasan-total"></span></div>
-                    <div class="baris-ringkas"><span>Cara Bayar</span><span class="fw-semibold" id="ringkasan-metode"></span></div>
+                    <div class="baris-ringkas"><span>Cara bayar</span><span class="fw-semibold" id="ringkasan-metode"></span></div>
                     {{-- Hanya untuk tunai --}}
                     <div id="ringkasan-tunai">
-                        <div class="baris-ringkas"><span>Uang Diterima</span><span id="ringkasan-uang"></span></div>
-                        <div class="baris-ringkas"><span>Kembalian</span><span class="fw-semibold" id="ringkasan-kembalian"></span></div>
+                        <div class="baris-ringkas"><span>Uang diterima</span><span id="ringkasan-uang"></span></div>
+                        <div class="baris-ringkas"><span>Kembalian</span><span class="fw-bold" id="ringkasan-kembalian"></span></div>
                     </div>
                     {{-- Hanya untuk QRIS --}}
                     <div id="ringkasan-qris" class="alert alert-warning mt-3 mb-0">
@@ -350,15 +408,16 @@
             <div class="modal-dialog modal-dialog-centered">
                 <div class="modal-content">
                     <div class="modal-body text-center py-4">
-                        <h2 class="fs-5 mb-3" id="judul-modal-berhasil">Transaksi berhasil disimpan</h2>
+                        <h2 class="fs-5 fw-bold mb-3" id="judul-modal-berhasil">Transaksi berhasil disimpan</h2>
                         @if ($tersimpan['metode_pembayaran'] === 'tunai')
                             <div class="label-kartu">Kembalian</div>
                             <div class="angka-kembalian">{{ rupiah($tersimpan['kembalian']) }}</div>
                             <div class="small mt-2" style="color: var(--teks-muted);">
-                                Uang diterima {{ rupiah($tersimpan['uang_diterima']) }} &middot; Total {{ rupiah($tersimpan['total']) }}
+                                Uang diterima {{ rupiah($tersimpan['uang_diterima']) }}, total {{ rupiah($tersimpan['total']) }}
                             </div>
                         @else
-                            <div class="fs-5">Dibayar dengan QRIS &middot; <span class="fw-semibold">{{ rupiah($tersimpan['total']) }}</span></div>
+                            <div class="label-kartu">Dibayar dengan QRIS</div>
+                            <div class="angka-kembalian">{{ rupiah($tersimpan['total']) }}</div>
                         @endif
                     </div>
                     <div class="modal-footer">
@@ -371,7 +430,7 @@
 
     <script>
         (function () {
-            // Data menu dari server: id, nama, harga jual, dan komposisi
+            // Data menu dari server: id, nama, kategori, harga jual, dan komposisi
             // (komposisi = [{ bahan_baku_id, jumlah per porsi }]).
             const daftarMenu = @json($daftarMenu);
             const petaMenu = new Map(daftarMenu.map((menu) => [menu.id, menu]));
@@ -382,6 +441,9 @@
 
             // true jika hari ini sudah ditutup buku (dari server)
             const sudahTutupBuku = @json($sudahTutupBuku);
+
+            // Kartu menu merah jika sisa porsinya <= angka ini (sama dengan $BATAS_PORSI_MENIPIS di atas).
+            const BATAS_PORSI_MENIPIS = @json($BATAS_PORSI_MENIPIS);
 
             // Isi keranjang: [{ id: nomor menu, jumlah: porsi }]
             let keranjang = [];
@@ -451,11 +513,6 @@
             // termasuk baris menu itu sendiri. 0 = kartu Habis.
             const sisaPorsi = (menu) => hitungBatas(menu, null);
 
-            // Kartu menu diberi bingkai dan teks merah jika sisa porsinya <= angka ini.
-            // Ini peringatan untuk MENJUAL (berapa porsi lagi yang bisa dilayani), berbeda dengan
-            // stok_minimum per bahan yang dipakai untuk BELANJA (pop up saat tutup buku).
-            const BATAS_PORSI_MENIPIS = 5;
-
             // Format stok gaya Indonesia tanpa nol di belakang koma: 6.5 -> "6,5", 4 -> "4".
             // Maksimal 3 angka di belakang koma, sama dengan kolom stok di basis data.
             const formatStok = (angka) => new Intl.NumberFormat('id-ID', { maximumFractionDigits: 3 }).format(angka);
@@ -489,30 +546,52 @@
                 return Math.min(angka, JUMLAH_MAKS);
             }
 
-            // Tombol + dan −. Jumlah paling kecil 1 (menghapus baris hanya lewat tombol Hapus)
-            // dan paling besar maksJumlah (tombol + nonaktif di angka itu).
+            // Tombol + dan −. Paling besar maksJumlah (tombol + nonaktif di angka itu).
+            // Tombol − pada jumlah 1 menghapus menu itu dari pesanan.
             function ubahJumlah(id, selisih) {
                 const item = keranjang.find((item) => item.id === id);
                 if (!item) return;
+                if (item.jumlah + selisih < 1) {
+                    hapusItem(id);
+                    return;
+                }
                 hapusPenanda();
-                item.jumlah = Math.max(1, Math.min(maksJumlah(id), item.jumlah + selisih));
+                item.jumlah = Math.min(maksJumlah(id), item.jumlah + selisih);
                 barisMenu(id).querySelector('.input-jumlah').value = item.jumlah;
                 perbaruiAngka();
             }
 
+            // Menghapus satu menu dari pesanan. Fokus pindah ke kolom cari supaya pengguna keyboard
+            // tidak kehilangan posisi (tombol yang tadi ditekan ikut hilang).
             function hapusItem(id) {
                 hapusPenanda();
                 keranjang = keranjang.filter((item) => item.id !== id);
                 tampilkan();
+                ambil('cari-menu').focus();
             }
 
-            // Membuat tombol kecil dengan aksi tertentu (kurang, tambah, hapus) untuk satu menu.
+            // Ikon garis tanda kurang atau tambah (SVG), supaya letaknya pas di tengah tombol.
+            // Huruf "−" dan "+" pada font Plus Jakarta Sans duduk terlalu rendah. Nama tombol tetap dari aria-label.
+            function ikon(jenis) {
+                const ns = 'http://www.w3.org/2000/svg';
+                const svg = document.createElementNS(ns, 'svg');
+                svg.setAttribute('width', '14'); svg.setAttribute('height', '14'); svg.setAttribute('viewBox', '0 0 14 14');
+                svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('focusable', 'false');
+                const garis = document.createElementNS(ns, 'path');
+                garis.setAttribute('d', jenis === 'tambah' ? 'M2 7h10M7 2v10' : 'M2 7h10');
+                garis.setAttribute('stroke', 'currentColor'); garis.setAttribute('stroke-width', '2'); garis.setAttribute('stroke-linecap', 'round');
+                svg.append(garis);
+                return svg;
+            }
+
+            // Membuat tombol kecil dengan aksi tertentu (kurang, tambah) untuk satu menu.
             function buatTombol(kelas, teks, aksi, id, label) {
                 const tombol = buat('button', kelas, teks);
                 tombol.type = 'button';
                 tombol.dataset.aksi = aksi;
                 tombol.dataset.id = id;
                 tombol.setAttribute('aria-label', label);
+                tombol.append(ikon(aksi));
                 return tombol;
             }
 
@@ -537,7 +616,7 @@
                 wadah.replaceChildren();
 
                 if (keranjang.length === 0) {
-                    wadah.append(buat('div', 'pesanan-kosong', 'Belum ada item. Pilih menu di sebelah kiri.'));
+                    wadah.append(buat('div', 'pesanan-kosong', 'Belum ada pesanan. Pilih menu di daftar menu.'));
                 }
 
                 urutanTampil().forEach((item) => {
@@ -547,7 +626,7 @@
 
                     // Baris atas: nama menu di kiri, subtotal di kanan (subtotal diisi perbaruiAngka)
                     const atas = buat('div', 'baris-pesanan-atas');
-                    atas.append(isiNamaMenu(buat('span', 'baris-pesanan-nama'), menu), buat('span', 'fw-semibold subtotal-baris'));
+                    atas.append(isiNamaMenu(buat('span', 'baris-pesanan-nama'), menu), buat('span', 'fw-bold subtotal-baris'));
 
                     // Kotak jumlah yang bisa diketik langsung
                     const inputJumlah = buat('input', 'form-control form-control-sm input-jumlah');
@@ -560,19 +639,16 @@
                     inputJumlah.dataset.id = item.id;
                     inputJumlah.setAttribute('aria-label', 'Jumlah porsi ' + menu.nama);
 
-                    // Baris bawah: [−] [jumlah] [+] di kiri, tombol Hapus di ujung kanan
+                    // Baris bawah: harga per porsi di kiri, [−] [jumlah] [+] di kanan
                     const pengatur = buat('div', 'pengatur-jumlah');
                     pengatur.append(
-                        buatTombol('btn btn-sm btn-saring', '−', 'kurang', item.id, 'Kurangi ' + menu.nama),
+                        buatTombol('btn btn-sm btn-saring', '', 'kurang', item.id, 'Kurangi ' + menu.nama),
                         inputJumlah,
-                        buatTombol('btn btn-sm btn-saring', '+', 'tambah', item.id, 'Tambah ' + menu.nama),
+                        buatTombol('btn btn-sm btn-saring', '', 'tambah', item.id, 'Tambah ' + menu.nama),
                     );
-                    const tombolHapus = buatTombol('btn btn-link tombol-hapus-item', '', 'hapus', item.id, 'Hapus ' + menu.nama);
-                    tombolHapus.title = 'Hapus menu ini dari pesanan';
-                    tombolHapus.append(ambil('ikon-hapus').content.firstElementChild.cloneNode(true), 'Hapus');
 
                     const bawah = buat('div', 'baris-pesanan-bawah');
-                    bawah.append(pengatur, tombolHapus);
+                    bawah.append(buat('span', 'harga-porsi', formatRupiah(menu.harga) + ' per porsi'), pengatur);
 
                     // Peringatan jika jumlah melebihi perkiraan porsi (diisi perbaruiAngka)
                     const peringatan = buat('div', 'peringatan-porsi d-none');
@@ -595,8 +671,6 @@
                     const baris = barisMenu(item.id);
 
                     baris.querySelector('.subtotal-baris').textContent = formatRupiah(menu.harga * item.jumlah);
-                    // Tombol − nonaktif di jumlah 1 (baris dihapus lewat tombol Hapus)
-                    baris.querySelector('[data-aksi="kurang"]').disabled = item.jumlah <= 1;
 
                     // Tombol + nonaktif jika jumlah sudah sama dengan batas stok
                     const maks = maksJumlah(item.id);
@@ -630,40 +704,56 @@
                     });
                 });
 
-                // Tombol Simpan dan Kosongkan nonaktif selama keranjang kosong
-                // Simpan juga selalu nonaktif jika hari ini sudah ditutup buku.
-                ambil('tombol-simpan').disabled = keranjang.length === 0 || sudahTutupBuku;
+                // Tombol Bayar dan Kosongkan nonaktif selama keranjang kosong.
+                // Bayar juga selalu nonaktif jika hari ini sudah ditutup buku.
+                ambil('tombol-bayar').disabled = keranjang.length === 0 || sudahTutupBuku;
                 ambil('tombol-kosongkan').disabled = keranjang.length === 0;
             }
 
-            // Memperbarui kartu menu sesuai isi keranjang:
-            // - sisa porsi 0                       -> Habis (abu-abu, tidak bisa diklik)
-            // - sisa porsi 1 s.d. BATAS_PORSI_MENIPIS -> bingkai merah + "Sisa ±N porsi (<bahan pembatas> tersisa ...)"
-            // - di atas batas                      -> kartu biasa, tanpa teks peringatan
+            // Memperbarui kartu menu sesuai isi keranjang. Sisa porsi selalu tampil:
+            // - sisa porsi 0                          -> Habis (abu-abu, tidak bisa diklik)
+            // - sisa porsi 1 s.d. BATAS_PORSI_MENIPIS -> garis merah, "Sisa N porsi, hampir habis" (merah tebal)
+            //                                            dan "<bahan pembatas> tersisa X <satuan>"
+            // - di atas batas                         -> "Sisa N porsi" (redup)
+            // - menu tanpa resep                      -> "Resep belum diisi" (stok tidak membatasi)
             // Yang disebut di teks selalu bahan pembatas, yaitu bahan yang menentukan angka N.
-            // Kartu kembali normal jika baris di keranjang dihapus atau jumlahnya dikurangi.
+            // Kartu yang sudah ada di pesanan bergaris biru dengan lingkaran jumlah porsi.
             function perbaruiKartu() {
                 document.querySelectorAll('.kartu-menu').forEach((kartu) => {
                     const menu = petaMenu.get(Number(kartu.dataset.id));
                     const sisa = sisaPorsi(menu);
-                    const habis = sisa.porsi <= 0;
-                    const menipis = !habis && sisa.porsi <= BATAS_PORSI_MENIPIS;
+                    const tanpaResep = sisa.bahan === null;
+                    const habis = !tanpaResep && sisa.porsi <= 0;
+                    const menipis = !tanpaResep && !habis && sisa.porsi <= BATAS_PORSI_MENIPIS;
 
                     kartu.disabled = habis;
                     kartu.querySelector('.label-habis').classList.toggle('d-none', !habis);
                     kartu.querySelector('.kartu-menu-tombol').classList.toggle('d-none', habis);
 
+                    const teksSisa = kartu.querySelector('.teks-sisa');
+                    teksSisa.textContent = tanpaResep ? 'Resep belum diisi'
+                        : habis ? ''
+                        : `Sisa ${sisa.porsi} porsi` + (menipis ? ', hampir habis' : '');
+                    teksSisa.classList.toggle('d-none', habis);
+
                     // Stok yang ditampilkan = stok bahan pembatas dikurangi pemakaian isi keranjang,
                     // jadi angkanya sejalan dengan sisa porsi.
-                    const teks = kartu.querySelector('.teks-menipis');
-                    teks.textContent = menipis
-                        ? `Sisa ±${sisa.porsi} porsi (${sisa.bahan.nama} tersisa ${formatStok(sisa.sisaStok)} ${sisa.bahan.satuan})`
-                        : '';
-                    teks.classList.toggle('d-none', !menipis);
+                    const teksPembatas = kartu.querySelector('.teks-pembatas');
+                    teksPembatas.textContent = menipis ? `${sisa.bahan.nama} tersisa ${formatStok(sisa.sisaStok)} ${sisa.bahan.satuan}` : '';
+                    teksPembatas.classList.toggle('d-none', !menipis);
                     kartu.classList.toggle('kartu-menipis', menipis);
 
+                    // Jumlah porsi menu ini di pesanan
+                    const item = keranjang.find((baris) => baris.id === menu.id);
+                    const lingkaran = kartu.querySelector('.jumlah-terpilih');
+                    lingkaran.textContent = item ? item.jumlah : '';
+                    lingkaran.classList.toggle('d-none', !item);
+                    kartu.classList.toggle('terpilih', Boolean(item));
+
                     kartu.setAttribute('aria-label', habis ? menu.nama + ', habis'
-                        : 'Tambah ' + menu.nama + (menipis ? ', ' + teks.textContent : ''));
+                        : 'Tambah ' + menu.nama + ', ' + teksSisa.textContent
+                          + (menipis ? ', ' + teksPembatas.textContent : '')
+                          + (item ? ', ' + item.jumlah + ' porsi di pesanan' : ''));
                 });
             }
 
@@ -676,14 +766,13 @@
                 }
             });
 
-            // Tombol kurang, tambah, dan hapus di daftar pesanan
+            // Tombol kurang dan tambah di daftar pesanan
             wadah.addEventListener('click', (event) => {
                 const tombol = event.target.closest('button[data-aksi]');
                 if (!tombol) return;
                 const id = Number(tombol.dataset.id);
                 if (tombol.dataset.aksi === 'tambah') ubahJumlah(id, 1);
                 if (tombol.dataset.aksi === 'kurang') ubahJumlah(id, -1);
-                if (tombol.dataset.aksi === 'hapus') hapusItem(id);
             });
 
             // Kotak jumlah diklik atau mendapat fokus: isinya langsung terpilih semua,
@@ -733,15 +822,17 @@
                 }
             });
 
-            // Pencarian menu: sembunyikan kartu yang namanya tidak cocok.
-            // Judul kelompok (Menu Utama / Tambahan) ikut disembunyikan jika semua kartunya tersembunyi.
-            ambil('cari-menu').addEventListener('input', (event) => {
-                const kata = event.target.value.trim().toLowerCase();
+            // ===== Penyaring kategori (Semua | Menu Utama | Tambahan) dan pencarian menu =====
+            // Keduanya berlaku bersamaan. Judul kelompok ikut disembunyikan jika semua kartunya tersembunyi.
+            let kategoriAktif = 'semua';
+            function terapkanSaring() {
+                const kata = ambil('cari-menu').value.trim().toLowerCase();
                 let jumlahTampil = 0;
                 document.querySelectorAll('.kelompok-menu').forEach((kelompok) => {
+                    const kategoriCocok = kategoriAktif === 'semua' || kelompok.dataset.kategori === kategoriAktif;
                     let tampilDiKelompok = 0;
                     kelompok.querySelectorAll('.kartu-menu').forEach((kartu) => {
-                        const cocok = kartu.dataset.nama.includes(kata);
+                        const cocok = kategoriCocok && kartu.dataset.nama.includes(kata);
                         kartu.classList.toggle('d-none', !cocok);
                         if (cocok) tampilDiKelompok++;
                     });
@@ -749,7 +840,17 @@
                     jumlahTampil += tampilDiKelompok;
                 });
                 ambil('menu-tidak-ada').classList.toggle('d-none', jumlahTampil > 0 || daftarMenu.length === 0);
+            }
+            document.querySelectorAll('[data-kategori].segmen-pilihan').forEach((tombol) => {
+                tombol.addEventListener('click', () => {
+                    kategoriAktif = tombol.dataset.kategori;
+                    document.querySelectorAll('[data-kategori].segmen-pilihan').forEach((lain) => {
+                        lain.setAttribute('aria-pressed', lain === tombol ? 'true' : 'false');
+                    });
+                    terapkanSaring();
+                });
             });
+            ambil('cari-menu').addEventListener('input', terapkanSaring);
 
             // ================= Alur pembayaran: Cara Pembayaran -> Ringkasan -> simpan =================
             // Pop up memakai Modal Bootstrap. JavaScript Bootstrap dimuat di akhir layout (setelah skrip ini),
@@ -775,19 +876,19 @@
             // Menulis angka ke kolom Uang Diterima dengan titik ribuan. null = kosongkan kolom.
             const tulisUang = (angka) => { inputUang.value = angka === null ? '' : formatRibuan(angka); };
 
-            // Rincian tombol cepat yang diklik, contoh [100000, 100000] -> "100.000 + 100.000".
-            let rincian = [];
-            const tampilkanRincian = () => { ambil('rincian-uang').textContent = rincian.map(formatRibuan).join(' + '); };
-
-            // Tombol Simpan Transaksi di keranjang: buka pop up 1 dalam keadaan bersih.
-            ambil('tombol-simpan').addEventListener('click', () => {
+            // Tombol Bayar di panel pesanan: buka pop up 1 dalam keadaan bersih.
+            ambil('tombol-bayar').addEventListener('click', () => {
                 metode = null;
                 tulisUang(null);
-                rincian = [];
-                tampilkanRincian();
                 const total = hitungTotal();
                 ambil('bayar-total').textContent = formatRupiah(total);
                 ambil('qris-nominal').textContent = formatRupiah(total);
+                // Tombol 50.000 dan 100.000 hanya tampil jika nominalnya cukup untuk membayar total.
+                document.querySelectorAll('[data-nominal]').forEach((tombol) => {
+                    if (tombol.dataset.nominal !== 'pas') {
+                        tombol.classList.toggle('d-none', !uangCukup(Number(tombol.dataset.nominal), total));
+                    }
+                });
                 perbaruiPembayaran();
                 modal('modal-bayar').show();
             });
@@ -801,47 +902,22 @@
                 });
             });
 
-            // Tombol cepat. Semua selalu aktif.
-            // - Uang Pas      : MENGGANTI nilai menjadi sama dengan total (dibulatkan ke atas ke rupiah utuh,
-            //                   karena uang tunai tidak punya sen), rincian dikosongkan.
-            // - 50.000/100.000: MENAMBAH ke nilai yang sudah ada (kosong dihitung 0).
-            //                   Contoh: klik 100.000 dua kali -> 200.000, rincian "100.000 + 100.000".
+            // Tombol cepat: MENGGANTI isi Uang Diterima.
+            // - Uang Pas      : sama dengan total (dibulatkan ke atas ke rupiah utuh, karena uang tunai tidak punya sen).
+            // - 50.000/100.000: nominal uang yang diberikan pembeli.
             document.querySelectorAll('[data-nominal]').forEach((tombol) => {
                 tombol.addEventListener('click', () => {
-                    if (tombol.dataset.nominal === 'pas') {
-                        tulisUang(Math.ceil(hitungTotal()));
-                        rincian = [];
-                    } else {
-                        const sekarang = bacaUang() || 0; // NaN (kolom kosong) dihitung 0
-                        const nominal = Number(tombol.dataset.nominal);
-                        // Jika kasir sudah mengetik angka sendiri, angka itu ikut menjadi awal rincian,
-                        // supaya rinciannya tetap sama dengan isi kolom (contoh "20.000 + 50.000").
-                        if (rincian.length === 0 && sekarang > 0) rincian.push(sekarang);
-                        rincian.push(nominal);
-                        tulisUang(sekarang + nominal);
-                    }
-                    tampilkanRincian();
+                    tulisUang(tombol.dataset.nominal === 'pas' ? Math.ceil(hitungTotal()) : Number(tombol.dataset.nominal));
                     perbaruiPembayaran();
                 });
             });
 
-            // Tombol Ulang: kosongkan Uang Diterima dan rinciannya, lalu kursor kembali ke kolom.
-            ambil('tombol-ulang').addEventListener('click', () => {
-                tulisUang(null);
-                rincian = [];
-                tampilkanRincian();
-                perbaruiPembayaran();
-                inputUang.focus();
-            });
-
             // Kasir mengetik sendiri: hanya angka yang diterima (huruf dan tanda lain dibuang),
-            // lalu langsung ditampilkan ulang dengan titik ribuan. Rincian tombol cepat direset.
+            // lalu langsung ditampilkan ulang dengan titik ribuan.
             // Paling banyak 10 angka, sesuai batas kolom uang_diterima di basis data.
             inputUang.addEventListener('input', () => {
                 const angka = inputUang.value.replace(/\D/g, '').slice(0, 10);
                 tulisUang(angka === '' ? null : Number(angka));
-                rincian = [];
-                tampilkanRincian();
                 perbaruiPembayaran();
             });
 
@@ -860,19 +936,19 @@
                 ambil('panel-qris').classList.toggle('d-none', metode !== 'qris');
 
                 // Kembalian = uang diterima - total. Jika uang kurang, yang tampil kekurangannya (merah).
-                const baris = ambil('baris-kembalian');
+                const kotak = ambil('kotak-kembalian');
                 if (isNaN(uang)) {
                     ambil('label-kembalian').textContent = 'Kembalian';
                     ambil('nilai-kembalian').textContent = '-';
-                    baris.classList.remove('kurang');
+                    kotak.classList.remove('kurang');
                 } else if (uangCukup(uang, total)) {
                     ambil('label-kembalian').textContent = 'Kembalian';
                     ambil('nilai-kembalian').textContent = formatRupiah(uang - total);
-                    baris.classList.remove('kurang');
+                    kotak.classList.remove('kurang');
                 } else {
                     ambil('label-kembalian').textContent = 'Uang kurang';
                     ambil('nilai-kembalian').textContent = formatRupiah(total - uang);
-                    baris.classList.add('kurang');
+                    kotak.classList.add('kurang');
                 }
 
                 // Lanjut hanya boleh jika: QRIS, atau Tunai dengan uang diterima >= total.
@@ -889,19 +965,17 @@
                 ambil('isian-metode').value = metode;
                 ambil('isian-uang').value = metode === 'tunai' ? uang : '';
 
-                // Daftar menu seperti nota: nama, jumlah, harga, subtotal. Menu utama dulu, tambahan di bawahnya.
+                // Daftar menu seperti nota: nama, jumlah x harga, subtotal. Menu utama dulu, tambahan di bawahnya.
                 const isi = ambil('ringkasan-isi');
                 isi.replaceChildren();
                 urutanTampil().forEach((item) => {
                     const menu = petaMenu.get(item.id);
-                    const tr = buat('tr');
-                    tr.append(
-                        isiNamaMenu(buat('td'), menu),
-                        buat('td', 'text-end', String(item.jumlah)),
-                        buat('td', 'text-end', formatRupiah(menu.harga)),
-                        buat('td', 'text-end', formatRupiah(menu.harga * item.jumlah)),
-                    );
-                    isi.append(tr);
+                    const kiri = buat('div');
+                    kiri.append(isiNamaMenu(buat('div', 'fw-semibold'), menu),
+                        buat('div', 'rincian', item.jumlah + ' × ' + formatRupiah(menu.harga)));
+                    const li = buat('li');
+                    li.append(kiri, buat('span', 'fw-semibold text-nowrap', formatRupiah(menu.harga * item.jumlah)));
+                    isi.append(li);
                 });
 
                 ambil('ringkasan-total').textContent = formatRupiah(total);
@@ -924,15 +998,15 @@
             // ===== Fokus keyboard =====
             // Pop up dibuka lewat JavaScript, jadi Bootstrap tidak mengembalikan fokus ke tombol pembukanya.
             // Setelah pop up 1 ditutup (Batal, tombol X, atau Escape) atau pop up 2 ditutup (Kembali atau Escape),
-            // fokus dikembalikan ke tombol Simpan Transaksi, supaya pengguna keyboard tidak kehilangan posisi.
+            // fokus dikembalikan ke tombol Bayar, supaya pengguna keyboard tidak kehilangan posisi.
             // Keranjang tidak disentuh sama sekali saat pop up ditutup.
             let pindahKeRingkasan = false;
             ambil('modal-bayar').addEventListener('hidden.bs.modal', () => {
-                if (!pindahKeRingkasan) ambil('tombol-simpan').focus();
+                if (!pindahKeRingkasan) ambil('tombol-bayar').focus();
                 pindahKeRingkasan = false;
             });
             ambil('modal-ringkasan').addEventListener('hidden.bs.modal', () => {
-                if (!sedangMenyimpan) ambil('tombol-simpan').focus();
+                if (!sedangMenyimpan) ambil('tombol-bayar').focus();
             });
             // Tab di elemen terakhir pop up kembali ke elemen pertama (Shift+Tab sebaliknya).
             // Tanpa ini, karena pop up ada di akhir halaman, Tab dari tombol terakhir membuat fokus

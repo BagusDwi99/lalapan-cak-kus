@@ -46,13 +46,14 @@ tanpa bayangan, merah bata hanya untuk peringatan.
 | `--garis-pemisah` | `#F0EDE5` | Garis antarbaris tabel; garis bantu horizontal grafik |
 | `--garis-input` | `#8C857A` | Garis tepi isian, pilihan, kolom cari, kotak "Rp" (3,65:1 di putih, batas komponen WCAG 1.4.11) |
 | `--garis-isian` | `#D9D4C8` | Garis atas baris total tabel (2px); garis tombol garis netral (Batal, Kembali) |
-| `--latar-segmen` | `#ECE8DF` | Latar lencana netral (Habis, Tidak dijual) |
+| `--latar-segmen` | `#ECE8DF` | Latar lencana netral (Habis, Tidak dijual); latar tombol bersegmen (`.segmen`) |
 | `--teks` | `#14212B` | Teks utama |
 | `--teks-muted` | `#586470` | Teks keterangan, label kartu, judul kolom tabel |
 | `--primary` | `#0E5E8C` | Tombol utama, tautan, teks tombol garis, garis grafik |
 | `--primary-gelap` | `#0A4870` | Hover/aktif tombol utama |
 | `--primary-tipis` | `#E3F1FA` | Latar tipis: lencana Utama/QRIS, kotak informasi, hover tombol garis |
 | `--biru-awan` | `#BFDDF0` | Garis tombol garis biru dan kotak informasi; cincin fokus di sidebar |
+| `--batang-grafik` | `#5E93B8` | Batang grafik penjualan Dashboard selain hari ini (3,31:1 di putih, objek grafis WCAG 1.4.11) |
 | `--danger` | `#B42318` | Peringatan stok, galat, aksi hapus |
 | `--danger-gelap` | `#8F1B12` | Hover tombol merah, teks kotak galat |
 | `--danger-tipis` | `#FDEEEC` | Latar kotak galat dan baris tabel stok menipis |
@@ -83,6 +84,8 @@ tanpa bayangan, merah bata hanya untuk peringatan.
 | Tambahan (`.lencana-tambahan`) | `#FBF0E6` | `#8A4B10` | Daftar Menu |
 | Tunai (`.lencana-tunai`) | `#E7F4EC` | `#1E6B3A` | Riwayat dan detail transaksi |
 | QRIS (`.lencana-qris`) | `#E3F1FA` | `#0E5E8C` | Riwayat dan detail transaksi |
+| Status hijau (`.lencana-hijau`, garis `#BFDCC8`) | `#E7F4EC` | `#1E6B3A` | "Hari ini belum tutup buku" (Kasir), "Sudah tutup buku" (Transaksi Harian) |
+| Status kuning (`.lencana-kuning`, garis `#E8D9A8`) | `#FDF6E3` | `#7A5C18` | "Hari ini sudah ditutup buku" (Kasir), "Belum tutup buku" (Transaksi Harian) |
 | Tidak dijual (`.lencana-tidak-dijual`) | `#ECE8DF` | `#3E4A55` | Daftar Menu |
 
 ### Grafik prediksi (prediksi/index.blade.php)
@@ -96,7 +99,8 @@ tanpa bayangan, merah bata hanya untuk peringatan.
 | `--wma` / `--wma-bg` / `--wma-bg-lembut` | `#8A4B10` / `#FBF0E6` / `#FEFCF9` | Kolom tabel dan label "Terpilih" WMA |
 
 Grafik Dashboard: batang (Chart.js lokal), hari ini `--primary` dengan label nilai ringkas di atasnya (contoh "1,93 jt"),
-hari lain `--biru-awan`; sudut atas batang 6px; sumbu `#E7E3D9`, garis bantu `#EDE9E0`; tanpa animasi.
+hari lain `--batang-grafik`; sudut atas batang 6px; sumbu `#E7E3D9`, garis bantu `#EDE9E0`; tanpa animasi.
+Kepala kartu menulis tanggal tertinggi singkat, contoh "Tertinggi Rp57.000 (21 Nov)"; aria-label tetap tanggal lengkap.
 
 ### Kontras (dihitung dari kode warna di atas, rumus WCAG 2.1)
 
@@ -120,16 +124,21 @@ hari lain `--biru-awan`; sudut atas batang 6px; sumbu `#E7E3D9`, garis bantu `#E
 | Dashboard: lencana naik (`--hijau` di `--hijau-tipis`) / lencana turun (`#36434F` di `--latar-segmen`) | 5,76:1 / 8,29:1 |
 | Dashboard: nomor peringkat 1 (putih di `--primary`) / peringkat 2-5 (`#0A4870` di `#EEF3F6`) | 7,00:1 / 8,64:1 |
 | Dashboard: lencana Rugi (`#7A5C18` di `#FDF6E3`) / angka laba bersih `--hijau` di putih | 5,77:1 / 6,52:1 |
-| Dashboard: batang hari ini `--primary` di putih / batang lain `--biru-awan` di putih | 7,00:1 / 1,42:1 |
+| Dashboard: batang hari ini `--primary` di putih / batang lain `--batang-grafik` di putih | 7,00:1 / 3,31:1 |
+| Tombol bersegmen: tidak aktif `--teks` di `--latar-segmen` / aktif `--primary` di putih | 13,40:1 / 7,00:1 |
+| Kasir: sisa porsi `--teks-muted` di putih / hampir habis `--danger` di putih / lingkaran jumlah putih di `--primary` | 6,05:1 / 6,57:1 / 7,00:1 |
+| Kasir: Tunai/QRIS terpilih `--primary` di `--primary-tipis` / tidak terpilih `--teks` di `--latar-segmen` | 6,08:1 / 13,40:1 |
+| Kasir: kembalian `--teks` di `--page-bg` / uang kurang `--danger` di `--page-bg` | 15,03:1 / 6,03:1 |
+| Lencana status hijau / kuning | 5,76:1 / 5,77:1 |
 
 Semua pasangan teks di atas memenuhi WCAG AA (4,5:1). Garis isian memenuhi 3:1 (WCAG 1.4.11) sejak tahap 2.
 Catatan: garis tombol garis biru (`#BFDDF0`, 1,42:1) di putih di bawah 3:1, tetapi tombol terbaca dari teksnya;
-batang grafik selain hari ini (`#BFDDF0`, 1,42:1) juga di bawah 3:1, nilainya tersedia lewat tooltip dan aria-label grafik.
+batang grafik selain hari ini memakai `--batang-grafik` (3,31:1) sejak tahap 3, jadi memenuhi 3:1 untuk objek grafis.
 
 ## 4. Aturan aksen
 
 - **Warna utama (`--primary`, tombol penuh) hanya untuk SATU aksi utama per layar.**
-  Contoh: "Simpan Transaksi" di Kasir, "Tutup Buku Hari Ini" di Tutup Buku.
+  Contoh: "Bayar" di Kasir, "Tutup Buku" di panel Transaksi Harian (hanya jika tanggal itu dapat ditutup).
 - **Merah (`--danger`) hanya untuk:** peringatan stok, galat, dan aksi hapus.
 - Tombol garis (`.btn-outline-primary`, `.btn-saring`) dan tombol hapus garis boleh muncul berkali-kali;
   aturan satu per layar berlaku untuk tombol penuh `--primary`.
@@ -186,6 +195,9 @@ Kembalian di pop up Transaksi Berhasil (`.angka-kembalian`, 44px).
 - Tombol hapus `.btn-outline-danger`: latar putih, garis `#F4C7C1`, teks `--danger`.
 - Isian dan pilihan: tinggi minimal 44px, garis `--garis-input`; fokus garis `--primary` + cincin `rgba(14, 94, 140, .25)`.
 - Tabel: judul kolom latar putih dengan garis bawah `--card-border`; garis antarbaris `--garis-pemisah`.
+- Tombol bersegmen `.segmen` + `.segmen-pilihan` (penyaring "Semua | ..."): latar `--latar-segmen`, pilihan aktif latar putih,
+  teks `--primary`, garis `--card-border`. Tombol asli dengan `aria-pressed` (penyaring di halaman) atau tautan dengan
+  `aria-current` (penyaring lewat alamat). Tinggi 38px di dalam bingkai 44px; 44px dan selebar layar di HP.
 
 ### Bayangan
 
@@ -370,3 +382,12 @@ Satu baris per keputusan tampilan baru, dengan alasannya.
 - 2026-11-23: Menu terlaris berupa daftar bernomor lingkaran (peringkat 1 biru penuh) dengan porsi di kanan, tanpa kolom rupiah, karena yang ingin dilihat pemilik adalah menu yang paling laku.
 - 2026-11-23: Di ringkasan bulan Dashboard, laba bersih berwarna hijau; rugi memakai warna teks biasa dengan tanda minus dan lencana kuning "Rugi" (bukan merah). Tab Laba Rugi di Laporan tetap "Rugi Bersih" tanpa minus.
 - 2026-11-23: Bahan baku menipis di Dashboard diberi bilah tipis "Sisa terhadap minimum" (stok / minimum, maksimal 100%) dengan angka persen di sebelahnya, supaya bahan yang paling mendesak langsung terlihat; "Tidak perlu" memakai lencana hijau.
+- 2026-11-23: Batang grafik Dashboard selain hari ini diganti `#5E93B8` (`--batang-grafik`, 3,31:1) dari `#BFDDF0` (1,42:1) supaya memenuhi 3:1 untuk objek grafis; batang hari ini tetap `--primary` dengan label nilai.
+- 2026-11-23: Label ringkasan bulan Dashboard huruf kecil dan tidak pindah baris; baris kedua Dashboard baru dibagi 1/3 + 2/3 mulai 1200px dan lencana "Rugi" diletakkan di atas angka, karena di 992-1199px tabel melebar keluar kartu.
+- 2026-11-23: Kasir tahap 3: lencana status tutup buku di kepala (hijau belum, kuning sudah); penyaring kategori bersegmen "Semua | Menu Utama | Tambahan" di samping kolom cari, supaya menu tambahan cepat ditemukan tanpa menggulir.
+- 2026-11-23: Sisa porsi selalu tampil di kartu menu (redup jika lebih dari 5, merah tebal "hampir habis" beserta bahan pembatas jika 1 sampai 5, "Habis" jika 0), supaya kasir tahu stok sebelum menjual; teks tanpa tanda ± karena angka sudah dibulatkan ke bawah.
+- 2026-11-23: Kartu yang sudah dipilih bergaris `--primary` tebal dengan lingkaran jumlah porsi di pojok kanan atas; jika kartu juga hampir habis, garis merah yang menang karena peringatan stok lebih penting.
+- 2026-11-23: Tombol utama panel pesanan bernama "Bayar" (48px, lebar penuh). Tombol − pada jumlah 1 menghapus menu dari pesanan sehingga tombol Hapus per baris tidak diperlukan lagi; tanda − dan + berupa ikon garis karena huruf font duduk terlalu rendah.
+- 2026-11-23: Tombol nominal 50.000 dan 100.000 kini MENGGANTI isi Uang Diterima dan hanya muncul jika nominalnya cukup untuk total; rincian "100.000 + 100.000" dan tombol Ulang dihapus karena tidak lagi bermakna.
+- 2026-11-23: Transaksi Harian: panel Tutup Buku khusus owner di samping tabel (di atas tabel pada layar sempit) dengan tombol utama satu-satunya; "Transaksi Baru" menjadi tombol garis. Tabel tanpa kolom nomor (nomor transaksi tetap di nama tombol Rincian untuk pembaca layar dan di judul rincian), dengan baris total dari semua transaksi yang cocok dengan filter.
+- 2026-11-23: Rincian transaksi menjadi satu kartu: tanggal, waktu, metode di atas; tabel menu; total, uang diterima, kembalian di bawah. Baris bawah tabel bernama "Jumlah" supaya tidak ada dua "Total".

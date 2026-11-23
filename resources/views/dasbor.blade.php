@@ -139,7 +139,7 @@
                     <span class="fw-semibold">Penjualan harian, 14 hari terakhir</span>
                     <span class="small text-body-secondary fw-normal">
                         @if ($tertinggi['nilai'] > 0)
-                            Tertinggi {{ rupiah($tertinggi['nilai']) }} ({{ $tertinggi['tanggal'] }})
+                            Tertinggi {{ rupiah($tertinggi['nilai']) }} ({{ $tertinggi['singkat'] }})
                         @else
                             Belum ada penjualan
                         @endif
@@ -176,10 +176,12 @@
         </div>
     </div>
 
-    {{-- Baris 2: ringkasan bulan (1/3) dan bahan baku menipis (2/3) --}}
+    {{-- Baris 2: ringkasan bulan (1/3) dan bahan baku menipis (2/3), mulai layar 1200px.
+         Di bawah 1200px keduanya bertumpuk penuh, karena label ringkasan tidak boleh pindah baris
+         dan sepertiga lebar tidak cukup untuk "Biaya operasional" beserta angkanya. --}}
     <div class="row g-bagian jarak-bagian">
         {{-- Ringkasan bulan berjalan (dipertahankan). Angka rata kanan supaya digitnya sejajar. --}}
-        <div class="col-lg-4">
+        <div class="col-xl-4">
             <div class="card h-100" id="kartu-ringkasan-bulan">
                 <div class="card-header d-flex justify-content-between align-items-center gap-2">
                     <span class="fw-semibold">Ringkasan {{ $namaBulan }}</span>
@@ -189,16 +191,16 @@
                     <table class="table table-borderless mb-0">
                         <tbody>
                             <tr>
-                                <td class="ps-0 text-body-secondary">Penjualan</td>
-                                <td class="pe-0 text-end fw-semibold">{{ rupiah($bulanIni['totalPenjualan']) }}</td>
+                                <td class="ps-0 text-body-secondary text-nowrap">Penjualan</td>
+                                <td class="pe-0 text-end fw-semibold text-nowrap">{{ rupiah($bulanIni['totalPenjualan']) }}</td>
                             </tr>
                             <tr>
-                                <td class="ps-0 text-body-secondary">Laba Kotor</td>
-                                <td class="pe-0 text-end fw-semibold">{{ rupiah($bulanIni['labaKotor']) }}</td>
+                                <td class="ps-0 text-body-secondary text-nowrap">Laba kotor</td>
+                                <td class="pe-0 text-end fw-semibold text-nowrap">{{ rupiah($bulanIni['labaKotor']) }}</td>
                             </tr>
                             <tr>
-                                <td class="ps-0 text-body-secondary">Biaya Operasional</td>
-                                <td class="pe-0 text-end fw-semibold">{{ rupiah($bulanIni['totalBiaya']) }}</td>
+                                <td class="ps-0 text-body-secondary text-nowrap">Biaya operasional</td>
+                                <td class="pe-0 text-end fw-semibold text-nowrap">{{ rupiah($bulanIni['totalBiaya']) }}</td>
                             </tr>
                             {{-- Laba bersih: angka hijau. Rugi: warna teks biasa dengan tanda minus dan lencana kuning "Rugi"
                                  (bukan merah, karena merah hanya untuk stok, galat, dan hapus).
@@ -206,10 +208,11 @@
                                  Laba Kotor - Biaya Operasional di atas sama persis dengan angka ini. --}}
                             @php $rugiBulanIni = $bulanIni['labaBersih'] < 0; @endphp
                             <tr class="border-top">
-                                <td class="ps-0 pt-3 pb-0 fw-semibold">Laba Bersih</td>
-                                <td class="pe-0 pt-3 pb-0 text-end">
+                                <td class="ps-0 pt-3 pb-0 fw-semibold text-nowrap">Laba bersih</td>
+                                <td class="pe-0 pt-3 pb-0 text-end text-nowrap">
                                     @if ($rugiBulanIni)
-                                        <span class="badge lencana-rugi me-1">Rugi</span>
+                                        {{-- Lencana di atas angka supaya baris tidak melebar keluar kartu --}}
+                                        <span class="badge lencana-rugi d-inline-block mb-1">Rugi</span><br>
                                         <span class="fs-5 fw-bold text-nowrap">{{ rupiah($bulanIni['labaBersih']) }}</span>
                                     @else
                                         <span class="fs-5 fw-bold text-nowrap angka-laba">{{ rupiah($bulanIni['labaBersih']) }}</span>
@@ -226,7 +229,7 @@
         </div>
 
         {{-- Daftar bahan baku menipis, dengan bilah sisa stok terhadap minimum --}}
-        <div class="col-lg-8">
+        <div class="col-xl-8">
             <div class="card h-100">
                 <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <span class="fw-semibold">Bahan baku menipis</span>
@@ -310,7 +313,7 @@
         // Warna diambil dari variabel CSS di layout, supaya sama dengan palet aplikasi.
         const gaya = getComputedStyle(document.documentElement);
         const warnaPrimary = gaya.getPropertyValue('--primary').trim();     // batang hari ini
-        const warnaBiruAwan = gaya.getPropertyValue('--biru-awan').trim();  // batang hari lain
+        const warnaBatang = gaya.getPropertyValue('--batang-grafik').trim(); // batang hari lain
         const warnaTeks = gaya.getPropertyValue('--teks').trim();
         const warnaTeksMuted = gaya.getPropertyValue('--teks-muted').trim();
         const indeksHariIni = dataGrafik.nilai.length - 1;
@@ -345,7 +348,7 @@
                     datasets: [{
                         label: 'Penjualan',
                         data: dataGrafik.nilai,
-                        backgroundColor: dataGrafik.nilai.map((_, i) => i === indeksHariIni ? warnaPrimary : warnaBiruAwan),
+                        backgroundColor: dataGrafik.nilai.map((_, i) => i === indeksHariIni ? warnaPrimary : warnaBatang),
                         hoverBackgroundColor: warnaPrimary, // batang yang disorot ikut biru tua
                         // Sudut atas batang membulat, bawah tetap rata di sumbu
                         borderRadius: { topLeft: 6, topRight: 6, bottomLeft: 0, bottomRight: 0 },

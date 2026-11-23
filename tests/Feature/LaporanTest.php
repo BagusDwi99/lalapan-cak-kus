@@ -127,7 +127,7 @@ class LaporanTest extends TestCase
         // Dashboard (sejak tahap 2 tampilan baru): rugi ditulis dengan tanda minus dan lencana kuning "Rugi",
         // angkanya bukan merah. Tab Laba Rugi tetap "Rugi Bersih" tanpa minus.
         $html = preg_replace('/\s+/', ' ', $this->actingAs($this->owner)->get('/dasbor')->assertOk()->getContent());
-        $this->assertStringContainsString('<span class="badge lencana-rugi me-1">Rugi</span> <span class="fs-5 fw-bold text-nowrap">-Rp50.000</span>', $html);
+        $this->assertStringContainsString('<span class="badge lencana-rugi d-inline-block mb-1">Rugi</span><br> <span class="fs-5 fw-bold text-nowrap">-Rp50.000</span>', $html);
         $this->actingAs($this->owner)->get('/laporan?tab=laba-rugi&bulan=11&tahun=2026')
             ->assertSee('Rugi Bersih')->assertDontSee('-Rp50.000');
     }

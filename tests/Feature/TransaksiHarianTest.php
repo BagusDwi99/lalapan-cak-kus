@@ -102,6 +102,57 @@ class TransaksiHarianTest extends TestCase
             ->assertSee('Belum tutup buku')->assertDontSee('/transaksi-harian/tutup-buku', false)
             ->getContent();
         $this->assertSame(0, substr_count(mb_strtolower(str_replace('Stok &amp; Laba', '', $html)), 'laba'));
+        // Kasir tidak mendapat panel Tutup Buku sama sekali
+        $this->assertStringNotContainsString('panel-tutup-buku', $html);
+
+        // Rincian transaksi: kolom HPP dan laba kotor hanya untuk owner
+        $id = \App\Models\Transaksi::first()->id;
+        $this->actingAs($this->owner)->get('/transaksi/' . $id)->assertOk()->assertSee('HPP / porsi')->assertSee('Laba kotor');
+        $rincian = $this->actingAs($this->kasir)->get('/transaksi/' . $id)->assertOk()->assertDontSee('HPP')->getContent();
+        $this->assertSame(0, substr_count(mb_strtolower(str_replace('Stok &amp; Laba', '', $rincian)), 'laba'));
+    }
+
+    public function test_tombol_tutup_buku_hanya_pada_tanggal_yang_dapat_ditutup(): void
+    {
+        $tombol = 'data-bs-target="#modal-tutup-buku"';
+        $kemarin = today()->subDay()->toDateString();
+        $this->actingAs($this->owner);
+
+        // Hari ini tanpa transaksi: tidak ada tombol, ada penjelasan
+        $this->get('/transaksi-harian')->assertOk()->assertDontSee($tombol, false)
+            ->assertSee('Belum ada transaksi pada tanggal ini, jadi belum ada yang perlu ditutup.');
+
+        // Hari ini dengan transaksi: tombol ada, dan menjadi satu-satunya tombol utama di halaman
+        $this->catatTransaksi(today()->toDateString());
+        $html = $this->get('/transaksi-harian')->assertOk()->assertSee($tombol, false)
+            ->assertSee('<span class="badge lencana-kuning" id="status-tutup-buku">Belum tutup buku</span>', false)
+            ->getContent();
+        // Di luar modal konfirmasi (tombol di dalam modal baru tampil setelah tombol panel ditekan)
+        $halaman = strstr($html, 'id="modal-tutup-buku"', true);
+        $this->assertSame(1, substr_count($halaman, 'btn btn-primary'));
+
+        // Sudah ditutup: tombol hilang, lencana hijau
+        $this->post('/transaksi-harian/tutup-buku', ['tanggal' => today()->toDateString()]);
+        $this->get('/transaksi-harian')->assertOk()->assertDontSee($tombol, false)
+            ->assertSee('<span class="badge lencana-hijau" id="status-tutup-buku">Sudah tutup buku</span>', false)
+            ->assertSee('Angka di bawah dibekukan.');
+
+        // Tanggal lalu dengan transaksi dan belum ditutup: tombol ada
+        $this->catatTransaksi($kemarin);
+        $this->get('/transaksi-harian?tanggal=' . $kemarin)->assertOk()->assertSee($tombol, false);
+    }
+
+    public function test_tabel_transaksi_berisi_porsi_metode_dan_baris_total(): void
+    {
+        $this->catatTransaksi(today()->toDateString());
+        $this->catatTransaksi(today()->toDateString());
+
+        $html = preg_replace('/\s+/', ' ', $this->actingAs($this->kasir)->get('/transaksi-harian')->assertOk()->getContent());
+        $this->assertStringContainsString('<div class="fw-semibold">2 porsi</div>', $html);
+        $this->assertStringContainsString('<span class="badge lencana-qris">QRIS</span>', $html);
+        $this->assertStringContainsString('>Rincian</a>', $html);
+        // Baris total: 2 transaksi, 4 porsi, Rp20.000
+        $this->assertMatchesRegularExpression('/<tfoot> <tr> <td>Total, 2 transaksi<\/td> <td>4 porsi<\/td> <td><\/td> <td class="text-end text-nowrap">Rp20\.000<\/td>/', $html);
     }
 
     public function test_alamat_lama_dialihkan(): void

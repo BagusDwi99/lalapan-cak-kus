@@ -143,7 +143,13 @@ class DasborService
         // Hari tertinggi (jika sama, yang paling baru) dan nilai terendah.
         $tertinggi = max($hasil['nilai']);
         $indeksTertinggi = max(array_keys($hasil['nilai'], $tertinggi));
-        $hasil['tertinggi'] = ['nilai' => $tertinggi, 'tanggal' => $hasil['tanggal'][$indeksTertinggi]];
+        // 'singkat' untuk kepala kartu, contoh "21 Nov"; 'tanggal' lengkap untuk aria-label.
+        $hariTertinggi = $awal->copy()->addDays($indeksTertinggi);
+        $hasil['tertinggi'] = [
+            'nilai' => $tertinggi,
+            'tanggal' => $hasil['tanggal'][$indeksTertinggi],
+            'singkat' => $hariTertinggi->locale('id')->translatedFormat('j M'),
+        ];
         $hasil['terendah'] = min($hasil['nilai']);
         $hasil['awal'] = $awal->format('d/m/Y');
         $hasil['akhir'] = $akhir->format('d/m/Y');

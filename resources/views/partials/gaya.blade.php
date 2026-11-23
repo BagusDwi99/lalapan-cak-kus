@@ -34,6 +34,7 @@
             --teks-muted: #586470;
             --primary: #0E5E8C;
             --biru-awan: #BFDDF0;        /* garis tombol garis biru dan kotak informasi */
+            --batang-grafik: #5E93B8;    /* batang grafik selain hari ini (3,31:1 di putih, objek grafis WCAG 1.4.11) */
             --danger: #B42318;
             --hijau: #1E6B3A;
             --hijau-tipis: #E7F4EC;
@@ -336,6 +337,28 @@
         /* Lencana cara bayar di riwayat transaksi */
         .lencana-tunai    { background: var(--hijau-tipis); color: var(--hijau); font-weight: 600; }
         .lencana-qris     { background: var(--primary-tipis); color: var(--primary); font-weight: 600; }
+        /* Lencana status tutup buku (Kasir, Transaksi Harian): hijau = aman/sudah, kuning = perlu perhatian */
+        .lencana-hijau    { background: var(--hijau-tipis); color: var(--hijau); border: 1px solid #BFDCC8; }
+        .lencana-kuning   { background: #FDF6E3; color: #7A5C18; border: 1px solid #E8D9A8; }
+        .lencana-status   { --bs-badge-font-size: 13px; --bs-badge-padding-y: .5em; --bs-badge-padding-x: .9em; }
+
+        /* ---------- Tombol bersegmen (penyaring Semua | ... ): latar --latar-segmen, pilihan aktif putih teks biru ----------
+           Dipakai dengan <button aria-pressed> (penyaring di halaman) atau <a aria-current> (penyaring lewat alamat). */
+        .segmen { display: inline-flex; gap: 2px; padding: 3px; background: var(--latar-segmen); border-radius: 10px; max-width: 100%; }
+        .segmen-pilihan {
+            display: inline-flex; align-items: center; justify-content: center; min-height: 38px; padding: 0 14px;
+            border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--teks);
+            font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap;
+        }
+        .segmen-pilihan:hover { color: var(--primary); }
+        .segmen-pilihan[aria-pressed="true"], .segmen-pilihan[aria-current] {
+            background: #fff; color: var(--primary); border-color: var(--card-border); font-weight: 700;
+        }
+        .segmen-pilihan:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+        @media (max-width: 767.98px) {
+            .segmen { display: flex; }
+            .segmen-pilihan { flex: 1 1 0; min-height: 44px; padding: 0 8px; }
+        }
 
         /* Keterangan tabel kosong, di tengah */
         /* Selektor dibuat lebih kuat dari aturan warna sel tabel bawaan Bootstrap */

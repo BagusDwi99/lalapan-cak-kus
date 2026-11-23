@@ -31,6 +31,12 @@ class KasirController extends Controller
                 // dihitung di model Menu. Setelah itu sisa porsi, label Habis, dan teks peringatan
                 // dihitung ulang di browser sesuai isi keranjang.
                 'porsiMaksimal' => $menu->hitungPorsiMaksimal(),
+                // Bahan pembatas saat halaman dibuka (nama, satuan, stok), untuk teks "hampir habis" di kartu.
+                'pembatas' => ($pembatas = $menu->bahanPembatas()) ? [
+                    'nama' => $pembatas->nama,
+                    'satuan' => $pembatas->satuan,
+                    'stok' => (float) $pembatas->stok,
+                ] : null,
                 // Komposisi: bahan apa saja dan berapa per porsi, untuk menghitung batas jumlah di keranjang.
                 'komposisi' => $menu->bahanBaku->map(fn ($bahan) => [
                     'bahan_baku_id' => $bahan->id,
@@ -51,7 +57,7 @@ class KasirController extends Controller
         return view('kasir.index', [
             'daftarMenu' => $daftarMenu,
             'daftarBahan' => $daftarBahan,
-            // Jika hari ini sudah ditutup buku, tombol Simpan dinonaktifkan sejak awal.
+            // Jika hari ini sudah ditutup buku, tombol Bayar dinonaktifkan sejak awal.
             'sudahTutupBuku' => TutupBuku::whereDate('tanggal', today())->exists(),
             // Jika penyimpanan gagal (misalnya stok tidak cukup), isi keranjang dikembalikan
             // dari data formulir sebelumnya, supaya kasir tidak perlu memilih ulang.

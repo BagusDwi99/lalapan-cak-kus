@@ -84,16 +84,18 @@ laba bersih = laba kotor - biaya operasional, dihitung per periode bulanan
   (Transaksi::hitungKembalian()). Menyimpan nilai turunan berisiko tidak cocok.
 - Total dihitung ulang di server (TransaksiService). Pembayaran tunai ditolak jika
   uang_diterima kurang dari total. Untuk QRIS uang_diterima disimpan null.
-- Alur di halaman kasir: pop up Cara Pembayaran -> Ringkasan Pesanan -> simpan ->
-  pop up Transaksi Berhasil.
+- Alur di halaman kasir: tombol Bayar di panel pesanan -> pop up Cara Pembayaran -> Ringkasan Pesanan
+  -> simpan -> pop up Transaksi Berhasil. Tombol cepat Uang Pas, 50.000, 100.000 mengganti isi Uang Diterima;
+  50.000 dan 100.000 hanya muncul jika nominalnya >= total.
 
 ## Dua jenis peringatan stok (jangan dicampur)
 - Kartu menu di halaman Kasir (untuk MENJUAL): memakai sisa porsi menu, yaitu
   stok dikurangi isi keranjang, dibagi pemakaian per porsi, diambil bahan yang
-  paling cepat habis (bahan pembatas). Kartu merah jika sisa porsi <= 5
-  (konstanta BATAS_PORSI_MENIPIS di kasir/index.blade.php), dengan teks
-  "Sisa ±N porsi — <bahan pembatas> tersisa <stok> <satuan>". Hanya bahan
-  pembatas yang boleh disebut. Sisa porsi 0 -> kartu Habis.
+  paling cepat habis (bahan pembatas, Menu::bahanPembatas() untuk keadaan awal). Sisa porsi SELALU tampil:
+  lebih dari 5 "Sisa N porsi" (redup); 1 sampai 5 kartu bergaris merah dengan "Sisa N porsi, hampir habis"
+  (merah tebal) dan "<bahan pembatas> tersisa <stok> <satuan>" ($BATAS_PORSI_MENIPIS di kasir/index.blade.php,
+  dipakai Blade dan JavaScript); 0 kartu Habis; menu tanpa resep "Resep belum diisi". Hanya bahan
+  pembatas yang boleh disebut.
 - Pop up saat tutup buku dan penanda bahan baku lainnya (untuk BELANJA):
   memakai stok <= stok_minimum per bahan.
 
@@ -166,10 +168,13 @@ Pakai istilah ini persis, jangan diganti sinonim:
 ## Transaksi Harian dan tutup buku
 - Halaman /transaksi-harian menggabungkan riwayat transaksi dan tutup buku. Alamat lama
   /transaksi, /riwayat-transaksi, dan /tutup-buku dialihkan ke sana. Rincian tetap /transaksi/{id}.
-- Ringkasan hari itu: jumlah transaksi, total penjualan, tunai, QRIS; laba kotor khusus owner.
+- Ringkasan hari itu: total penjualan, tunai, QRIS, jumlah transaksi; laba kotor khusus owner.
+- Tampilan (tahap 3): navigasi tanggal, penyaring cara bayar bersegmen, cari total; tabel Waktu, Pesanan (porsi),
+  Metode, Total, Rincian dengan baris total semua transaksi yang cocok dengan filter. Panel Tutup Buku khusus owner
+  di samping tabel (di atas tabel pada layar sempit); kasir hanya melihat lencana status. "Transaksi Baru" tombol garis.
 - Tanggal yang boleh ditutup (dicek di TutupBukuController): hari ini atau sebelumnya,
-  belum pernah ditutup, dan punya minimal satu transaksi. Tombol hanya untuk owner,
-  lewat modal konfirmasi (fokus awal Kembali). Setelah berhasil, pop up stok minimum tampil.
+  belum pernah ditutup, dan punya minimal satu transaksi. Tombol hanya untuk owner dan HANYA tampil
+  pada tanggal yang dapat ditutup, lewat modal konfirmasi (fokus awal Kembali). Setelah berhasil, pop up stok minimum tampil.
 - Tanggal yang sudah ditutup menampilkan angka yang dibekukan dari tabel tutup_buku.
 - Owner melihat pemberitahuan tanggal sebelumnya yang punya transaksi tetapi belum ditutup
   (lima terbaru, dengan tautan ke tiap tanggal).
@@ -254,7 +259,9 @@ Pakai istilah ini persis, jangan diganti sinonim:
   Isi Dashboard (tahap 2 tampilan baru): pita tutup buku; tiga kartu (penjualan hari ini dengan pembanding
   kemarin: naik lencana hijau, turun lencana netral, sama, atau "Kemarin belum ada penjualan"; transaksi dan porsi
   hari ini; bahan menipis); grafik batang 14 hari; menu terlaris; ringkasan bulan (laba bersih hijau, rugi dengan
-  minus dan lencana kuning "Rugi", bukan merah); tabel bahan menipis dengan bilah sisa terhadap minimum.
+  minus dan lencana kuning "Rugi" di atas angka, bukan merah; label huruf kecil, tidak pindah baris); tabel bahan
+  menipis dengan bilah sisa terhadap minimum. Baris kedua (ringkasan + menipis) dibagi 1/3 + 2/3 mulai 1200px.
+  Grafik: batang selain hari ini --batang-grafik (#5E93B8); kepala "Tertinggi RpX (21 Nov)".
   Kartu laba kotor hari ini sudah dihapus. Semua angka dihitung di DasborService, bukan di Blade.
 - Semua halaman lain khusus owner: Bahan Baku, Menu, Barang Masuk,
   Biaya Operasional, Prediksi, Laporan (termasuk tab Laba Rugi), termasuk formulir tambah/ubah

@@ -99,6 +99,17 @@ class Menu extends Model
     }
 
     /**
+     * Bahan pembatas: bahan yang paling cepat habis, yaitu bahan yang menentukan porsi maksimal.
+     * Dipakai kartu menu di halaman Kasir ("Bebek tersisa 3 potong"). Jika dua bahan sama-sama
+     * terkecil, diambil yang pertama di resep (sama dengan perhitungan di browser).
+     * Hasil null jika menu belum punya komposisi.
+     */
+    public function bahanPembatas(): ?BahanBaku
+    {
+        return $this->bahanBaku->sortBy(fn ($bahan) => self::porsiDariBahan($bahan))->first();
+    }
+
+    /**
      * Menghitung HPP satu porsi menu ini dari harga rata-rata bahan bakunya.
      *
      * Rumus:

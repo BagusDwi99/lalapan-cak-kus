@@ -159,9 +159,27 @@ class DasborTest extends TestCase
         BiayaOperasional::create(['jenis' => 'bulanan', 'nama' => 'Sewa Tempat', 'jumlah' => 100000, 'tanggal' => '2026-11-01']);
 
         $kartu = $this->kartu($this->dashboard()->getContent(), 'kartu-ringkasan-bulan', 'Laba bersih bulan ini dihitung');
-        $this->assertStringContainsString('<span class="badge lencana-rugi me-1">Rugi</span>', $kartu);
+        $this->assertStringContainsString('<span class="badge lencana-rugi d-inline-block mb-1">Rugi</span>', $kartu);
         $this->assertStringContainsString('-Rp80.000', $kartu); // tanpa HPP (transaksi uji tanpa detail): 20.000 - 100.000
         $this->assertStringNotContainsString('danger', $kartu);
+    }
+
+    public function test_tanggal_tertinggi_singkat_dan_label_ringkasan_huruf_kecil(): void
+    {
+        // Dimasukkan langsung dengan tanggal murni (yyyy-mm-dd) seperti kolom DATE di MySQL. Lewat model,
+        // SQLite menyimpan "2026-11-17 00:00:00" sehingga tidak cocok dengan pengelompokan per tanggal di grafik.
+        foreach (['2026-11-17' => 57000, '2026-11-18' => 20000] as $tanggal => $total) {
+            \Illuminate\Support\Facades\DB::table('transaksi')->insert(['tanggal' => $tanggal, 'total' => $total, 'metode_pembayaran' => 'qris',
+                'uang_diterima' => null, 'user_id' => $this->owner->id, 'created_at' => now(), 'updated_at' => now()]);
+        }
+
+        $html = preg_replace('/\s+/', ' ', $this->dashboard()->getContent());
+        $this->assertStringContainsString('Tertinggi Rp57.000 (17 Nov)', $html);
+        $kartu = $this->kartu($html, 'kartu-ringkasan-bulan', 'Laba bersih bulan ini dihitung');
+        foreach (['Laba kotor', 'Biaya operasional', 'Laba bersih'] as $label) {
+            $this->assertStringContainsString('text-nowrap">' . $label . '</td>', $kartu);
+        }
+        $this->assertStringNotContainsString('Biaya Operasional', $kartu);
     }
 
     public function test_laba_bersih_berwarna_hijau(): void
@@ -169,6 +187,6 @@ class DasborTest extends TestCase
         $this->penjualan('2026-11-10', 300000);
         BiayaOperasional::create(['jenis' => 'bulanan', 'nama' => 'Sewa Tempat', 'jumlah' => 100000, 'tanggal' => '2026-11-01']);
 
-        $this->dashboard()->assertSee('<span class="fs-5 fw-bold text-nowrap angka-laba">Rp200.000</span>', false)->assertDontSee('lencana-rugi me-1', false);
+        $this->dashboard()->assertSee('<span class="fs-5 fw-bold text-nowrap angka-laba">Rp200.000</span>', false)->assertDontSee('lencana-rugi d-inline-block', false);
     }
 }

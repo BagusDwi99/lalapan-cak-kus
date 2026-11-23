@@ -42,15 +42,24 @@ class TransaksiController extends Controller
 
         // 2. Daftar transaksi hari itu, terbaru di atas, 20 per halaman.
         //    detailTransaksi.menu ikut dimuat untuk ringkasan pesanan ("Ayam Goreng ×2, ...").
-        $daftarTransaksi = Transaksi::query()
-            ->with('detailTransaksi.menu')
+        $queryTabel = Transaksi::query()
             ->whereDate('tanggal', $tanggal)
             ->when($metode, fn ($query) => $query->where('metode_pembayaran', $metode))
-            ->when($total !== null, fn ($query) => $query->where('total', $total))
+            ->when($total !== null, fn ($query) => $query->where('total', $total));
+
+        $daftarTransaksi = (clone $queryTabel)
+            ->with('detailTransaksi.menu')
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->paginate(20)
             ->withQueryString();
+
+        // Baris total di bawah tabel: semua transaksi yang cocok dengan filter (bukan hanya halaman ini).
+        $totalTabel = [
+            'jumlah' => (clone $queryTabel)->count(),
+            'nilai' => (float) (clone $queryTabel)->sum('total'),
+            'porsi' => (int) DetailTransaksi::whereIn('transaksi_id', (clone $queryTabel)->select('id'))->sum('jumlah'),
+        ];
 
         // 3. Ringkasan hari itu, mengikuti filter metode. Satu query: jumlah dan total per cara bayar.
         $perMetode = Transaksi::query()
@@ -89,6 +98,11 @@ class TransaksiController extends Controller
             'tunai' => (float) ($hariItu['tunai']->nilai ?? 0),
             'qris' => (float) ($hariItu['qris']->nilai ?? 0),
         ];
+        // Laba kotor seluruh hari itu (tanpa filter) untuk panel Tutup Buku, khusus owner.
+        if ($tampilkanLaba) {
+            $ringkasanHariItu['laba'] = (float) DetailTransaksi::whereHas('transaksi', fn ($query) => $query
+                ->whereDate('tanggal', $tanggal))->sum('laba_kotor');
+        }
 
         // 5. Khusus owner: tanggal sebelum hari ini yang punya transaksi tetapi belum tutup buku.
         //    Urut dari yang terbaru. Ditampilkan sebagai pemberitahuan dengan tautan ke tiap tanggal.
@@ -107,6 +121,7 @@ class TransaksiController extends Controller
 
         return view('transaksi.index', [
             'daftarTransaksi' => $daftarTransaksi,
+            'totalTabel' => $totalTabel,
             'ringkasan' => $ringkasan,
             'tampilkanLaba' => $tampilkanLaba,
             'tutupBuku' => $tutupBuku,

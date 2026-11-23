@@ -18,7 +18,7 @@
                         @if ($bahanMenipis->isNotEmpty())
                             <p>Bahan baku berikut stoknya sudah kurang dari atau sama dengan stok minimum:</p>
                             <table class="table table-sm align-middle mb-0">
-                                <thead class="table-light">
+                                <thead>
                                     <tr>
                                         <th>Bahan Baku</th>
                                         <th class="text-end">Stok Saat Ini</th>
@@ -46,7 +46,7 @@
                     </div>
                     <div class="modal-footer">
                         <a href="/barang-masuk/create" class="btn btn-primary">Ke Halaman Barang Masuk</a>
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Tutup</button>
                     </div>
                 </div>
             </div>
