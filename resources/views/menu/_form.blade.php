@@ -1,7 +1,7 @@
 {{--
     Isian formulir yang dipakai bersama oleh halaman tambah dan ubah menu.
     Variabel: $menu, $komposisi (baris-baris komposisi), $daftarBahan (bahan baku beserta harga rata-ratanya),
-    $labelSimpan (tulisan tombol simpan).
+    $labelSimpan (tulisan tombol simpan), $ringkasanAwal (mode ubah: harga, modal, untung, persen dari server).
     Halaman ini khusus owner, jadi harga rata-rata bahan boleh dikirim ke browser untuk menghitung modal.
 --}}
 @php
@@ -17,193 +17,212 @@
 
 {{-- Gaya khusus formulir menu --}}
 <style>
+    /* Tata letak: dua kolom di layar >= 1200px (kiri: Data menu dan Komposisi; kanan: Ringkasan per porsi
+       yang menempel saat digulir). Di layar lebih kecil satu kolom, ringkasan di bawah komposisi. */
+    .tata-menu { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; max-width: 1180px; }
+    @media (min-width: 1200px) {
+        .tata-menu { grid-template-columns: minmax(0, 1fr) 340px; }
+        .kolom-ringkasan { position: sticky; top: 24px; }
+    }
+
     /* Label isian di baris komposisi: tidak terlihat di layar lebar (sudah ada judul kolom),
        tetap dibaca pembaca layar, dan terlihat di HP saat tabel bertumpuk */
     .label-baris { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-    /* Lebar tetap untuk kolom kecil, sisanya untuk nama bahan (kartu formulir hanya 640px) */
+    /* Lebar tetap untuk kolom kecil, sisanya untuk nama bahan */
     .tabel-komposisi .kol-modal { width: 125px; text-align: right; }
-    .tabel-komposisi .kol-jumlah { width: 190px; }
+    .tabel-komposisi .kol-jumlah { width: 200px; }
     /* Kotak satuan selebar tetap (muat "bungkus"), supaya semua kotak input jumlah sama lebar */
     .tabel-komposisi .satuan-bahan { flex: 0 0 88px; justify-content: center; }
-    .tabel-komposisi .kol-hapus { width: 76px; text-align: right; }
+    .tabel-komposisi .kol-hapus { width: 92px; text-align: right; }
     .tabel-komposisi td { vertical-align: top; }
-    .tabel-komposisi .modal-baris { display: inline-block; padding-top: 7px; }
+    .tabel-komposisi .modal-baris { display: inline-block; padding-top: 10px; font-weight: 600; }
     /* Harga rata-rata bahan masih 0: teks peringatan kuning kalem (tidak memblokir) */
-    .teks-belum-ada-harga { color: #7A5C18; font-size: 13px; padding-top: 0 !important; }
+    .teks-belum-ada-harga { color: #7A5C18; font-size: 13px; font-weight: 400 !important; padding-top: 0 !important; }
     /* Peringatan takaran tidak wajar (kg/liter >= 1 per porsi): kuning kalem, tidak memblokir simpan.
        Garis bawah baris isian dihapus saat peringatan tampil, supaya peringatan menyatu dengan barisnya. */
     .peringatan-takaran { padding: 8px 12px; font-size: 13px; border-radius: 8px; background: #FDF6E3; color: #7A5C18; border: 1px solid #E8D9A8; }
     .tabel-komposisi .baris-takaran > td { padding-top: 0; }
     .baris-komposisi:has(> .baris-takaran:not([hidden])) > .baris-utama > td { border-bottom: 0; }
+    /* Tabel komposisi di dalam kartu: tepi kiri-kanan sejajar dengan padding kartu */
+    .tabel-komposisi :is(th, td):first-child { padding-left: 20px; }
+    .tabel-komposisi :is(th, td):last-child { padding-right: 20px; }
 
     /* Kotak centang Masih dijual: label ikut bisa diklik, target sentuh minimal 44px */
     .kotak-dijual .form-check-label { min-height: 44px; display: inline-flex; align-items: center; cursor: pointer; }
     .kotak-dijual .form-check-input { margin-top: 14px; }
 
-    /* Ringkasan modal dan untung */
-    .ringkasan-menu { background: var(--page-bg); border: 1px solid var(--card-border); border-radius: 8px; padding: 14px 16px; }
+    /* Ringkasan per porsi */
     .ringkasan-menu dl { margin: 0; }
-    .ringkasan-menu .baris { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
+    .ringkasan-menu .baris { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 6px 0; }
     .ringkasan-menu dt { font-weight: 400; color: var(--teks-muted); }
-    .ringkasan-menu dd { margin: 0; font-weight: 600; text-align: right; }
+    .ringkasan-menu dd { margin: 0; font-weight: 700; text-align: right; white-space: nowrap; }
+    .ringkasan-menu .baris-untung { border-top: 1px solid var(--garis-pemisah); margin-top: 6px; padding-top: 12px; }
+    .ringkasan-menu .baris-untung dt { color: var(--teks); font-weight: 700; }
+    .ringkasan-menu .angka-untung { font-size: 26px; font-weight: 800; letter-spacing: -.01em; }
     .ringkasan-menu .rugi { color: var(--danger); }
     .catatan-belum-lengkap { padding: 8px 12px; border-radius: 8px; background: #FDF6E3; color: #7A5C18; border: 1px solid #E8D9A8; }
-
-    /* Layar lebar (>= 1200px): ringkasan pindah ke kolom kanan dan tetap terlihat saat halaman digulir (sticky).
-       Semua isian ada di kolom kiri. grid-row span 20 membuat ringkasan menempati seluruh tinggi kolom kiri,
-       sehingga bisa "menempel" sepanjang formulir. Di layar kecil ringkasan tetap di bawah tabel komposisi. */
-    @media (min-width: 1200px) {
-        .kartu-form.kartu-form-menu { max-width: 1040px; }
-        .tata-letak-menu { display: grid; grid-template-columns: minmax(0, 1fr) 320px; column-gap: 32px; }
-        .tata-letak-menu > * { grid-column: 1; }
-        /* Tombol tidak melebar sepenuh kolom (bawaan grid meregangkan setiap isi kolom) */
-        .tata-letak-menu > #tombol-tambah-bahan { justify-self: start; }
-        .tata-letak-menu > .ringkasan-menu { grid-column: 2; grid-row: 1 / span 20; align-self: start; position: sticky; top: 24px; margin-bottom: 0 !important; }
-    }
 
     /* HP: setiap baris komposisi menjadi kartu bertumpuk dengan label terlihat */
     @media (max-width: 575.98px) {
         .tabel-komposisi thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
         .tabel-komposisi, .tabel-komposisi tbody, .tabel-komposisi tr, .tabel-komposisi td { display: block; width: auto !important; }
-        .tabel-komposisi .baris-komposisi { padding: 12px 0; border-bottom: 1px solid var(--card-border); }
+        .tabel-komposisi .baris-komposisi { padding: 12px 16px; border-bottom: 1px solid var(--card-border); }
         .tabel-komposisi td { border: 0 !important; padding: 4px 0 !important; text-align: left !important; }
         .label-baris { position: static; width: auto; height: auto; overflow: visible; clip: auto; display: block; margin-bottom: 4px; font-size: 13px; color: var(--teks-muted); }
         .tabel-komposisi .kol-modal { display: flex; justify-content: space-between; }
         .tabel-komposisi .kol-modal .label-baris { margin: 0; }
         .tabel-komposisi .modal-baris { padding-top: 0; text-align: right; }
-        .tabel-komposisi .tombol-hapus-baris { min-height: 44px; width: 100%; }
+        .tabel-komposisi .tombol-hapus-baris { width: 100%; }
     }
 </style>
 
-{{-- Pembungkus tata letak: satu kolom di layar kecil, dua kolom (isian | ringkasan) di layar >= 1200px --}}
-<div class="tata-letak-menu">
+@php
+    // Ringkasan awal dari server (mode ubah, dihitung di MenuController dengan Menu::hitungHppPerPorsi()).
+    // Setelah halaman terbuka, JavaScript menghitung ulang setiap kali harga atau komposisi berubah.
+    $awal = $ringkasanAwal ?? null;
+    $rugiAwal = $awal && $awal['untung'] < 0;
+    $tidakUntungAwal = $awal && $awal['untung'] <= 0;
+@endphp
 
-<div class="mb-3">
-    <label for="nama" class="form-label">Nama Menu</label>
-    <input type="text" id="nama" name="nama" value="{{ old('nama', $menu->nama) }}"
-           class="form-control @error('nama') is-invalid @enderror" autofocus>
-    @error('nama')
-        <div class="invalid-feedback">{{ $message }}</div>
-    @enderror
-</div>
+<div class="tata-menu">
+    {{-- ===== Kolom kiri: data menu dan komposisi ===== --}}
+    <div class="kolom-isian">
+        <section class="card jarak-bagian" aria-labelledby="judul-data-menu">
+            <div class="card-header"><h2 class="fs-6 mb-0" id="judul-data-menu">Data menu</h2></div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label for="nama" class="form-label">Nama menu</label>
+                    <input type="text" id="nama" name="nama" value="{{ old('nama', $menu->nama) }}"
+                           class="form-control @error('nama') is-invalid @enderror" autofocus>
+                    @error('nama')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                </div>
 
-<div class="mb-3">
-    <label for="kategori" class="form-label">Kategori</label>
-    {{-- Menu baru bawaannya "Menu Utama". Tambahan = topping berbayar, misalnya untuk bakso dan soto. --}}
-    @php $kategoriTerpilih = old('kategori', $menu->kategori ?? 'utama'); @endphp
-    <select id="kategori" name="kategori" class="form-select @error('kategori') is-invalid @enderror">
-        <option value="utama" @selected($kategoriTerpilih === 'utama')>Menu Utama</option>
-        <option value="tambahan" @selected($kategoriTerpilih === 'tambahan')>Tambahan</option>
-    </select>
-    @error('kategori')
-        <div class="invalid-feedback">{{ $message }}</div>
-    @enderror
-</div>
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-6">
+                        <label for="kategori" class="form-label">Kategori</label>
+                        {{-- Menu baru bawaannya "Menu Utama". Tambahan = topping berbayar, misalnya untuk bakso dan soto. --}}
+                        @php $kategoriTerpilih = old('kategori', $menu->kategori ?? 'utama'); @endphp
+                        <select id="kategori" name="kategori" class="form-select @error('kategori') is-invalid @enderror">
+                            <option value="utama" @selected($kategoriTerpilih === 'utama')>Menu Utama</option>
+                            <option value="tambahan" @selected($kategoriTerpilih === 'tambahan')>Tambahan</option>
+                        </select>
+                        @error('kategori')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+                    <div class="col-sm-6">
+                        <label for="harga_jual" class="form-label">Harga jual</label>
+                        {{-- Teks biasa tanpa panah: titik ribuan muncul saat diketik (13000 -> 13.000).
+                             Titiknya dibuang lagi di MenuRequest, jadi yang tersimpan angka murni 13000. --}}
+                        <div class="input-group has-validation">
+                            <span class="input-group-text">Rp</span>
+                            <input type="text" id="harga_jual" name="harga_jual" value="{{ $hargaAwal }}" inputmode="numeric" autocomplete="off"
+                                   placeholder="contoh: 13.000" class="form-control @error('harga_jual') is-invalid @enderror">
+                            @error('harga_jual')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+                    </div>
+                </div>
 
-<div class="mb-3">
-    <label for="harga_jual" class="form-label">Harga Jual</label>
-    {{-- Teks biasa tanpa panah: titik ribuan muncul saat diketik (13000 -> 13.000).
-         Titiknya dibuang lagi di MenuRequest, jadi yang tersimpan angka murni 13000. --}}
-    <div class="input-group has-validation" style="max-width: 260px;">
-        <span class="input-group-text">Rp</span>
-        <input type="text" id="harga_jual" name="harga_jual" value="{{ $hargaAwal }}" inputmode="numeric" autocomplete="off"
-               placeholder="contoh: 13.000" class="form-control @error('harga_jual') is-invalid @enderror">
-        @error('harga_jual')
-            <div class="invalid-feedback">{{ $message }}</div>
-        @enderror
+                <div class="form-check kotak-dijual mb-0">
+                    {{-- Isian tersembunyi "0" dikirim jika kotak tidak dicentang (kotak yang tidak dicentang tidak ikut terkirim) --}}
+                    <input type="hidden" name="dijual" value="0">
+                    <input type="checkbox" id="dijual" name="dijual" value="1" class="form-check-input" @checked($dijualAwal) aria-describedby="bantuan-dijual">
+                    <label for="dijual" class="form-check-label">Masih dijual</label>
+                    <div class="form-text mt-0" id="bantuan-dijual">
+                        Hapus centang untuk berhenti menjual menu ini. Menu tidak tampil di halaman Kasir, tetapi riwayat penjualannya tetap ada.
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="card" aria-labelledby="judul-komposisi">
+            <div class="card-header"><h2 class="fs-6 mb-0" id="judul-komposisi">Komposisi per porsi</h2></div>
+
+            @error('komposisi')
+                <div class="card-body pb-0"><div class="alert alert-danger py-2 mb-0">{{ $message }}</div></div>
+            @enderror
+
+            {{-- id daftar-komposisi ada di tabel: setiap baris komposisi adalah satu <tbody> (lihat _baris_komposisi) --}}
+            <table class="table mb-0 tabel-komposisi" id="daftar-komposisi">
+                <thead>
+                    <tr>
+                        <th scope="col">Bahan baku</th>
+                        <th scope="col" class="kol-jumlah">Jumlah per porsi</th>
+                        {{-- Modal baris memakai tanda ≈ karena dihitung dari modal per satuan saat ini --}}
+                        <th scope="col" class="kol-modal">Modal</th>
+                        <th scope="col" class="kol-hapus"><span class="visually-hidden">Hapus baris</span></th>
+                    </tr>
+                </thead>
+                @foreach ($komposisi as $i => $baris)
+                    @include('menu._baris_komposisi', ['i' => $i, 'baris' => $baris])
+                @endforeach
+            </table>
+
+            <div class="card-body border-top">
+                <button type="button" id="tombol-tambah-bahan" class="btn btn-outline-primary">Tambah Bahan</button>
+            </div>
+        </section>
     </div>
+
+    {{-- ===== Kolom kanan: ringkasan per porsi dan tombol Simpan =====
+         Terhitung langsung setiap kali harga jual atau komposisi berubah.
+         Rumus modal sama dengan Menu::hitungHppPerPorsi(): jumlah (pemakaian x harga rata-rata), dibulatkan 2 desimal. --}}
+    <aside class="kolom-ringkasan">
+        <section class="card ringkasan-menu" aria-labelledby="judul-ringkasan-menu">
+            <div class="card-header"><h2 class="fs-6 mb-0" id="judul-ringkasan-menu">Ringkasan per porsi</h2></div>
+            <div class="card-body">
+                <dl>
+                    <div class="baris"><dt>Harga jual</dt><dd id="ringkasan-harga">{{ $awal ? rupiah($awal['harga']) : '-' }}</dd></div>
+                    <div class="baris"><dt>Modal per porsi</dt><dd id="ringkasan-modal">{{ $awal ? rupiah($awal['modal']) : '-' }}</dd></div>
+                    {{-- Label berubah menjadi "Rugi ..." jika untung negatif (diatur JavaScript) --}}
+                    <div class="baris baris-untung">
+                        <dt id="label-untung">{{ $rugiAwal ? 'Rugi per porsi' : 'Untung per porsi' }}</dt>
+                        <dd id="ringkasan-untung" class="angka-untung {{ $rugiAwal ? 'rugi' : '' }}">{{ $awal ? rupiah(abs($awal['untung'])) : '-' }}</dd>
+                    </div>
+                    <div class="baris">
+                        <dt id="label-persen">{{ $rugiAwal ? 'Rugi dari harga jual' : 'Untung dari harga jual' }}</dt>
+                        <dd id="ringkasan-persen" class="{{ $rugiAwal ? 'rugi' : '' }}">{{ $awal ? abs($awal['persen']) . '%' : '-' }}</dd>
+                    </div>
+                </dl>
+                {{-- Contoh "Dari setiap Rp10.000 penjualan, untungnya sekitar Rp7.300." Diisi JavaScript dari persentase di atas. --}}
+                <p class="small mt-1 mb-0" id="ringkasan-per-10000" style="color: var(--teks-muted);"></p>
+                <p class="small catatan-belum-lengkap mt-2 mb-0 d-none" id="ringkasan-belum-lengkap">
+                    Ringkasan belum lengkap: ada bahan yang belum punya harga (belum ada barang masuk), jadi modal sebenarnya lebih besar.
+                </p>
+                {{-- Kotak peringatan merah jika harga jual di bawah (atau sama dengan) modal. Hanya peringatan, simpan tetap bisa. --}}
+                <div class="alert alert-danger mt-3 mb-0 {{ $tidakUntungAwal ? '' : 'd-none' }}" id="peringatan-rugi" role="status">
+                    @if ($rugiAwal)
+                        Harga jual lebih kecil dari modal. Menu ini rugi {{ rupiah(abs($awal['untung'])) }} per porsi.
+                    @elseif ($tidakUntungAwal)
+                        Harga jual sama dengan modal. Menu ini tidak menghasilkan untung.
+                    @endif
+                </div>
+                {{-- Modal tiap baris tampil dibulatkan ke rupiah, sedangkan total dijumlah dari angka sebelum dibulatkan --}}
+                <p class="small mt-3 mb-0" style="color: var(--teks-muted);">Modal per baris dibulatkan, sehingga jumlahnya bisa selisih Rp1 dari total.</p>
+                @if ($menu->exists)
+                    <p class="small mt-1 mb-0" style="color: var(--teks-muted);">
+                        Perubahan harga dan resep berlaku untuk transaksi berikutnya. Transaksi sebelumnya tidak berubah.
+                    </p>
+                @endif
+
+                <div class="d-grid gap-2 mt-3">
+                    <button type="submit" class="btn btn-primary">{{ $labelSimpan }}</button>
+                    <a href="/menu" class="btn btn-outline-secondary">Batal</a>
+                </div>
+            </div>
+        </section>
+    </aside>
 </div>
-
-<div class="mb-4 form-check kotak-dijual">
-    {{-- Isian tersembunyi "0" dikirim jika kotak tidak dicentang (kotak yang tidak dicentang tidak ikut terkirim) --}}
-    <input type="hidden" name="dijual" value="0">
-    <input type="checkbox" id="dijual" name="dijual" value="1" class="form-check-input" @checked($dijualAwal) aria-describedby="bantuan-dijual">
-    <label for="dijual" class="form-check-label">Masih dijual</label>
-    <div class="form-text mt-0" id="bantuan-dijual">
-        Hapus centang untuk berhenti menjual menu ini. Menu tidak tampil di halaman Kasir, tetapi riwayat penjualannya tetap ada.
-    </div>
-</div>
-
-<h2 class="h5">Komposisi Bahan Baku per Porsi</h2>
-
-@error('komposisi')
-    <div class="alert alert-danger py-2">{{ $message }}</div>
-@enderror
-
-{{-- id daftar-komposisi ada di tabel: setiap baris komposisi adalah satu <tbody> (lihat _baris_komposisi) --}}
-<table class="table mb-2 tabel-komposisi" id="daftar-komposisi">
-    <thead class="table-light">
-        <tr>
-            <th scope="col">Bahan Baku</th>
-            <th scope="col" class="kol-jumlah">Jumlah per Porsi</th>
-            {{-- "Perkiraan": angka di kolom ini memakai tanda ≈ karena dihitung dari harga rata-rata saat ini --}}
-            <th scope="col" class="kol-modal">Perkiraan Modal</th>
-            <th scope="col" class="kol-hapus"><span class="visually-hidden">Hapus baris</span></th>
-        </tr>
-    </thead>
-    @foreach ($komposisi as $i => $baris)
-        @include('menu._baris_komposisi', ['i' => $i, 'baris' => $baris])
-    @endforeach
-</table>
-
-<button type="button" id="tombol-tambah-bahan" class="btn btn-outline-primary btn-sm mb-4">Tambah Bahan</button>
-
-{{-- Ringkasan: terhitung langsung setiap kali harga jual atau komposisi berubah.
-     Rumus modal sama dengan Menu::hitungHppPerPorsi(): jumlah (pemakaian x harga rata-rata), dibulatkan 2 desimal. --}}
-<section class="ringkasan-menu mb-3" aria-labelledby="judul-ringkasan-menu">
-    <h3 class="fs-6 fw-semibold mb-2" id="judul-ringkasan-menu">Ringkasan per porsi</h3>
-    <dl>
-        <div class="baris"><dt>Harga Jual</dt><dd id="ringkasan-harga">-</dd></div>
-        <div class="baris"><dt>Modal per Porsi</dt><dd id="ringkasan-modal">-</dd></div>
-        {{-- Label berubah menjadi "Rugi ..." jika untung negatif (diatur JavaScript) --}}
-        <div class="baris"><dt id="label-untung">Untung per Porsi</dt><dd id="ringkasan-untung">-</dd></div>
-        <div class="baris"><dt id="label-persen">Untung dari harga jual</dt><dd id="ringkasan-persen">-</dd></div>
-    </dl>
-    {{-- Contoh "Dari setiap Rp10.000 penjualan, untungnya sekitar Rp7.300." Diisi JavaScript dari persentase di atas. --}}
-    <p class="small mt-1 mb-0" id="ringkasan-per-10000" style="color: var(--teks-muted);"></p>
-    <p class="small catatan-belum-lengkap mt-2 mb-0 d-none" id="ringkasan-belum-lengkap">
-        Ringkasan belum lengkap: ada bahan yang belum punya harga (belum ada barang masuk), jadi modal sebenarnya lebih besar.
-    </p>
-    <div class="alert alert-danger mt-2 mb-0 d-none" id="peringatan-rugi" role="status"></div>
-    {{-- Modal tiap baris tampil dibulatkan ke rupiah, sedangkan total dijumlah dari angka sebelum dibulatkan --}}
-    <p class="small mt-2 mb-0" style="color: var(--teks-muted);">Modal per baris dibulatkan, sehingga jumlahnya bisa selisih Rp1 dari total.</p>
-</section>
-
-@if ($menu->exists)
-    <p class="small mb-3" style="color: var(--teks-muted);">
-        Perubahan harga dan resep berlaku untuk transaksi berikutnya. Transaksi sebelumnya tidak berubah.
-    </p>
-@endif
-
-<div class="d-flex flex-wrap gap-2">
-    <button type="submit" class="btn btn-primary">{{ $labelSimpan }}</button>
-    <a href="/menu" class="btn btn-outline-secondary">Batal</a>
-</div>
-
-</div>{{-- akhir .tata-letak-menu --}}
 
 {{-- Cetakan baris kosong. Tidak tampil di layar; JavaScript menyalinnya
      setiap kali tombol "Tambah Bahan" ditekan. __INDEX__ diganti nomor baris. --}}
 <template id="template-baris">
     @include('menu._baris_komposisi', ['i' => '__INDEX__', 'baris' => []])
 </template>
-
-{{-- Modal konfirmasi jika menu rugi. Bisa ditutup dengan Kembali, tombol X, atau Escape. --}}
-<div class="modal fade" id="modal-rugi" tabindex="-1" aria-labelledby="judul-modal-rugi" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2 class="modal-title fs-5" id="judul-modal-rugi">Harga jual di bawah modal</h2>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kembali"></button>
-            </div>
-            <div class="modal-body" id="teks-modal-rugi"></div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" id="tombol-kembali-rugi">Kembali</button>
-                <button type="button" class="btn btn-danger" id="tombol-tetap-simpan">Tetap Simpan</button>
-            </div>
-        </div>
-    </div>
-</div>
 
 <script>
     (function () {
@@ -303,7 +322,7 @@
             ambil('ringkasan-harga').textContent = r.harga > 0 ? formatRupiah(r.harga) : '-';
             // Untung negatif: label menjadi "Rugi ..." dan angkanya tanpa tanda minus (tetap merah).
             const rugiPerPorsi = r.untung !== null && r.untung < 0;
-            ambil('label-untung').textContent = rugiPerPorsi ? 'Rugi per Porsi' : 'Untung per Porsi';
+            ambil('label-untung').textContent = rugiPerPorsi ? 'Rugi per porsi' : 'Untung per porsi';
             ambil('label-persen').textContent = rugiPerPorsi ? 'Rugi dari harga jual' : 'Untung dari harga jual';
             ambil('ringkasan-untung').textContent = r.untung !== null ? formatRupiah(Math.abs(r.untung)) : '-';
             ambil('ringkasan-persen').textContent = r.persen !== null ? Math.abs(r.persen) + '%' : '-';
@@ -396,42 +415,16 @@
             if (tetangga) tetangga.querySelector('.pilih-bahan').focus();
         });
 
-        // ===== Simpan: jika rugi, minta konfirmasi dulu =====
-        // Dicari saat dibutuhkan: skrip ini berjalan sebelum tombol Simpan (di bawah partial ini) selesai dimuat.
-        const tombolSimpan = () => form.querySelector('button[type=submit]');
-        const modalRugi = () => bootstrap.Modal.getOrCreateInstance(ambil('modal-rugi'));
-        let sudahDikonfirmasi = false;
+        // ===== Simpan =====
+        // Menu yang rugi hanya diberi peringatan di kartu ringkasan, tanpa konfirmasi tambahan.
+        // Tombol langsung nonaktif bertuliskan "Menyimpan..." supaya tidak tersimpan dua kali.
         let sedangMenyimpan = false;
-
         form.addEventListener('submit', (event) => {
             if (sedangMenyimpan) { event.preventDefault(); return; }
-            const r = hitungRingkasan();
-            if (r.rugi && !sudahDikonfirmasi) {
-                event.preventDefault();
-                ambil('teks-modal-rugi').textContent = r.modal > r.harga
-                    ? `Menu ini akan rugi ${formatRupiah(r.modal - r.harga)} per porsi. Tetap simpan?`
-                    : 'Harga jual sama dengan modal, menu ini tidak menghasilkan untung. Tetap simpan?';
-                modalRugi().show();
-                return;
-            }
-            // Mencegah tersimpan dua kali jika tombol diklik berulang.
             sedangMenyimpan = true;
-            tombolSimpan().disabled = true;
-            tombolSimpan().textContent = 'Menyimpan...';
-        });
-
-        ambil('tombol-tetap-simpan').addEventListener('click', () => {
-            sudahDikonfirmasi = true;
-            modalRugi().hide();
-            form.requestSubmit();
-        });
-
-        // Modal terbuka: fokus awal pada Kembali (pilihan aman), supaya Enter tidak langsung menyimpan.
-        ambil('modal-rugi').addEventListener('shown.bs.modal', () => ambil('tombol-kembali-rugi').focus());
-
-        // Modal ditutup tanpa menyimpan (Kembali, X, atau Escape): fokus kembali ke tombol Simpan.
-        ambil('modal-rugi').addEventListener('hidden.bs.modal', () => {
-            if (!sedangMenyimpan) tombolSimpan().focus();
+            const tombol = form.querySelector('button[type=submit]');
+            tombol.disabled = true;
+            tombol.textContent = 'Menyimpan...';
         });
 
         // ===== Mulai =====

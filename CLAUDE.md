@@ -87,6 +87,8 @@ laba bersih = laba kotor - biaya operasional, dihitung per periode bulanan
 - Alur di halaman kasir: tombol Bayar di panel pesanan -> pop up Cara Pembayaran -> Ringkasan Pesanan
   -> simpan -> pop up Transaksi Berhasil. Tombol cepat Uang Pas, 50.000, 100.000 mengganti isi Uang Diterima;
   50.000 dan 100.000 hanya muncul jika nominalnya >= total.
+- Layar sempit (< 768px): bilah Bayar tetap di bawah layar ("N porsi · RpX" + tombol Bayar, perilaku sama dengan
+  tombol panel), hanya jika pesanan tidak kosong dan hari belum ditutup buku. Menekan teks porsi menggulir ke panel.
 
 ## Dua jenis peringatan stok (jangan dicampur)
 - Kartu menu di halaman Kasir (untuk MENJUAL): memakai sisa porsi menu, yaitu
@@ -189,6 +191,12 @@ Pakai istilah ini persis, jangan diganti sinonim:
   tanggal yang sudah tutup buku, karena tutup buku hanya membekukan angka penjualan dan barang masuk
   tidak mengubahnya.
 - biaya_operasional BOLEH diubah dan dihapus, karena sifatnya beban bulanan.
+- Tambah Barang Masuk (tahap 4 tampilan): kiri kartu "Nota belanja" (tanggal, SATU kolom cari bahan berpola combobox
+  yang menambah baris nota; nama dan satuan bahan menjadi label tetap baris; jumlah, total harga, hapus; total nota;
+  Periksa dan Simpan), kanan kartu "Rekomendasi belanja" (alasan singkat per bahan dan tombol "Pakai", plus "Pakai
+  semua"). Di layar sempit rekomendasi di atas nota. Nama isian yang dikirim tetap item[i][bahan_baku_id|jumlah|total_harga].
+- Daftar Barang Masuk tetap dikelompokkan per tanggal belanja (baris judul tanggal bisa diciutkan, paginasi per tanggal);
+  kolom: bahan, jumlah, harga per satuan, total (tebal), modal per satuan baru.
 
 ## Biaya operasional
 - Satu baris = satu kali bayar, dicatat pada TANGGAL BAYAR sebenarnya (migration 2026_11_22_000020).
@@ -209,7 +217,8 @@ Pakai istilah ini persis, jangan diganti sinonim:
 - SATU halaman /biaya-operasional dengan SATU formulir (halaman Tambah lama sudah dihapus;
   /biaya-operasional/create dialihkan ke /biaya-operasional?bulan=&tahun= yang sama):
   - Pemilih bulan dan tahun, selalu satu bulan (tanpa "Semua bulan"), bawaan dan paling lambat bulan berjalan.
-  - Kotak "Tambah Biaya": pilih jenis lewat tiga radio bergaya tombol (Gas | Bulanan | Tak terduga, bawaan Gas),
+  - Kotak "Tambah Biaya": pilih jenis lewat tiga tombol besar 48px dengan aria-pressed (Gas | Bulanan | Tak terduga,
+    bawaan Gas; nilai dikirim lewat isian tersembunyi "jenis"; tanpa JavaScript tiga radio di dalam noscript),
     isian berganti sesuai jenis, satu tombol Simpan. Isian bernama gas[...], bulanan[...], tak_terduga[...]
     supaya bisa dikirim tanpa JavaScript (ketiga kelompok tampil); BiayaOperasionalRequest::prepareForValidation()
     hanya memakai kelompok jenis yang dipilih. Bulanan: pilihan nama berisi biaya bulanan bulan sumber (bulan
@@ -217,9 +226,10 @@ Pakai istilah ini persis, jangan diganti sinonim:
     "Biaya bulanan baru..." (BiayaOperasionalRequest::NAMA_BARU) yang memakai kolom nama baru.
   - Galat: jenis yang dipilih tetap terbuka, isian lama tetap, pesan di bawah kolomnya. Berhasil: kembali ke bulan
     yang sama, jenis terakhir tetap terpilih (session jenisTerakhir), isian kosong.
-  - Di bawahnya daftar biaya bulan itu: pengingat "Belum dicatat: ..." (nama bisa diklik, memilih Bulanan dengan
-    nama itu; tanpa JavaScript lewat ?jenis=bulanan&nama=...), tiga kelompok dengan subtotal (gas ditambah total
-    tabung), total bulan dan "naik/turun Rp... dari [bulan]", tombol Ubah dan Hapus per baris.
+  - Di bawahnya daftar biaya bulan itu: pengingat "Belum dicatat: ..." (nama berupa tombol garis kecil, memilih Bulanan
+    dengan nama itu; tanpa JavaScript lewat ?jenis=bulanan&nama=...), tiga kelompok berjudul dengan subtotal di kanan
+    (gas ditambah total tabung), baris berisi nama, tanggal (gas: jumlah tabung), jumlah tebal, tombol kecil Ubah dan
+    Hapus, lalu kotak total bulan berlatar --page-bg dengan "naik/turun Rp... dari [bulan]".
   - Fitur "Salin dari bulan lalu" dan "nama sama digabung" sudah dihapus.
 - Ubah: jenis tidak bisa diganti, nama Gas LPG tidak bisa diubah. Mengubah atau menghapus biaya bulan lalu
   mengubah laba bersih bulan itu di Laporan Laba Rugi, jadi form ubah dan modal hapus menampilkan peringatannya.
@@ -232,7 +242,14 @@ Pakai istilah ini persis, jangan diganti sinonim:
   "Menu <nama> sudah tidak dijual."
 - Riwayat transaksi, laporan, dan laba rugi tetap menampilkan menu lama apa adanya
   (tidak memakai scope dijual).
-- Di daftar menu, menu yang tidak dijual tampil paling bawah, abu-abu, lencana "Tidak dijual".
+- Di daftar menu, menu yang tidak dijual tampil paling bawah, abu-abu, lencana "Tidak dijual" (kolom Status;
+  menu dijual berlencana hijau "Dijual"). Kolom: nama menu (resep di bawahnya), kategori, harga jual, modal per porsi,
+  untung per porsi (negatif: "Rugi RpX (N%)" merah tebal), status, kelola.
+- Pita merah di atas daftar jika ada menu DIJUAL dengan untung negatif: "N menu dijual di bawah modal: <nama>.
+  Periksa harga jual atau komposisinya." Formulir menu hanya memberi peringatan merah di kartu Ringkasan per porsi,
+  tanpa pop up konfirmasi (dihapus di tahap 4 tampilan).
+- Bahan Baku: kolom Status berlencana Aman (hijau), Menipis (merah), Habis (merah tua); latar baris merah tetap.
+  Subjudul "N bahan baku: M perlu segera dibeli" (M = stok <= stok minimum, termasuk habis).
 
 ## Laporan
 - Satu halaman /laporan dengan tiga tab: Penjualan, Persediaan, Laba Rugi. Tab aktif disimpan

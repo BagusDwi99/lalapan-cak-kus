@@ -42,7 +42,7 @@
         <span class="modal-baris">-</span>
     </td>
     <td class="kol-hapus">
-        <button type="button" class="btn btn-outline-danger btn-sm tombol-hapus-baris">Hapus</button>
+        <button type="button" class="btn btn-outline-danger tombol-hapus-baris">Hapus</button>
     </td>
 </tr>
 <tr class="baris-takaran" hidden>

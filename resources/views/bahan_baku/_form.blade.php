@@ -17,6 +17,15 @@
     $angka = fn ($nilai) => Number::format((float) $nilai, maxPrecision: 3, locale: 'id');
 @endphp
 
+<style>
+    /* Nilai yang tidak bisa diubah (satuan terkunci, stok, modal per satuan): kotak setinggi isian (44px)
+       berlatar warna halaman, supaya sejajar dengan isian lain tetapi jelas bukan tempat mengetik. */
+    .isian-terkunci {
+        min-height: 44px; padding: 10px 12px; background: var(--page-bg);
+        border: 1px solid var(--card-border); border-radius: 10px;
+    }
+</style>
+
 <div class="mb-3">
     <label for="nama" class="form-label">Nama</label>
     {{-- old() mengisi ulang nilai yang tadi diketik jika validasi gagal --}}
@@ -31,7 +40,7 @@
     <label for="satuan" class="form-label">Satuan</label>
     @if ($satuanTerkunci)
         {{-- Terkunci: hanya teks, tidak ada isian yang dikirim. Server juga menolak jika dipaksa diubah. --}}
-        <div id="satuan" class="form-control-plaintext fw-semibold">{{ $bahanBaku->satuan }}</div>
+        <div id="satuan" class="form-control-plaintext fw-semibold isian-terkunci">{{ $bahanBaku->satuan }}</div>
         <div class="form-text">Satuan tidak bisa diubah karena sudah dipakai di resep atau pembelian.</div>
     @else
         <select id="satuan" name="satuan" class="form-select @error('satuan') is-invalid @enderror">
@@ -50,13 +59,13 @@
     {{-- Mode ubah: stok hanya ditampilkan, beserta satuannya --}}
     <div class="mb-3">
         <span class="form-label d-block">Stok</span>
-        <div class="form-control-plaintext">{{ $angka($bahanBaku->stok) }} {{ $bahanBaku->satuan }}</div>
+        <div class="form-control-plaintext isian-terkunci">{{ $angka($bahanBaku->stok) }} {{ $bahanBaku->satuan }}</div>
         <div class="form-text">Stok hanya berubah lewat Barang Masuk dan Transaksi Penjualan.</div>
     </div>
 @endif
 
 <div class="mb-3">
-    <label for="stok_minimum" class="form-label">Stok Minimum</label>
+    <label for="stok_minimum" class="form-label">Stok minimum</label>
     {{-- Teks dengan inputmode="decimal" supaya koma desimal (4,3) bisa diketik dan tampil apa adanya.
          Server mengubah koma menjadi titik sebelum memvalidasi (BahanBakuRequest). --}}
     <input type="text" id="stok_minimum" name="stok_minimum" inputmode="decimal" autocomplete="off"
@@ -75,8 +84,8 @@
 @if ($modeUbah)
     {{-- Mode ubah: harga rata-rata hanya ditampilkan, per satuan --}}
     <div class="mb-4">
-        <span class="form-label d-block">Modal per Satuan</span>
-        <div class="form-control-plaintext">{{ rupiah($bahanBaku->harga_rata_rata) }} / {{ $bahanBaku->satuan }}</div>
+        <span class="form-label d-block">Modal per satuan</span>
+        <div class="form-control-plaintext isian-terkunci">{{ rupiah($bahanBaku->harga_rata_rata) }} / {{ $bahanBaku->satuan }}</div>
         <div class="form-text">Dihitung otomatis setiap ada Barang Masuk.</div>
     </div>
 @else

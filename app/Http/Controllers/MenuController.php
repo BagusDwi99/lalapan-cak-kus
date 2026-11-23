@@ -55,7 +55,12 @@ class MenuController extends Controller
             'rugi' => $tampilkanLaba ? $menuDijual->filter(fn ($menu) => $menu->perkiraan_laba < 0)->count() : null,
         ];
 
-        return view('menu.index', compact('kelompok', 'ringkasan', 'tampilkanLaba'));
+        // Pita peringatan di atas tabel: menu yang masih dijual tetapi untungnya negatif (harga jual < modal).
+        $menuDiBawahModal = $tampilkanLaba
+            ? $menuDijual->filter(fn ($menu) => $menu->perkiraan_laba < 0)->pluck('nama')->values()
+            : collect();
+
+        return view('menu.index', compact('kelompok', 'ringkasan', 'tampilkanLaba', 'menuDiBawahModal'));
     }
 
     // Formulir tambah menu.
@@ -103,10 +108,20 @@ class MenuController extends Controller
 
         $komposisi = old('komposisi', $komposisiLama);
 
+        // Ringkasan awal di kartu kanan (sebelum JavaScript menghitung ulang). Modal dari Menu::hitungHppPerPorsi().
+        $modal = $menu->hitungHppPerPorsi();
+        $untung = (float) $menu->harga_jual - $modal;
+
         return view('menu.edit', [
             'menu' => $menu,
             'komposisi' => $komposisi,
             'daftarBahan' => $this->daftarBahan(),
+            'ringkasanAwal' => [
+                'harga' => (float) $menu->harga_jual,
+                'modal' => $modal,
+                'untung' => $untung,
+                'persen' => Menu::hitungPersenUntung($untung, (float) $menu->harga_jual),
+            ],
         ]);
     }
 

@@ -87,6 +87,9 @@ tanpa bayangan, merah bata hanya untuk peringatan.
 | Status hijau (`.lencana-hijau`, garis `#BFDCC8`) | `#E7F4EC` | `#1E6B3A` | "Hari ini belum tutup buku" (Kasir), "Sudah tutup buku" (Transaksi Harian) |
 | Status kuning (`.lencana-kuning`, garis `#E8D9A8`) | `#FDF6E3` | `#7A5C18` | "Hari ini sudah ditutup buku" (Kasir), "Belum tutup buku" (Transaksi Harian) |
 | Tidak dijual (`.lencana-tidak-dijual`) | `#ECE8DF` | `#3E4A55` | Daftar Menu |
+| Dijual / Aman (`.lencana-hijau`) | `#E7F4EC` | `#1E6B3A` | Kolom Status di Menu dan Bahan Baku |
+| Menipis (`.lencana-menipis`) | `#B42318` | putih | Kolom Status Bahan Baku |
+| Habis (`.lencana-habis`) | `#8F1B12` | putih | Kolom Status Bahan Baku |
 
 ### Grafik prediksi (prediksi/index.blade.php)
 
@@ -130,6 +133,11 @@ Kepala kartu menulis tanggal tertinggi singkat, contoh "Tertinggi Rp57.000 (21 N
 | Kasir: Tunai/QRIS terpilih `--primary` di `--primary-tipis` / tidak terpilih `--teks` di `--latar-segmen` | 6,08:1 / 13,40:1 |
 | Kasir: kembalian `--teks` di `--page-bg` / uang kurang `--danger` di `--page-bg` | 15,03:1 / 6,03:1 |
 | Lencana status hijau / kuning | 5,76:1 / 5,77:1 |
+| Bahan Baku: lencana Menipis (putih di `--danger`) / Habis (putih di `--danger-gelap`) / angka stok menipis `--danger` di putih | 6,57:1 / 9,00:1 / 6,57:1 |
+| Menu: untung negatif `--danger` di putih / pita di bawah modal (kotak galat) | 6,57:1 / 7,98:1 |
+| Tombol jenis biaya: terpilih `--primary` di `--primary-tipis` / lain `--teks` di `--latar-segmen` | 6,08:1 / 13,40:1 |
+| Isian terkunci `--teks` di `--page-bg` / pembanding total biaya `--teks-muted` di `--page-bg` | 15,03:1 / 5,55:1 |
+| Cari bahan: stok `--teks-muted` di putih / di pilihan disorot `--primary-tipis` | 6,05:1 / 5,25:1 |
 
 Semua pasangan teks di atas memenuhi WCAG AA (4,5:1). Garis isian memenuhi 3:1 (WCAG 1.4.11) sejak tahap 2.
 Catatan: garis tombol garis biru (`#BFDDF0`, 1,42:1) di putih di bawah 3:1, tetapi tombol terbaca dari teksnya;
@@ -391,3 +399,11 @@ Satu baris per keputusan tampilan baru, dengan alasannya.
 - 2026-11-23: Tombol nominal 50.000 dan 100.000 kini MENGGANTI isi Uang Diterima dan hanya muncul jika nominalnya cukup untuk total; rincian "100.000 + 100.000" dan tombol Ulang dihapus karena tidak lagi bermakna.
 - 2026-11-23: Transaksi Harian: panel Tutup Buku khusus owner di samping tabel (di atas tabel pada layar sempit) dengan tombol utama satu-satunya; "Transaksi Baru" menjadi tombol garis. Tabel tanpa kolom nomor (nomor transaksi tetap di nama tombol Rincian untuk pembaca layar dan di judul rincian), dengan baris total dari semua transaksi yang cocok dengan filter.
 - 2026-11-23: Rincian transaksi menjadi satu kartu: tanggal, waktu, metode di atas; tabel menu; total, uang diterima, kembalian di bawah. Baris bawah tabel bernama "Jumlah" supaya tidak ada dua "Total".
+- 2026-11-23: Kasir di layar sempit diberi bilah Bayar tetap di bawah (putih, garis atas `--card-border`, bayangan tipis ke atas karena melayang) supaya total dan Bayar selalu terlihat walaupun panel pesanan ada di bawah daftar menu; halaman diberi ruang bawah 96px agar bilah tidak menutupi panel.
+- 2026-11-23: Bahan Baku: status stok pindah dari lencana di samping nama ke kolom Status (Aman hijau, Menipis merah, Habis merah tua), dengan dua kartu ringkasan kecil (jumlah bahan, stok menipis beserta namanya); latar baris merah tetap supaya bahan mendesak tetap menonjol saat digulir.
+- 2026-11-23: Isian yang tidak bisa diubah (satuan terkunci, stok, modal per satuan) tampil sebagai kotak 44px berlatar `--page-bg`, sejajar dengan isian lain tetapi jelas bukan tempat mengetik.
+- 2026-11-23: Menu: daftar datar dengan kolom Kategori dan Status (pengelompokan dengan baris judul dihapus karena sudah terwakili lencana); resep pindah ke bawah nama. Pita merah merangkum menu yang dijual di bawah modal supaya terlihat tanpa membaca seluruh tabel.
+- 2026-11-23: Formulir menu dua kolom (Data menu dan Komposisi di kiri, Ringkasan per porsi menempel di kanan dengan tombol Simpan); untung 26px/800 sebagai titik fokus. Pop up "Tetap Simpan" untuk menu rugi dihapus: peringatan merah di ringkasan sudah cukup dan tidak menghalangi.
+- 2026-11-23: Tambah Barang Masuk: satu kolom cari bahan di atas nota menggantikan kolom cari di setiap baris; bahan yang dipilih menjadi baris nota dengan nama dan satuan sebagai label tetap, sehingga satuan tidak salah baca. Rekomendasi pindah ke kartu kanan dengan tombol Pakai per bahan (di HP di atas nota).
+- 2026-11-23: Daftar Barang Masuk tetap dikelompokkan per tanggal yang bisa diciutkan (keputusan sebelumnya), jadi tanggal ada di baris judul kelompok, bukan kolom sendiri; total per bahan ditebalkan.
+- 2026-11-23: Biaya Operasional: jenis biaya memakai tiga tombol asli 48px dengan aria-pressed dalam bingkai bersegmen (gaya sama dengan Tunai/QRIS di Kasir); radio lama tetap di dalam noscript supaya formulir bisa dikirim tanpa JavaScript. Daftar menjadi kelompok berjudul dengan subtotal di kanan dan kotak total bulan berlatar `--page-bg`.

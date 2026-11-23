@@ -36,51 +36,63 @@
     @endphp
 
     <style>
-        /* Pilihan jenis: tiga radio asli bergaya tombol besar (btn-check Bootstrap), bisa dengan Tab dan panah */
-        .pilih-jenis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; border: 0; }
-        /* Judul "Jenis biaya": ukuran sama dengan label isian lain (legend bawaan Bootstrap terlalu besar) */
-        .pilih-jenis > legend { font-size: inherit; float: none; }
-        .pilih-jenis .btn { min-height: 52px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 600; }
+        /* Pilihan jenis: tiga tombol besar 48px dalam bingkai bersegmen (tombol asli dengan aria-pressed).
+           Terpilih: latar --primary-tipis dan garis --primary di dalam. Tanpa JavaScript yang tampil radio biasa (noscript). */
+        .pilih-jenis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; background: var(--latar-segmen); border-radius: 12px; }
+        .tombol-jenis {
+            min-height: 48px; padding: 8px 12px; border: 0; border-radius: 10px; background: transparent;
+            color: var(--teks); font-size: 16px; font-weight: 700;
+        }
+        .tombol-jenis:hover { color: var(--primary); }
+        .tombol-jenis:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+        .tombol-jenis[aria-pressed="true"] { color: var(--primary); background: var(--primary-tipis); box-shadow: inset 0 0 0 2px var(--primary); }
+        .pilih-jenis-radio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; border: 0; }
+        .pilih-jenis-radio > legend { font-size: inherit; float: none; }
         /* Kelompok isian per jenis. Tanpa JavaScript ketiganya tampil dengan judul kecil; dengan JavaScript hanya satu. */
         .kelompok-isian { margin-top: 16px; }
         .judul-kelompok { font-size: 12px; font-weight: 700; text-transform: none; letter-spacing: 0; color: var(--teks-muted); margin-bottom: 8px; }
         .form-catat.js-aktif .judul-kelompok { display: none; }
-        .pengingat-bulanan a { font-weight: 600; }
 
-        /* Daftar biaya: judul jenis di dalam tabel */
-        .tabel-biaya .kepala-jenis > th {
-            background: var(--primary-tipis); color: var(--teks); font-size: 14px; font-weight: 600;
-            text-transform: none; letter-spacing: 0; border-top: 1px solid var(--card-border);
-        }
-        .tabel-biaya tbody:first-of-type .kepala-jenis > th { border-top: 0; }
-        .tabel-biaya .baris-subtotal > td { font-weight: 600; }
-        .tabel-biaya .baris-total > td { font-weight: 700; border-top: 2px solid var(--garis-isian); }
-        .tabel-biaya .perbandingan { display: block; font-size: 12px; font-weight: 400; color: var(--teks-muted); }
-        .tabel-biaya .sel-kelola { white-space: nowrap; width: 1%; }
-        .tabel-biaya .sel-tanggal { white-space: nowrap; width: 1%; }
-        .tabel-biaya .teks-redup { color: var(--teks-muted); }
+        /* Pengingat "Belum dicatat": nama-nama sebagai tombol garis kecil */
+        .pengingat-bulanan .alert { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+        .pengingat-bulanan .btn { background: #fff; }
+
+        /* Daftar biaya per kelompok: judul + subtotal di kanan, lalu baris biaya */
+        .kelompok-biaya { padding: 16px 20px 4px; border-top: 1px solid var(--garis-pemisah); }
+        .kelompok-biaya:first-of-type { border-top: 0; }
+        .kepala-kelompok-biaya { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+        .kepala-kelompok-biaya h3 { font-size: 15px; font-weight: 700; margin: 0; }
+        .kepala-kelompok-biaya .subtotal { font-weight: 700; white-space: nowrap; }
+        .kepala-kelompok-biaya .subtotal .label { font-size: 13px; font-weight: 400; color: var(--teks-muted); margin-right: 6px; }
+        .keterangan-kelompok { font-size: 13px; color: var(--teks-muted); }
+        .daftar-biaya { list-style: none; margin: 8px 0 0; padding: 0; }
+        .daftar-biaya li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--garis-pemisah); }
+        .daftar-biaya .isi { flex: 1 1 auto; min-width: 0; }
+        .daftar-biaya .nama-biaya { font-weight: 600; }
+        .daftar-biaya .rincian-biaya { font-size: 13px; color: var(--teks-muted); }
+        .daftar-biaya .jumlah-biaya { font-weight: 700; white-space: nowrap; }
+        .daftar-biaya .kelola { display: flex; gap: 6px; white-space: nowrap; }
+        .teks-redup { color: var(--teks-muted); }
+        .kelompok-kosong { padding: 8px 0 12px; font-size: 14px; color: var(--teks-muted); }
+        /* Kotak total bulan: latar warna halaman, pembanding bulan lalu di bawah angka */
+        .kotak-total { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px;
+            margin: 12px 20px 20px; padding: 14px 16px; background: var(--page-bg); border-radius: 10px; }
+        .kotak-total .label { font-weight: 700; }
+        .kotak-total .angka { font-size: 22px; font-weight: 800; text-align: right; }
+        .kotak-total .perbandingan { display: block; font-size: 13px; font-weight: 400; color: var(--teks-muted); text-align: right; }
 
         /* Layar lebar: tombol Simpan sejajar dengan isian yang berlabel */
         @media (min-width: 768px) { .tombol-sejajar { margin-top: 32px; } }
 
-        /* Layar sempit: tombol jenis dan isian bertumpuk, tombol minimal 44px */
+        /* Layar sempit: tombol jenis bertumpuk, baris biaya bertumpuk dengan tombol 44px */
         @media (max-width: 575.98px) {
-            .pilih-jenis { grid-template-columns: minmax(0, 1fr); }
-            .pilih-jenis .btn { min-height: 48px; }
+            .pilih-jenis, .pilih-jenis-radio { grid-template-columns: minmax(0, 1fr); }
             .form-catat .btn-simpan { width: 100%; min-height: 44px; }
-
-            /* Daftar: setiap biaya menjadi kartu bertumpuk (tanggal, keterangan, jumlah, lalu tombol 44px) */
-            .tabel-biaya thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-            .tabel-biaya, .tabel-biaya tbody, .tabel-biaya tr, .tabel-biaya th, .tabel-biaya td { display: block; width: auto !important; }
-            .tabel-biaya tr { border-bottom: 1px solid var(--card-border); }
-            .tabel-biaya td, .tabel-biaya th { border: 0 !important; padding: 2px 16px !important; text-align: left !important; }
-            .tabel-biaya .kepala-jenis > th { padding: 10px 16px !important; }
-            .tabel-biaya .baris-biaya .sel-tanggal { padding-top: 12px !important; }
-            .tabel-biaya .baris-biaya .sel-keterangan { font-weight: 600; }
-            .tabel-biaya .sel-kelola { display: flex !important; gap: 8px; padding: 8px 16px 12px !important; }
-            .tabel-biaya .sel-kelola .btn { flex: 1; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
-            .tabel-biaya .baris-subtotal td, .tabel-biaya .baris-total td { padding-top: 8px !important; padding-bottom: 8px !important; }
-            .tabel-biaya .sel-kosong-hp { display: none !important; }
+            .kelompok-biaya { padding: 14px 16px 4px; }
+            .daftar-biaya li { flex-wrap: wrap; }
+            .daftar-biaya .kelola { flex: 1 1 100%; }
+            .daftar-biaya .kelola .btn { flex: 1; }
+            .kotak-total { margin: 12px 16px 16px; }
         }
     </style>
 
@@ -112,15 +124,27 @@
                 @csrf
                 <input type="hidden" name="halaman" value="{{ $halaman }}">
 
-                {{-- Langkah pertama: jenis biaya. Radio asli (bisa dipilih dengan Tab lalu panah atau Spasi). --}}
-                <fieldset class="pilih-jenis" aria-describedby="bantuan-jenis">
-                    <legend class="form-label mb-2">Jenis biaya</legend>
+                {{-- Langkah pertama: jenis biaya. Tiga tombol asli (Tab untuk pindah, Enter/Spasi untuk memilih)
+                     dengan aria-pressed. Tombolnya disembunyikan sampai JavaScript aktif; nilai terpilih dikirim lewat
+                     isian tersembunyi "jenis". Tanpa JavaScript yang dipakai tiga radio di dalam noscript. --}}
+                <span class="form-label d-block mb-2" id="label-jenis">Jenis biaya</span>
+                <div class="pilih-jenis" role="group" aria-labelledby="label-jenis" aria-describedby="bantuan-jenis" id="tombol-jenis" hidden>
                     @foreach (['gas' => 'Gas', 'bulanan' => 'Bulanan', 'tak_terduga' => 'Tak terduga'] as $nilai => $label)
-                        <input type="radio" class="btn-check" name="jenis" id="jenis-{{ $nilai }}" value="{{ $nilai }}" autocomplete="off"
-                               @checked($jenisTerpilih === $nilai)>
-                        <label class="btn btn-outline-primary" for="jenis-{{ $nilai }}">{{ $label }}</label>
+                        <button type="button" class="tombol-jenis" data-jenis="{{ $nilai }}" id="tombol-jenis-{{ $nilai }}"
+                                aria-pressed="{{ $jenisTerpilih === $nilai ? 'true' : 'false' }}">{{ $label }}</button>
                     @endforeach
-                </fieldset>
+                </div>
+                <input type="hidden" name="jenis" id="isian-jenis" value="{{ $jenisTerpilih }}" disabled>
+                <noscript>
+                    <fieldset class="pilih-jenis-radio">
+                        <legend class="visually-hidden">Jenis biaya</legend>
+                        @foreach (['gas' => 'Gas', 'bulanan' => 'Bulanan', 'tak_terduga' => 'Tak terduga'] as $nilai => $label)
+                            <input type="radio" class="btn-check" name="jenis" id="jenis-{{ $nilai }}" value="{{ $nilai }}" autocomplete="off"
+                                   @checked($jenisTerpilih === $nilai)>
+                            <label class="btn btn-outline-primary" for="jenis-{{ $nilai }}">{{ $label }}</label>
+                        @endforeach
+                    </fieldset>
+                </noscript>
                 <div class="form-text" id="bantuan-jenis">Gas: setiap pembelian gas. Bulanan: sewa, listrik, air, gaji. Tak terduga: keperluan yang tidak rutin.</div>
 
                 {{-- ===== Gas ===== --}}
@@ -278,14 +302,16 @@
             <h2 class="fs-6 fw-semibold mb-0" id="judul-daftar">Daftar Biaya {{ $namaBulan }}</h2>
         </div>
 
-        {{-- Pengingat biaya bulanan yang belum dicatat. Klik nama: formulir memilih Bulanan dengan nama itu. --}}
+        {{-- Pengingat biaya bulanan yang belum dicatat: nama sebagai tombol garis kecil.
+             Klik nama: formulir memilih Bulanan dengan nama itu (tanpa JavaScript lewat ?jenis=bulanan&nama=...). --}}
         @if ($belumDicatat->isNotEmpty())
             <div class="card-body pb-0 pengingat-bulanan">
                 <div class="alert alert-warning mb-0">
-                    Belum dicatat:
+                    <span>Belum dicatat:</span>
                     @foreach ($belumDicatat as $baris)
                         <a href="/biaya-operasional?bulan={{ $bulanTerpilih->month }}&tahun={{ $bulanTerpilih->year }}&jenis=bulanan&nama={{ urlencode($baris['nama']) }}#catat-biaya"
-                           class="alert-link tautan-belum" data-nama="{{ $baris['nama'] }}">{{ $baris['nama'] }}</a>@if (! $loop->last), @endif
+                           class="btn btn-sm btn-outline-primary tautan-belum" data-nama="{{ $baris['nama'] }}"
+                           aria-label="Catat {{ $baris['nama'] }}">{{ $baris['nama'] }}</a>
                     @endforeach
                 </div>
             </div>
@@ -297,97 +323,72 @@
                 Belum ada biaya untuk {{ $namaBulan }}. Catat lewat formulir di atas.
             </div>
         @else
-            <table class="table align-middle mb-0 tabel-biaya mt-3">
-                <caption class="visually-hidden">Biaya operasional {{ $namaBulan }}, dikelompokkan per jenis</caption>
-                <thead class="table-light">
-                    <tr>
-                        <th scope="col">Tanggal</th>
-                        <th scope="col">Keterangan</th>
-                        <th scope="col" class="text-end">Jumlah</th>
-                        <th scope="col" class="text-center">Kelola</th>
-                    </tr>
-                </thead>
+            <div class="mt-3">
                 @foreach ($kelompokJenis as $jenis => $info)
                     @php $daftar = $kelompok[$jenis]; @endphp
-                    <tbody>
-                        <tr class="kepala-jenis">
-                            <th colspan="4" scope="rowgroup">{{ $info['judul'] }}</th>
-                        </tr>
-                        @forelse ($daftar as $biaya)
-                            @php
-                                $tanggal = $biaya->tanggal->format('d/m/Y');
-                                // Gas: keterangan berupa jumlah tabung. Data lama tanpa jumlah tabung ditulis apa adanya.
-                                $keterangan = $jenis === 'gas'
-                                    ? ($biaya->jumlah_tabung ? $biaya->jumlah_tabung . ' tabung' : null)
-                                    : $biaya->nama;
-                                $labelAria = $biaya->nama . ($biaya->jumlah_tabung ? ' ' . $biaya->jumlah_tabung . ' tabung' : '') . ' tanggal ' . $tanggal;
-                            @endphp
-                            <tr class="baris-biaya">
-                                <td class="sel-tanggal">{{ $tanggal }}</td>
-                                <td class="sel-keterangan">
-                                    @if ($keterangan)
-                                        {{ $keterangan }}
-                                    @else
-                                        <span class="teks-redup">Jumlah tabung belum dicatat</span>
-                                    @endif
-                                </td>
-                                <td class="text-end">{{ rupiah($biaya->jumlah) }}</td>
-                                <td class="text-center sel-kelola">
-                                    <a href="/biaya-operasional/{{ $biaya->id }}/edit" class="btn btn-sm btn-outline-primary"
-                                       aria-label="Ubah {{ $labelAria }}">Ubah</a>
-                                    {{-- Membuka modal konfirmasi. Keterangan, bulan, jumlah, dan alamat hapus dibawa lewat data-* --}}
-                                    <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#modal-hapus"
-                                            data-nama="{{ $labelAria }}" data-periode="{{ $namaBulan }}" data-jumlah="{{ rupiah($biaya->jumlah) }}"
-                                            data-url="/biaya-operasional/{{ $biaya->id }}"
-                                            aria-label="Hapus {{ $labelAria }}">Hapus</button>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="4" class="teks-redup">{{ $info['kosong'] }}</td>
-                            </tr>
-                        @endforelse
-
-                        {{-- Subtotal kelompok (hanya jika ada isinya). Gas: ditambah jumlah tabung. --}}
-                        @if ($daftar->isNotEmpty())
-                            <tr class="baris-subtotal">
-                                <td class="sel-kosong-hp"></td>
-                                <td>
-                                    Subtotal {{ strtolower($info['judul']) }}
-                                    @if ($jenis === 'gas')
-                                        {{-- "N tabung", "N tabung + M pembelian belum dicatat", atau "belum dicatat" --}}
-                                        <span class="perbandingan">Jumlah tabung: {{ BiayaOperasional::teksTabung($daftar) }}</span>
-                                    @endif
-                                </td>
-                                <td class="text-end">{{ rupiah($daftar->sum('jumlah')) }}</td>
-                                <td class="sel-kosong-hp"></td>
-                            </tr>
-                        @endif
-                    </tbody>
-                @endforeach
-                <tbody>
-                    {{-- Total bulan ini, dengan perbandingan kecil terhadap bulan sebelumnya jika ada --}}
-                    <tr class="baris-total">
-                        <td class="sel-kosong-hp"></td>
-                        <td>Total {{ $namaBulan }}</td>
-                        <td class="text-end">
-                            {{ rupiah($totalBulanIni) }}
-                            @if ($perbandingan)
-                                <span class="perbandingan">
-                                    @if ($perbandingan['selisih'] > 0)
-                                        naik {{ rupiah($perbandingan['selisih']) }} dari {{ $perbandingan['bulan'] }}
-                                    @elseif ($perbandingan['selisih'] < 0)
-                                        turun {{ rupiah(abs($perbandingan['selisih'])) }} dari {{ $perbandingan['bulan'] }}
-                                    @else
-                                        sama dengan {{ $perbandingan['bulan'] }}
-                                    @endif
-                                </span>
+                    <section class="kelompok-biaya" aria-labelledby="judul-kelompok-{{ $jenis }}">
+                        <div class="kepala-kelompok-biaya">
+                            <h3 id="judul-kelompok-{{ $jenis }}">{{ $info['judul'] }}</h3>
+                            @if ($daftar->isNotEmpty())
+                                <span class="subtotal"><span class="label">Subtotal {{ strtolower($info['judul']) }}</span> {{ rupiah($daftar->sum('jumlah')) }}</span>
                             @endif
-                        </td>
-                        <td class="sel-kosong-hp"></td>
-                    </tr>
-                </tbody>
-            </table>
+                        </div>
+                        @if ($jenis === 'gas' && $daftar->isNotEmpty())
+                            {{-- "N tabung", "N tabung + M pembelian belum dicatat", atau "belum dicatat" --}}
+                            <div class="keterangan-kelompok">Jumlah tabung: {{ BiayaOperasional::teksTabung($daftar) }}</div>
+                        @endif
+
+                        @if ($daftar->isEmpty())
+                            <div class="kelompok-kosong">{{ $info['kosong'] }}</div>
+                        @else
+                            <ul class="daftar-biaya">
+                                @foreach ($daftar as $biaya)
+                                    @php
+                                        $tanggal = $biaya->tanggal->format('d/m/Y');
+                                        $labelAria = $biaya->nama . ($biaya->jumlah_tabung ? ' ' . $biaya->jumlah_tabung . ' tabung' : '') . ' tanggal ' . $tanggal;
+                                    @endphp
+                                    <li class="baris-biaya">
+                                        <div class="isi">
+                                            <div class="nama-biaya">{{ $biaya->nama }}</div>
+                                            {{-- Gas: ditambah keterangan tabung. Data lama tanpa jumlah tabung ditulis apa adanya. --}}
+                                            <div class="rincian-biaya">{{ $tanggal . ($jenis === 'gas' ? ', ' . ($biaya->jumlah_tabung ? $biaya->jumlah_tabung . ' tabung' : 'jumlah tabung belum dicatat') : '') }}</div>
+                                        </div>
+                                        <div class="jumlah-biaya">{{ rupiah($biaya->jumlah) }}</div>
+                                        <div class="kelola">
+                                            <a href="/biaya-operasional/{{ $biaya->id }}/edit" class="btn btn-sm btn-outline-primary"
+                                               aria-label="Ubah {{ $labelAria }}">Ubah</a>
+                                            {{-- Membuka modal konfirmasi. Keterangan, bulan, jumlah, dan alamat hapus dibawa lewat data-* --}}
+                                            <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#modal-hapus"
+                                                    data-nama="{{ $labelAria }}" data-periode="{{ $namaBulan }}" data-jumlah="{{ rupiah($biaya->jumlah) }}"
+                                                    data-url="/biaya-operasional/{{ $biaya->id }}"
+                                                    aria-label="Hapus {{ $labelAria }}">Hapus</button>
+                                        </div>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        @endif
+                    </section>
+                @endforeach
+
+                {{-- Total bulan ini, dengan pembanding terhadap bulan sebelumnya jika ada --}}
+                <div class="kotak-total" id="total-bulan">
+                    <span class="label">Total {{ $namaBulan }}</span>
+                    <span class="angka">
+                        {{ rupiah($totalBulanIni) }}
+                        @if ($perbandingan)
+                            <span class="perbandingan">
+                                @if ($perbandingan['selisih'] > 0)
+                                    naik {{ rupiah($perbandingan['selisih']) }} dari {{ $perbandingan['bulan'] }}
+                                @elseif ($perbandingan['selisih'] < 0)
+                                    turun {{ rupiah(abs($perbandingan['selisih'])) }} dari {{ $perbandingan['bulan'] }}
+                                @else
+                                    sama dengan {{ $perbandingan['bulan'] }}
+                                @endif
+                            </span>
+                        @endif
+                    </span>
+                </div>
+            </div>
         @endif
     </section>
 
@@ -428,13 +429,18 @@
             form.classList.add('js-aktif');
             document.querySelectorAll('.tanpa-js').forEach((e) => e.classList.add('d-none'));
 
-            const jenisTerpilih = () => form.querySelector('input[name="jenis"]:checked').value;
-            function tampilkanJenis() {
-                const jenis = jenisTerpilih();
+            // Tombol jenis tampil dan isian tersembunyi "jenis" ikut terkirim (radio noscript tidak dipakai).
+            ambil('tombol-jenis').hidden = false;
+            ambil('isian-jenis').disabled = false;
+            function pilihJenis(jenis) {
+                ambil('isian-jenis').value = jenis;
+                form.querySelectorAll('.tombol-jenis').forEach((tombol) => {
+                    tombol.setAttribute('aria-pressed', tombol.dataset.jenis === jenis ? 'true' : 'false');
+                });
                 form.querySelectorAll('.kelompok-isian').forEach((kelompok) => { kelompok.hidden = kelompok.dataset.jenis !== jenis; });
             }
-            form.querySelectorAll('input[name="jenis"]').forEach((radio) => radio.addEventListener('change', tampilkanJenis));
-            tampilkanJenis();
+            form.querySelectorAll('.tombol-jenis').forEach((tombol) => tombol.addEventListener('click', () => pilihJenis(tombol.dataset.jenis)));
+            pilihJenis(ambil('isian-jenis').value);
 
             // Bulanan: kolom nama baru hanya tampil jika memilih "Biaya bulanan baru...".
             // Memilih nama dari daftar langsung mengisi Jumlah dengan jumlah bulan sumber (tetap bisa diganti).
@@ -458,8 +464,7 @@
                 tautan.addEventListener('click', (event) => {
                     if (!pilihan) return;
                     event.preventDefault();
-                    ambil('jenis-bulanan').checked = true;
-                    tampilkanJenis();
+                    pilihJenis('bulanan');
                     pilihan.value = tautan.dataset.nama;
                     pilihan.dispatchEvent(new Event('change'));
                     ambil('catat-biaya').scrollIntoView({ behavior: 'smooth', block: 'start' });

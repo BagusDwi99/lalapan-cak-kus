@@ -108,6 +108,25 @@
         .pesanan-kosong { padding: 32px 20px; text-align: center; color: var(--teks-muted); }
         .tombol-bayar { min-height: 48px !important; font-size: 16px; }
 
+        /* Bilah Bayar di bawah layar, hanya layar sempit (< 768px): panel pesanan ada di bawah daftar menu,
+           jadi total dan tombol Bayar selalu terlihat tanpa menggulir. Bayangan tipis ke atas karena bilah melayang. */
+        .bilah-bayar {
+            position: fixed; left: 0; right: 0; bottom: 0; z-index: 1030;
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: #fff;
+            border-top: 1px solid var(--card-border); box-shadow: 0 -4px 12px rgba(11, 57, 84, .08);
+        }
+        .bilah-bayar[hidden] { display: none; }
+        .bilah-ringkas {
+            min-height: 44px; padding: 0; border: 0; background: none; color: var(--teks); text-align: left;
+            font-size: 16px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px;
+        }
+        .bilah-ringkas:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
+        .bilah-bayar .btn { min-height: 48px !important; padding: 0 28px; font-size: 16px; }
+        @media (min-width: 768px) { .bilah-bayar, .bilah-bayar[hidden] { display: none; } }
+        /* Ruang bawah halaman supaya bilah tidak menutupi panel pesanan */
+        @media (max-width: 767.98px) { body.ada-bilah-bayar .isi-halaman { padding-bottom: 96px; } }
+
         /* Layar sempit: target sentuh 44px untuk tombol − + dan tombol Tambah */
         @media (max-width: 767.98px) {
             .pengatur-jumlah .btn, .input-jumlah { width: 44px; height: 44px; min-height: 44px; }
@@ -307,6 +326,14 @@
                 </div>
             </div>
         </aside>
+    </div>
+
+    {{-- Bilah Bayar layar sempit. Tersembunyi (hidden) sampai pesanan berisi dan hari belum ditutup buku;
+         diatur JavaScript bersama tombol Bayar di panel. --}}
+    <div class="bilah-bayar" id="bilah-bayar" hidden>
+        {{-- Menekan teks ini menggulir ke panel Pesanan --}}
+        <button type="button" class="bilah-ringkas" id="bilah-ringkas" aria-label="Lihat pesanan"></button>
+        <button type="button" class="btn btn-primary" id="bilah-tombol-bayar">Bayar</button>
     </div>
 
     {{-- ============ Pop up 1: Cara Pembayaran ============
@@ -708,6 +735,13 @@
                 // Bayar juga selalu nonaktif jika hari ini sudah ditutup buku.
                 ambil('tombol-bayar').disabled = keranjang.length === 0 || sudahTutupBuku;
                 ambil('tombol-kosongkan').disabled = keranjang.length === 0;
+
+                // Bilah Bayar layar sempit: hanya jika pesanan berisi dan hari belum ditutup buku.
+                const tampilBilah = keranjang.length > 0 && !sudahTutupBuku;
+                ambil('bilah-bayar').hidden = !tampilBilah;
+                document.body.classList.toggle('ada-bilah-bayar', tampilBilah);
+                ambil('bilah-ringkas').textContent = totalPorsi + ' porsi · ' + formatRupiah(hitungTotal());
+                ambil('bilah-ringkas').setAttribute('aria-label', 'Lihat pesanan, ' + totalPorsi + ' porsi, total ' + formatRupiah(hitungTotal()));
             }
 
             // Memperbarui kartu menu sesuai isi keranjang. Sisa porsi selalu tampil:
@@ -876,8 +910,20 @@
             // Menulis angka ke kolom Uang Diterima dengan titik ribuan. null = kosongkan kolom.
             const tulisUang = (angka) => { inputUang.value = angka === null ? '' : formatRibuan(angka); };
 
-            // Tombol Bayar di panel pesanan: buka pop up 1 dalam keadaan bersih.
-            ambil('tombol-bayar').addEventListener('click', () => {
+            // Tombol Bayar (panel atau bilah bawah): buka pop up 1 dalam keadaan bersih.
+            // Tombol yang membuka pop up (Bayar di panel atau di bilah bawah), supaya fokus kembali ke sana.
+            let pembukaBayar = ambil('tombol-bayar');
+            ambil('tombol-bayar').addEventListener('click', () => bukaPembayaran(ambil('tombol-bayar')));
+            ambil('bilah-tombol-bayar').addEventListener('click', () => bukaPembayaran(ambil('bilah-tombol-bayar')));
+            // Teks porsi di bilah: menggulir ke panel Pesanan.
+            ambil('bilah-ringkas').addEventListener('click', () => {
+                document.querySelector('.kolom-pesanan').scrollIntoView({ block: 'start' });
+                ambil('tombol-bayar').focus({ preventScroll: true });
+            });
+
+            function bukaPembayaran(pembuka) {
+                if (keranjang.length === 0 || sudahTutupBuku) return;
+                pembukaBayar = pembuka;
                 metode = null;
                 tulisUang(null);
                 const total = hitungTotal();
@@ -891,7 +937,7 @@
                 });
                 perbaruiPembayaran();
                 modal('modal-bayar').show();
-            });
+            }
 
             // Memilih Tunai atau QRIS.
             document.querySelectorAll('.tombol-metode').forEach((tombol) => {
@@ -1002,11 +1048,11 @@
             // Keranjang tidak disentuh sama sekali saat pop up ditutup.
             let pindahKeRingkasan = false;
             ambil('modal-bayar').addEventListener('hidden.bs.modal', () => {
-                if (!pindahKeRingkasan) ambil('tombol-bayar').focus();
+                if (!pindahKeRingkasan) pembukaBayar.focus();
                 pindahKeRingkasan = false;
             });
             ambil('modal-ringkasan').addEventListener('hidden.bs.modal', () => {
-                if (!sedangMenyimpan) ambil('tombol-bayar').focus();
+                if (!sedangMenyimpan) pembukaBayar.focus();
             });
             // Tab di elemen terakhir pop up kembali ke elemen pertama (Shift+Tab sebaliknya).
             // Tanpa ini, karena pop up ada di akhir halaman, Tab dari tombol terakhir membuat fokus

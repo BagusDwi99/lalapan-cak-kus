@@ -7,19 +7,29 @@
         // Angka gaya Indonesia tanpa nol di belakang koma, diikuti satuan: 16.500 -> "16,5 potong".
         $denganSatuan = fn ($nilai, $satuan) => Number::format((float) $nilai, maxPrecision: 3, locale: 'id') . ' ' . $satuan;
 
-        // Subjudul berisi ringkasan nyata dari data, bukan daftar nama kolom.
-        // Contoh: "8 bahan baku: 1 habis, 4 perlu segera dibeli." Bagian yang nol tidak ditulis.
-        $bagian = array_filter([
-            $ringkasan['habis'] ? "{$ringkasan['habis']} habis" : null,
-            $ringkasan['menipis'] ? "{$ringkasan['menipis']} perlu segera dibeli" : null,
-        ]);
+        // Subjudul berisi ringkasan nyata dari data, contoh "8 bahan baku: 2 perlu segera dibeli".
+        // "Perlu segera dibeli" = stok di bawah atau sama dengan stok minimum, termasuk yang habis.
+        $perluDibeli = $ringkasan['habis'] + $ringkasan['menipis'];
         if ($ringkasan['jumlah'] === 0) {
             $subjudul = 'Belum ada bahan baku.';
-        } elseif (! $bagian) {
-            $subjudul = "{$ringkasan['jumlah']} bahan baku, semua stok masih di atas stok minimum.";
+        } elseif ($perluDibeli === 0) {
+            $subjudul = "{$ringkasan['jumlah']} bahan baku: semua stok aman";
         } else {
-            $subjudul = "{$ringkasan['jumlah']} bahan baku: " . implode(', ', $bagian) . '.';
+            $subjudul = "{$ringkasan['jumlah']} bahan baku: {$perluDibeli} perlu segera dibeli";
         }
+
+        // Nama bahan yang stoknya menipis atau habis (urutan sama dengan tabel: habis dulu), untuk kartu ringkasan.
+        $namaMenipis = $daftarBahanBaku->filter(fn ($bahan) => $bahan->statusStok() !== null)->pluck('nama');
+        $teksNamaMenipis = $namaMenipis->count() > 3
+            ? $namaMenipis->take(3)->join(', ') . ' dan ' . ($namaMenipis->count() - 3) . ' lainnya'
+            : $namaMenipis->join(', ', ' dan ');
+
+        // Lencana status per bahan: teks dan kelas
+        $lencanaStatus = [
+            'habis' => ['Habis', 'lencana-habis'],
+            'menipis' => ['Menipis', 'lencana-menipis'],
+            null => ['Aman', 'lencana-hijau'],
+        ];
     @endphp
 
     {{-- Gaya khusus halaman bahan baku --}}
@@ -27,9 +37,11 @@
         .tabel-bahan .sel-nama { font-weight: 600; }
         .tabel-bahan .sel-kelola { white-space: nowrap; }
         .tabel-bahan .belum-ada { color: var(--teks-muted); }
-        /* Habis: merah lebih tegas daripada Stok menipis. Lencana merah tua (kontras teks putih 8:1)
-           dan latar baris merah muda yang lebih pekat daripada baris stok menipis. */
-        .badge-habis { background: var(--danger-gelap); color: #fff; }
+        /* Lencana status: Aman hijau, Menipis merah, Habis merah tua (lebih tegas).
+           Latar baris habis merah muda lebih pekat daripada baris stok menipis. */
+        .lencana-menipis { background: var(--danger); color: #fff; }
+        .lencana-habis { background: var(--danger-gelap); color: #fff; }
+        .angka-menipis { color: var(--danger); }
         .tabel-bahan tr.baris-habis { --bs-table-bg: #FBE1DD; --bs-table-hover-bg: #F8D7D2; }
         .kolom-cari { max-width: 420px; }
 
@@ -61,6 +73,28 @@
             <a href="/bahan-baku/create" class="btn btn-primary">Tambah Bahan Baku</a>
         </x-kepala-halaman>
 
+        {{-- Dua kartu ringkasan kecil --}}
+        <div class="row g-3 jarak-bagian">
+            <div class="col-sm-6 col-lg-4">
+                <div class="card h-100" id="kartu-jumlah-bahan"><div class="card-body">
+                    <div class="label-kartu">Jumlah bahan</div>
+                    <div class="angka-besar">{{ $ringkasan['jumlah'] }}</div>
+                </div></div>
+            </div>
+            <div class="col-sm-6 col-lg-4">
+                <div class="card h-100" id="kartu-stok-menipis"><div class="card-body">
+                    <div class="label-kartu">Stok menipis</div>
+                    @if ($perluDibeli > 0)
+                        <div class="angka-besar angka-menipis">{{ $perluDibeli }}</div>
+                        <div class="small" style="color: var(--teks-muted);">{{ $teksNamaMenipis }}</div>
+                    @else
+                        <div class="angka-besar">0</div>
+                        <div class="small" style="color: var(--teks-muted);">Semua stok aman</div>
+                    @endif
+                </div></div>
+            </div>
+        </div>
+
         {{-- Pencarian langsung di browser saat diketik (tanpa memuat ulang), jadi bukan formulir dan tanpa tombol Cari.
              type="search": Escape mengosongkan kolom. Hasilnya diumumkan ke pembaca layar lewat #status-cari. --}}
         @if ($daftarBahanBaku->isNotEmpty())
@@ -75,34 +109,28 @@
             {{-- Tabel langsung di dalam kartu, tanpa pembungkus yang bisa digulir: tinggi mengikuti jumlah bahan. --}}
                 <table class="table table-hover align-middle mb-0 tabel-bahan">
                     <caption class="visually-hidden">Daftar bahan baku: yang habis paling atas, lalu yang stoknya menipis</caption>
-                    <thead class="table-light">
+                    <thead>
                         <tr>
-                            <th scope="col">Bahan Baku</th>
+                            <th scope="col">Nama</th>
                             <th scope="col" class="text-end">Stok</th>
-                            <th scope="col" class="text-end">Stok Minimum</th>
-                            <th scope="col" class="text-end">Modal per Satuan</th>
-                            <th scope="col" class="text-end">Harga Beli Terakhir</th>
+                            <th scope="col" class="text-end">Stok minimum</th>
+                            <th scope="col" class="text-end">Modal per satuan</th>
+                            <th scope="col" class="text-end">Harga beli terakhir</th>
+                            <th scope="col">Status</th>
                             <th scope="col" class="text-center">Kelola</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse ($daftarBahanBaku as $bahanBaku)
-                            {{-- Stok 0: lencana "Habis" (merah tua). 0 < stok <= stok minimum: lencana "Stok menipis".
-                                 data-nama dipakai pencarian di browser. --}}
+                            {{-- Status di kolom sendiri: Habis (stok 0), Menipis (0 < stok <= minimum), Aman.
+                                 Latar baris merah tetap untuk menipis dan habis. data-nama dipakai pencarian di browser. --}}
                             @php
                                 $status = $bahanBaku->statusStok();
                                 $terakhir = $bahanBaku->barangMasukTerakhir;
                             @endphp
 
                             <tr class="baris-data {{ $status ? 'table-danger' : '' }} {{ $status === 'habis' ? 'baris-habis' : '' }}" data-nama="{{ $bahanBaku->nama }}">
-                                <td class="sel-nama">
-                                    {{ $bahanBaku->nama }}
-                                    @if ($status === 'habis')
-                                        <span class="badge badge-habis ms-1">Habis</span>
-                                    @elseif ($status === 'menipis')
-                                        <span class="badge bg-danger ms-1">Stok menipis</span>
-                                    @endif
-                                </td>
+                                <td class="sel-nama">{{ $bahanBaku->nama }}</td>
                                 <td class="text-end" data-label="Stok">{{ $denganSatuan($bahanBaku->stok, $bahanBaku->satuan) }}</td>
                                 <td class="text-end" data-label="Stok minimum">{{ $denganSatuan($bahanBaku->stok_minimum, $bahanBaku->satuan) }}</td>
                                 {{-- rupiah() dari app/helpers.php, contoh Rp8.798 / potong --}}
@@ -113,6 +141,9 @@
                                     @else
                                         <span class="belum-ada">Belum ada pembelian</span>
                                     @endif
+                                </td>
+                                <td data-label="Status" class="sel-status">
+                                    <span class="badge {{ $lencanaStatus[$status][1] }}">{{ $lencanaStatus[$status][0] }}</span>
                                 </td>
                                 <td class="text-center sel-kelola">
                                     <a href="/bahan-baku/{{ $bahanBaku->id }}/edit" class="btn btn-sm btn-outline-primary"
@@ -125,7 +156,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="sel-kosong">Belum ada bahan baku. Tambahkan lewat tombol Tambah Bahan Baku.</td>
+                                <td colspan="7" class="sel-kosong">Belum ada bahan baku. Tambahkan lewat tombol Tambah Bahan Baku.</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -133,7 +164,7 @@
                          tbody terpisah supaya baris data terakhir tetap baris terakhir di tbody pertama. --}}
                     <tbody>
                         <tr id="baris-tidak-cocok" hidden>
-                            <td colspan="6" class="sel-kosong"></td>
+                            <td colspan="7" class="sel-kosong"></td>
                         </tr>
                     </tbody>
                 </table>

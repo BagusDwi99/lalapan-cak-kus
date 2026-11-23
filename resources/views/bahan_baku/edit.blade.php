@@ -14,8 +14,10 @@
                 @method('PUT')
                 @include('bahan_baku._form')
 
-                <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
-                <a href="/bahan-baku" class="btn btn-secondary">Batal</a>
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="submit" class="btn btn-primary">Simpan</button>
+                    <a href="/bahan-baku" class="btn btn-outline-secondary">Batal</a>
+                </div>
             </form>
         </div>
     </div>

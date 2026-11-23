@@ -11,7 +11,7 @@
 
     {{-- Gaya khusus halaman barang masuk --}}
     <style>
-        /* Baris judul hari: tanggal (tombol), jumlah bahan, dan total sejajar kolom Total Harga */
+        /* Baris judul hari: tanggal (tombol), jumlah bahan, dan total sejajar kolom Total */
         .tabel-belanja .kepala-tanggal > * {
             background: var(--primary-tipis); color: var(--teks); font-size: 14px; font-weight: 600;
             text-transform: none; letter-spacing: 0; border-top: 1px solid var(--card-border);
@@ -52,7 +52,7 @@
         }
     </style>
 
-    <x-kepala-halaman judul="Barang Masuk" keterangan="Pembelian bahan baku per tanggal belanja. Barang masuk tidak dapat diubah atau dihapus.">
+    <x-kepala-halaman judul="Barang Masuk" keterangan="Barang masuk tidak bisa diubah atau dihapus karena sudah mengubah stok dan modal.">
         <a href="/barang-masuk/create" class="btn btn-primary">Tambah Barang Masuk</a>
     </x-kepala-halaman>
 
@@ -93,16 +93,17 @@
                 <a href="/barang-masuk/create" class="btn btn-saring">Tambah Barang Masuk</a>
             </div>
         @else
-            {{-- Tabel langsung di dalam kartu (tanpa wadah gulir). Satu tbody per tanggal belanja. --}}
+            {{-- Tabel langsung di dalam kartu (tanpa wadah gulir). Satu tbody per tanggal belanja:
+                 baris judul berisi tanggal (bisa diciutkan) dan total hari itu, lalu baris per bahan. --}}
             <table class="table align-middle mb-0 tabel-belanja">
                 <caption class="visually-hidden">Barang masuk {{ $namaBulan }}, dikelompokkan per tanggal belanja, terbaru di atas</caption>
-                <thead class="table-light">
+                <thead>
                     <tr>
-                        <th scope="col">Bahan Baku</th>
+                        <th scope="col">Tanggal dan bahan</th>
                         <th scope="col" class="text-end">Jumlah</th>
-                        <th scope="col" class="text-end">Total Harga</th>
-                        <th scope="col" class="text-end">Harga per Satuan</th>
-                        <th scope="col" class="text-end">Modal Baru</th>
+                        <th scope="col" class="text-end">Harga per satuan</th>
+                        <th scope="col" class="text-end">Total</th>
+                        <th scope="col" class="text-end">Modal per satuan baru</th>
                     </tr>
                 </thead>
                 @foreach ($hariBelanja as $hari)
@@ -121,7 +122,7 @@
                     <tbody>
                         <tr class="kepala-tanggal">
                             {{-- Tombol ciutkan/buka: tombol asli, jadi bisa dengan Tab lalu Enter atau Spasi --}}
-                            <th colspan="2" scope="rowgroup">
+                            <th colspan="3" scope="rowgroup">
                                 <button type="button" class="tombol-hari" aria-expanded="{{ $terbuka ? 'true' : 'false' }}" aria-controls="{{ $idBaris }}">
                                     {{-- Ikon panah (SVG biasa), selalu bersama teks tanggal --}}
                                     <svg class="panah-hari" width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false">
@@ -133,19 +134,19 @@
                                     </span>
                                 </button>
                             </th>
-                            {{-- Sejajar kolom Total Harga --}}
+                            {{-- Sejajar kolom Total --}}
                             <td class="text-end total-hari">Total {{ rupiah($hari->total) }}</td>
-                            <td colspan="2" class="sel-kosong-kepala"></td>
+                            <td class="sel-kosong-kepala"></td>
                         </tr>
                         @foreach ($barisHari as $barangMasuk)
                             @php $satuan = $barangMasuk->bahanBaku->satuan; @endphp
                             <tr class="baris-bahan" id="barang-masuk-{{ $barangMasuk->id }}" @if (! $terbuka) hidden @endif>
                                 <td>{{ $barangMasuk->bahanBaku->nama }}</td>
                                 <td class="text-end" data-label="Jumlah">{{ $denganSatuan($barangMasuk->jumlah, $satuan) }}</td>
-                                <td class="text-end" data-label="Total harga">{{ rupiah($barangMasuk->total_harga) }}</td>
                                 {{-- Ditampilkan rupiah bulat; nilai tersimpan tetap presisi penuh --}}
                                 <td class="text-end" data-label="Harga per satuan">{{ rupiah($barangMasuk->harga_beli) }} / {{ $satuan }}</td>
-                                <td class="text-end" data-label="Modal baru">
+                                <td class="text-end fw-bold" data-label="Total">{{ rupiah($barangMasuk->total_harga) }}</td>
+                                <td class="text-end" data-label="Modal per satuan baru">
                                     {{ $barangMasuk->harga_rata_rata_setelah !== null ? rupiah($barangMasuk->harga_rata_rata_setelah) . ' / ' . $satuan : 'Tidak dicatat' }}
                                 </td>
                             </tr>
@@ -157,7 +158,7 @@
     </div>
 
     <p class="small mt-2" style="color: var(--teks-muted);">
-        Modal Baru adalah modal per satuan bahan setelah pembelian ini, dipakai untuk menghitung modal per porsi.
+        Modal per satuan baru adalah modal per satuan bahan setelah pembelian ini, dipakai untuk menghitung modal per porsi.
     </p>
 
     {{-- Pagination per tanggal belanja (10 hari per halaman) --}}

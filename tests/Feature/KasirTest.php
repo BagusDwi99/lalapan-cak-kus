@@ -89,6 +89,18 @@ class KasirTest extends TestCase
             ->assertSee('data-kategori="tambahan" aria-pressed="false">Tambahan</button>', false);
     }
 
+    public function test_bilah_bayar_layar_sempit_tersembunyi_sampai_pesanan_ada(): void
+    {
+        $html = preg_replace('/\s+/', ' ', $this->actingAs($this->kasir)->get('/kasir')->assertOk()->getContent());
+
+        // Saat halaman dibuka pesanan kosong: bilah tersembunyi (hidden). JavaScript menampilkannya hanya jika
+        // pesanan berisi dan hari belum ditutup buku (diuji juga di browser, lihat laporan tahap 4).
+        $this->assertStringContainsString('<div class="bilah-bayar" id="bilah-bayar" hidden>', $html);
+        $this->assertStringContainsString('<button type="button" class="btn btn-primary" id="bilah-tombol-bayar">Bayar</button>', $html);
+        $this->assertStringContainsString('const tampilBilah = keranjang.length > 0 && !sudahTutupBuku;', $html);
+        $this->assertStringContainsString("ambil('bilah-bayar').hidden = !tampilBilah;", $html);
+    }
+
     public function test_lencana_status_tutup_buku(): void
     {
         $this->actingAs($this->kasir)->get('/kasir')
