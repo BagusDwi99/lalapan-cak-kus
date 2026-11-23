@@ -43,7 +43,7 @@
         .pilih-jenis .btn { min-height: 52px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 600; }
         /* Kelompok isian per jenis. Tanpa JavaScript ketiganya tampil dengan judul kecil; dengan JavaScript hanya satu. */
         .kelompok-isian { margin-top: 16px; }
-        .judul-kelompok { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--teks-muted); margin-bottom: 8px; }
+        .judul-kelompok { font-size: 12px; font-weight: 700; text-transform: none; letter-spacing: 0; color: var(--teks-muted); margin-bottom: 8px; }
         .form-catat.js-aktif .judul-kelompok { display: none; }
         .pengingat-bulanan a { font-weight: 600; }
 
@@ -54,7 +54,7 @@
         }
         .tabel-biaya tbody:first-of-type .kepala-jenis > th { border-top: 0; }
         .tabel-biaya .baris-subtotal > td { font-weight: 600; }
-        .tabel-biaya .baris-total > td { font-weight: 700; border-top: 2px solid #AEB9C8; }
+        .tabel-biaya .baris-total > td { font-weight: 700; border-top: 2px solid var(--garis-isian); }
         .tabel-biaya .perbandingan { display: block; font-size: 12px; font-weight: 400; color: var(--teks-muted); }
         .tabel-biaya .sel-kelola { white-space: nowrap; width: 1%; }
         .tabel-biaya .sel-tanggal { white-space: nowrap; width: 1%; }

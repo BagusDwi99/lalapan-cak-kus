@@ -41,7 +41,7 @@
     .kotak-dijual .form-check-input { margin-top: 14px; }
 
     /* Ringkasan modal dan untung */
-    .ringkasan-menu { background: #F7F9FB; border: 1px solid var(--card-border); border-radius: 8px; padding: 14px 16px; }
+    .ringkasan-menu { background: var(--page-bg); border: 1px solid var(--card-border); border-radius: 8px; padding: 14px 16px; }
     .ringkasan-menu dl { margin: 0; }
     .ringkasan-menu .baris { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
     .ringkasan-menu dt { font-weight: 400; color: var(--teks-muted); }

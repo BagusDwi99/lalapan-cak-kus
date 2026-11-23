@@ -26,13 +26,13 @@
     <style>
         :root {
             /* Warna garis grafik, dipakai juga oleh keterangan garis supaya selalu sama */
-            --garis-aktual: #1B2230;
-            --garis-sma: #1D4ED8;
+            --garis-aktual: #14212B;
+            --garis-sma: #0E5E8C;
             --garis-wma: #C2410C;
 
             /* Warna tabel per varian */
-            --sma: #1F4E79;  --sma-bg: #EDF2F8;  --sma-bg-lembut: #FAFCFE;
-            --wma: #8A4B10;  --wma-bg: #FBF2E8;  --wma-bg-lembut: #FEFCF9;
+            --sma: #0E5E8C;  --sma-bg: #E3F1FA;  --sma-bg-lembut: #F5FAFD;
+            --wma: #8A4B10;  --wma-bg: #FBF0E6;  --wma-bg-lembut: #FEFCF9;
         }
 
         /* n dikunci 3: ditulis sebagai teks biasa, bukan kotak yang tampak bisa diisi */
@@ -70,14 +70,14 @@
             .tabel-tumpuk, .tabel-tumpuk > thead, .tabel-tumpuk > tbody, .tabel-tumpuk > tfoot { display: block; }
             .tabel-tumpuk > thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
             .tabel-tumpuk tr { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--card-border); }
-            .tabel-tumpuk > tfoot > tr { border-top: 2px solid #AEB9C8; border-bottom: 0; }
+            .tabel-tumpuk > tfoot > tr { border-top: 2px solid var(--garis-isian); border-bottom: 0; }
             .tabel-tumpuk tr > * { border: 0 !important; padding: 2px 16px 8px !important; text-align: left !important; }
             .tabel-tumpuk tr > :first-child { grid-column: 1 / -1; padding-top: 10px !important; padding-bottom: 4px !important; font-weight: 600; }
             .tabel-tumpuk td.sel-lebar { grid-column: 1 / -1; }
             .tabel-tumpuk td.sel-kosong-hp { display: none; }
             .tabel-tumpuk td[data-label]::before {
                 content: attr(data-label); display: block; font-size: 11px; font-weight: 600;
-                letter-spacing: .04em; text-transform: uppercase; color: var(--teks-muted);
+                letter-spacing: 0; text-transform: none; color: var(--teks-muted);
             }
             .table-responsive:has(> .tabel-tumpuk) { overflow-x: visible; }
         }
@@ -96,7 +96,7 @@
         .tabel-kartu thead th.kolom-wma { background: var(--wma-bg); color: var(--wma); }
         .tabel-kartu td.sel-sma { background-color: var(--sma-bg-lembut); }
         .tabel-kartu td.sel-wma { background-color: var(--wma-bg-lembut); }
-        .tabel-kartu tfoot .baris-mape td { border-top: 2px solid #AEB9C8; border-bottom: 0; font-weight: 700; }
+        .tabel-kartu tfoot .baris-mape td { border-top: 2px solid var(--garis-isian); border-bottom: 0; font-weight: 700; }
         .teks-sma { color: var(--sma); }
         .teks-wma { color: var(--wma); }
 
@@ -599,7 +599,7 @@
                         scales: {
                             x: {
                                 grid: { display: false },
-                                border: { color: '#DDE3EC' },
+                                border: { color: '#E7E3D9' },
                                 ticks: { maxRotation: 0, autoSkipPadding: 12 },
                             },
                             y: {
@@ -607,7 +607,7 @@
                                 // Pemakaian tidak mungkin negatif. Jika ada nilai 0, sumbu dimulai tepat dari 0
                                 // (tanpa ini, ruang tambahan 5% membuat sumbu turun ke angka minus).
                                 min: nilaiTerkecil <= 0 ? 0 : undefined,
-                                grid: { color: '#EDF0F5' },
+                                grid: { color: '#F0EDE5' },
                                 border: { display: false },
                                 ticks: { callback: (nilai) => formatAngka(nilai) },
                                 title: { display: true, text: `Pemakaian (${satuan})` },

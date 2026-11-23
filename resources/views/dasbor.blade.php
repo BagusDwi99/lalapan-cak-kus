@@ -1,7 +1,7 @@
 {{-- Halaman dasbor memakai kerangka layouts/app.blade.php --}}
 @extends('layouts.app')
 
-@section('judul', 'Dasbor')
+@section('judul', 'Dashboard')
 
 @section('konten')
     @php
@@ -30,7 +30,7 @@
     </style>
 
     <div class="jarak-bagian">
-        <h1 class="h3 mb-1">Dasbor</h1>
+        <h1 class="h3 mb-1">Dashboard</h1>
         <div class="text-body-secondary">
             Selamat datang, {{ auth()->user()->name }}.
             Hari ini {{ today()->locale('id')->translatedFormat('l, j F Y') }}.
@@ -277,11 +277,11 @@
                     },
                     scales: {
                         // Tanpa garis bantu vertikal.
-                        x: { grid: { display: false }, border: { color: '#DDE3EC' }, ticks: { maxRotation: 0 } },
+                        x: { grid: { display: false }, border: { color: '#E7E3D9' }, ticks: { maxRotation: 0 } },
                         // Garis bantu horizontal tipis.
                         y: {
                             beginAtZero: true,
-                            grid: { color: '#EDF0F5' },
+                            grid: { color: '#F0EDE5' },
                             border: { display: false },
                             ticks: { callback: (nilai) => formatSingkat(nilai) },
                         },

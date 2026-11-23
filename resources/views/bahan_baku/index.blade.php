@@ -30,7 +30,7 @@
         /* Habis: merah lebih tegas daripada Stok menipis. Lencana merah tua (kontras teks putih 8:1)
            dan latar baris merah muda yang lebih pekat daripada baris stok menipis. */
         .badge-habis { background: var(--danger-gelap); color: #fff; }
-        .tabel-bahan tr.baris-habis { --bs-table-bg: #F7D4DD; --bs-table-hover-bg: #F2C4D0; }
+        .tabel-bahan tr.baris-habis { --bs-table-bg: #FBE1DD; --bs-table-hover-bg: #F8D7D2; }
         .kolom-cari { max-width: 420px; }
 
         /* ===== Layar sempit (HP dan tablet, di bawah 992px): setiap bahan menjadi kartu bertumpuk =====

@@ -19,7 +19,7 @@
         /* Kelompok menu: Menu Utama lalu Tambahan, berjarak 20px */
         .kelompok-menu + .kelompok-menu { margin-top: 20px; }
         .judul-kelompok {
-            margin-bottom: 10px; font-size: 12px; font-weight: 600; text-transform: uppercase;
+            margin-bottom: 10px; font-size: 12px; font-weight: 700; text-transform: none;
             letter-spacing: .06em; color: var(--teks-muted);
         }
 
@@ -30,14 +30,14 @@
             border: 1px solid var(--card-border); border-radius: 12px;
             transition: border-color .15s, background-color .15s;
         }
-        .kartu-menu:hover:not(:disabled) { border-color: var(--primary); background: #FAFCFE; }
+        .kartu-menu:hover:not(:disabled) { border-color: var(--primary); background: var(--primary-tipis); }
         .kartu-menu:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
         .kartu-menu-nama { font-weight: 600; font-size: 15px; line-height: 1.3; }
         .kartu-menu-harga { color: var(--teks-muted); }
         /* Label kecil "Tambahan" di keranjang dan ringkasan (warna sama dengan lencana Tambahan, kontras 6,13:1) */
         .label-tambahan {
             display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 4px; vertical-align: 1px;
-            font-size: 11px; font-weight: 600; background: #FBF2E8; color: #8A4B10;
+            font-size: 11px; font-weight: 600; background: #FBF0E6; color: #8A4B10;
         }
         .kartu-menu-tombol {
             margin-top: auto; padding: 4px 14px; border: 1px solid var(--primary); border-radius: 6px;
@@ -54,7 +54,7 @@
         .kartu-menu:disabled { cursor: not-allowed; color: var(--teks-muted); background: var(--page-bg); }
         .label-habis {
             margin-top: auto; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
-            color: var(--teks-muted); background: #E2E6EC;
+            color: var(--teks-muted); background: var(--latar-segmen);
         }
 
         /* Daftar pesanan: digulir sendiri kalau item banyak, supaya panel tetap muat di layar */

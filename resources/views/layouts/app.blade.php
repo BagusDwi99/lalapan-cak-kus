@@ -25,17 +25,30 @@
     //            'transaksi*' juga cocok untuk rincian /transaksi/{id})
     // owner    = true jika menu hanya tampil untuk owner (kasir hanya melihat Kasir dan Transaksi Harian)
     // kelompok = judul kecil di atas kelompok menu (null = tanpa judul). Judul hanya tampil untuk owner.
+    // ikon     = nama ikon garis untuk menu teratas (lihat $ikonMenu); menu dalam kelompok tanpa ikon.
+    // Alamat /dasbor tetap, hanya tulisannya yang menjadi "Dashboard".
     $daftarMenu = [
-        ['judul' => 'Dasbor',                   'url' => '/dasbor',            'aktif' => 'dasbor*',            'owner' => true,  'kelompok' => null],
+        ['judul' => 'Dashboard',                'url' => '/dasbor',            'aktif' => 'dasbor*',            'owner' => true,  'kelompok' => null, 'ikon' => 'dashboard'],
         // Pekerjaan harian: paling sering dipakai.
-        ['judul' => 'Kasir',                    'url' => '/kasir',             'aktif' => 'kasir*',             'owner' => false, 'kelompok' => null],
-        ['judul' => 'Transaksi Harian',         'url' => '/transaksi-harian',  'aktif' => 'transaksi*',         'owner' => false, 'kelompok' => null],
+        ['judul' => 'Kasir',                    'url' => '/kasir',             'aktif' => 'kasir*',             'owner' => false, 'kelompok' => null, 'ikon' => 'kasir'],
+        ['judul' => 'Transaksi Harian',         'url' => '/transaksi-harian',  'aktif' => 'transaksi*',         'owner' => false, 'kelompok' => null, 'ikon' => 'transaksi'],
         ['judul' => 'Bahan Baku',               'url' => '/bahan-baku',        'aktif' => 'bahan-baku*',        'owner' => true,  'kelompok' => 'Data'],
         ['judul' => 'Menu',                     'url' => '/menu',              'aktif' => 'menu*',              'owner' => true,  'kelompok' => 'Data'],
         ['judul' => 'Barang Masuk',             'url' => '/barang-masuk',      'aktif' => 'barang-masuk*',      'owner' => true,  'kelompok' => 'Data'],
         ['judul' => 'Biaya Operasional',        'url' => '/biaya-operasional', 'aktif' => 'biaya-operasional*', 'owner' => true,  'kelompok' => 'Data'],
         ['judul' => 'Prediksi Kebutuhan Stok',  'url' => '/prediksi',          'aktif' => 'prediksi*',          'owner' => true,  'kelompok' => 'Analisis'],
         ['judul' => 'Laporan',                  'url' => '/laporan',           'aktif' => 'laporan*',           'owner' => true,  'kelompok' => 'Analisis'],
+    ];
+
+    // Ikon garis sederhana (SVG sebaris, garis mengikuti warna teks). Selalu bersama teks menu,
+    // jadi aria-hidden: pembaca layar cukup membaca nama menunya.
+    $ikonMenu = [
+        // Empat kotak: ringkasan
+        'dashboard' => '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+        // Mesin kasir / struk
+        'kasir' => '<rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v6"/><path d="M10 7.5h4"/><path d="M7 16h.01M12 16h.01M17 16h.01"/>',
+        // Daftar bergaris: catatan transaksi harian
+        'transaksi' => '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
     ];
 
     $pengguna = auth()->user();
@@ -47,7 +60,7 @@
     <aside class="sidebar d-flex flex-column flex-shrink-0 d-print-none">
         <div class="d-flex align-items-start justify-content-between gap-2">
             <div>
-                {{-- Nama warung menuju halaman awal: owner ke Dasbor, kasir ke Kasir --}}
+                {{-- Nama warung menuju halaman awal: owner ke Dashboard, kasir ke Kasir --}}
                 <a href="{{ $pengguna->halamanAwal() }}" class="sidebar-nama">Lalapan Cak Kus</a>
                 <div class="sidebar-sub">Sistem Pencatatan Stok &amp; Laba</div>
             </div>
@@ -69,7 +82,7 @@
                     @continue
                 @endif
 
-                {{-- Judul kelompok kecil (DATA, ANALISIS) di awal setiap kelompok baru.
+                {{-- Judul kelompok kecil (Data, Analisis) di awal setiap kelompok baru.
                      Kasir tidak pernah melihatnya karena semua menu berkelompok khusus owner. --}}
                 @if ($menu['kelompok'] && $menu['kelompok'] !== $kelompokSebelumnya)
                     <li class="sidebar-kelompok" role="presentation">{{ $menu['kelompok'] }}</li>
@@ -79,9 +92,13 @@
                 <li class="nav-item">
                     {{-- request()->is() bernilai true jika alamat yang dibuka cocok dengan pola --}}
                     <a href="{{ $menu['url'] }}"
-                       class="nav-link {{ request()->is($menu['aktif']) ? 'active' : '' }}"
+                       class="nav-link {{ request()->is($menu['aktif']) ? 'active' : '' }} {{ empty($menu['ikon']) ? 'tanpa-ikon' : '' }}"
                        @if (request()->is($menu['aktif'])) aria-current="page" @endif>
-                        {{ $menu['judul'] }}
+                        @if (! empty($menu['ikon']))
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">{!! $ikonMenu[$menu['ikon']] !!}</svg>
+                        @endif
+                        <span>{{ $menu['judul'] }}</span>
                     </a>
                 </li>
             @endforeach

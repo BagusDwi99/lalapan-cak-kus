@@ -26,8 +26,8 @@ class HalamanAwalTest extends TestCase
         $this->get('/dasbor')->assertRedirect('/kasir');
         $this->get('/login')->assertRedirect('/kasir');
 
-        // Sidebar kasir tanpa menu Dasbor.
-        $this->get('/kasir')->assertOk()->assertDontSee('href="/dasbor"', false)->assertDontSee('>Dasbor<', false);
+        // Sidebar kasir tanpa menu Dashboard.
+        $this->get('/kasir')->assertOk()->assertDontSee('href="/dasbor"', false)->assertDontSee('>Dashboard<', false);
     }
 
     public function test_owner_tetap_ke_dasbor(): void

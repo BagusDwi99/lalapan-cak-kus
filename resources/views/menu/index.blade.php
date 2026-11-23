@@ -53,7 +53,7 @@
         }
         /* Menu tidak dijual: teks abu-abu (--teks-muted, kontras 6:1 di latar putih) dan lencana abu-abu */
         .tabel-menu tr.tidak-dijual > td { color: var(--teks-muted); }
-        .lencana-tidak-dijual { background: #E9EDF2; color: #3D4A5C; font-weight: 600; }
+        .lencana-tidak-dijual { background: var(--latar-segmen); color: #3E4A55; font-weight: 600; }
         .kolom-cari { max-width: 420px; }
         /* Layar 1200px ke atas: kolom angka tidak dipotong ke baris kedua; kolom Resep yang menyesuaikan lebar.
            Di 992-1199px aturan ini tidak dipakai, karena tabel akan lebih lebar dari kartu. */

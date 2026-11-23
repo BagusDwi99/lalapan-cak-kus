@@ -40,7 +40,7 @@ Objek penelitian: Warung Lalapan Cak Kus, Ketewel, Sukawati, Gianyar.
    minimum di seeder masih perkiraan sampai ada data asli dari pemilik warung.
    Di halaman Kasir harga kartu tambahan ditulis "+Rp5.000"; di keranjang dan ringkasan
    menu utama tampil lebih dulu, menu tambahan di bawahnya dengan label "Tambahan".
-   Menu terlaris di Dasbor hanya menghitung menu utama.
+   Menu terlaris di Dashboard hanya menghitung menu utama.
 4. menu_bahan_baku — pivot menu dan bahan baku, jumlah pemakaian per porsi
 5. barang_masuk — bahan_baku_id, tanggal, jumlah, total_harga (harga total dari nota),
    harga_beli (= total_harga / jumlah, untuk tampilan), harga_rata_rata_setelah
@@ -247,9 +247,9 @@ Pakai istilah ini persis, jangan diganti sinonim:
 
 ## Hak akses
 - Kasir HANYA boleh mengakses: Kasir (mencatat transaksi penjualan) dan Transaksi Harian
-  (daftar, ringkasan, status tutup buku, dan rincian transaksi). Kasir tidak punya Dasbor:
+  (daftar, ringkasan, status tutup buku, dan rincian transaksi). Kasir tidak punya Dashboard:
   setelah login (dan saat membuka / atau /dasbor) kasir langsung diarahkan ke /kasir
-  (User::halamanAwal()). Owner tetap ke /dasbor. Dasbor hanya berisi data owner
+  (User::halamanAwal()). Owner tetap ke /dasbor. Dashboard hanya berisi data owner
   (bagian kasir dan DasborService::dataKasir() sudah dihapus).
 - Semua halaman lain khusus owner: Bahan Baku, Menu, Barang Masuk,
   Biaya Operasional, Prediksi, Laporan (termasuk tab Laba Rugi), termasuk formulir tambah/ubah
@@ -258,8 +258,8 @@ Pakai istilah ini persis, jangan diganti sinonim:
   bukan sekadar menu disembunyikan.
 - Sidebar kasir hanya menampilkan menu dan tautan ke halaman yang
   boleh dibukanya. Pengecekan peran dilakukan di Blade (dirender di server).
-  Urutan sidebar owner: Dasbor; Kasir, Transaksi Harian; DATA (Bahan Baku, Menu,
-  Barang Masuk, Biaya Operasional); ANALISIS (Prediksi Kebutuhan Stok, Laporan).
+  Urutan sidebar owner: Dashboard; Kasir, Transaksi Harian; Data (Bahan Baku, Menu,
+  Barang Masuk, Biaya Operasional); Analisis (Prediksi Kebutuhan Stok, Laporan).
   Kasir hanya melihat Kasir dan Transaksi Harian, tanpa judul kelompok.
 - Kasir TIDAK BOLEH melihat HPP, laba kotor, dan laba bersih di mana pun,
   termasuk di Kasir dan Transaksi Harian.
@@ -275,6 +275,14 @@ Pakai istilah ini persis, jangan diganti sinonim:
 <!-- antislop:start -->
 ## Aturan Tampilan
 Arah desain ada di DESIGN.md. Aturan ini adalah filter di atasnya.
+
+Tampilan "Biru Laut Lamongan" (sejak 2026-11-23, dikerjakan bertahap di branch tampilan-baru):
+- Huruf Plus Jakarta Sans lokal (public/vendor/fonts, 400 sampai 800, lisensi OFL). Tanpa CDN.
+- Palet dan komponen dasar di resources/views/partials/gaya.blade.php (:root). Pakai variabelnya
+  (--primary, --teks-muted, --card-border, --garis-isian, dan lainnya), jangan menulis hex baru di halaman.
+- Label kartu dan judul kolom tabel huruf biasa, bukan kapital. Kartu 14px, tombol dan isian 10px dan minimal 44px.
+- Menu dan judul halaman ditulis "Dashboard"; alamatnya tetap /dasbor (DasborController, DasborService).
+- Setiap pasangan teks dan latar baru wajib dihitung kontrasnya dan dicatat di DESIGN.md.
 
 Wajib, tanpa pengecualian:
 - Tidak ada tanda pisah panjang (—) di teks antarmuka. Gunakan koma, titik,

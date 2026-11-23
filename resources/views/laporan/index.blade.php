@@ -22,8 +22,8 @@
         .angka-ringkasan.utama { font-size: 30px; }
 
         /* Baris judul kelompok dan subtotal di tabel penjualan */
-        .baris-kelompok > th { background: #F7F9FB; font-size: 13px; font-weight: 600; color: var(--teks); }
-        .baris-subtotal > * { font-weight: 600; border-top: 1px solid #AEB9C8; }
+        .baris-kelompok > th { background: var(--page-bg); font-size: 13px; font-weight: 600; color: var(--teks); }
+        .baris-subtotal > * { font-weight: 600; border-top: 1px solid var(--garis-isian); }
 
         /* Tabel laba rugi: rincian biaya menjorok, angka tidak terpotong ke baris baru */
         .tabel-laba-rugi .sel-rincian { padding-left: 36px !important; }
@@ -33,11 +33,11 @@
         .tabel-laba-rugi td.text-end, .tabel-laba-rugi th.text-end { white-space: nowrap; }
         .tabel-laba-rugi .kolom-pembanding { color: var(--teks-muted); }
         .baris-hasil > * { font-size: 18px; font-weight: 700; }
-        .baris-hasil.laba > * { background: #EAF5EE; color: #1E5B35; }
+        .baris-hasil.laba > * { background: var(--hijau-tipis); color: var(--hijau); }
         .baris-hasil.rugi > * { background: var(--danger-tipis); color: var(--danger-gelap); }
         .baris-hasil .kolom-pembanding { font-size: 15px; }
         /* Warna sel pembanding mengikuti nilainya sendiri, bukan warna baris bulan terpilih */
-        .baris-hasil > .kolom-pembanding.nilai-laba { color: #1E5B35; }
+        .baris-hasil > .kolom-pembanding.nilai-laba { color: var(--hijau); }
         .baris-hasil > .kolom-pembanding.nilai-rugi { color: var(--danger-gelap); }
 
         @media (max-width: 575.98px) {
@@ -54,7 +54,7 @@
             .tabel-tumpuk, .tabel-tumpuk > thead, .tabel-tumpuk > tbody, .tabel-tumpuk > tfoot { display: block; }
             .tabel-tumpuk > thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
             .tabel-tumpuk tr { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--card-border); }
-            .tabel-tumpuk > tfoot > tr { border-top: 2px solid #AEB9C8; border-bottom: 0; }
+            .tabel-tumpuk > tfoot > tr { border-top: 2px solid var(--garis-isian); border-bottom: 0; }
             /* Baris merah (stok menipis): latar di seluruh baris, termasuk sisa sel kosong di kanan bawah */
             .tabel-tumpuk tr.table-danger { background-color: var(--bs-table-bg); }
             .tabel-tumpuk tr > * { border: 0 !important; padding: 2px 16px 8px !important; text-align: left !important; }
@@ -62,7 +62,7 @@
             .tabel-tumpuk td.sel-kosong { text-align: center !important; font-weight: 400; }
             .tabel-tumpuk td[data-label]::before {
                 content: attr(data-label); display: block; font-size: 11px; font-weight: 600;
-                letter-spacing: .04em; text-transform: uppercase; color: var(--teks-muted);
+                letter-spacing: 0; text-transform: none; color: var(--teks-muted);
             }
             .table-responsive:has(> .tabel-tumpuk) { overflow-x: visible; }
 

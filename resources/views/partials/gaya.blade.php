@@ -1,60 +1,75 @@
 {{--
-    Gaya tampilan aplikasi: huruf Inter lokal, palet warna, dan penyesuaian Bootstrap.
-    Dipakai bersama oleh layouts/app.blade.php dan halaman login, supaya tampilannya seragam.
-    Harus dimuat SETELAH bootstrap.min.css supaya bisa menimpa warnanya.
+    Gaya tampilan aplikasi "Biru Laut Lamongan": huruf Plus Jakarta Sans lokal, palet warna,
+    dan penyesuaian komponen Bootstrap. Dipakai bersama oleh layouts/app.blade.php dan halaman login,
+    supaya tampilannya seragam. Harus dimuat SETELAH bootstrap.min.css supaya bisa menimpa warnanya.
+    Alasan setiap keputusan tampilan dicatat di DESIGN.md.
 --}}
     <style>
-        /* ---------- Huruf Inter, disimpan lokal di public/vendor/fonts ---------- */
-        @font-face { font-family: 'Inter'; font-style: normal; font-weight: 400; font-display: swap;
-            src: url('{{ asset('vendor/fonts/inter-latin-400-normal.woff2') }}') format('woff2'); }
-        @font-face { font-family: 'Inter'; font-style: normal; font-weight: 500; font-display: swap;
-            src: url('{{ asset('vendor/fonts/inter-latin-500-normal.woff2') }}') format('woff2'); }
-        @font-face { font-family: 'Inter'; font-style: normal; font-weight: 600; font-display: swap;
-            src: url('{{ asset('vendor/fonts/inter-latin-600-normal.woff2') }}') format('woff2'); }
-        @font-face { font-family: 'Inter'; font-style: normal; font-weight: 700; font-display: swap;
-            src: url('{{ asset('vendor/fonts/inter-latin-700-normal.woff2') }}') format('woff2'); }
+        /* ---------- Huruf Plus Jakarta Sans, disimpan lokal di public/vendor/fonts (lisensi OFL) ---------- */
+        @font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 400; font-display: swap;
+            src: url('{{ asset('vendor/fonts/plus-jakarta-sans-latin-400-normal.woff2') }}') format('woff2'); }
+        @font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 500; font-display: swap;
+            src: url('{{ asset('vendor/fonts/plus-jakarta-sans-latin-500-normal.woff2') }}') format('woff2'); }
+        @font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 600; font-display: swap;
+            src: url('{{ asset('vendor/fonts/plus-jakarta-sans-latin-600-normal.woff2') }}') format('woff2'); }
+        @font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 700; font-display: swap;
+            src: url('{{ asset('vendor/fonts/plus-jakarta-sans-latin-700-normal.woff2') }}') format('woff2'); }
+        @font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 800; font-display: swap;
+            src: url('{{ asset('vendor/fonts/plus-jakarta-sans-latin-800-normal.woff2') }}') format('woff2'); }
 
-        /* ---------- Palet warna aplikasi ---------- */
+        /* ---------- Palet warna "Biru Laut Lamongan" ----------
+           Nama variabel lama dipertahankan supaya semua halaman ikut berubah tanpa disentuh satu per satu. */
         :root {
-            --sidebar-bg: #152235;
-            --sidebar-text: #C6D1E2;
-            --sidebar-active: #1F4E79;
-            --page-bg: #F1F3F6;
-            --card-border: #DDE3EC;
-            --teks: #1B2230;
-            --teks-muted: #55637A;
-            --primary: #1F4E79;
-            --danger: #BE123C;
+            --sidebar-bg: #0B3954;
+            --sidebar-text: #D3E6F2;
+            --sidebar-active: #145A82;
+            --subjudul-sidebar: #9CC3DC;
+            --page-bg: #F7F5F0;          /* latar halaman: krem pasir, kartu putih di atasnya */
+            --card-border: #E7E3D9;
+            --garis-pemisah: #F0EDE5;    /* garis antarbaris tabel */
+            --garis-isian: #D9D4C8;      /* garis isian dan pilihan */
+            --latar-segmen: #ECE8DF;     /* latar lencana netral dan bagian yang diredupkan */
+            --teks: #14212B;
+            --teks-muted: #586470;
+            --primary: #0E5E8C;
+            --biru-awan: #BFDDF0;        /* garis tombol garis biru dan kotak informasi */
+            --danger: #B42318;
+            --hijau: #1E6B3A;
+            --hijau-tipis: #E7F4EC;
 
             /* Turunan untuk keadaan hover/aktif dan latar tipis */
-            --primary-gelap: #173B5C;
-            --primary-tipis: #E4ECF4;
-            --danger-gelap: #9F0F32;
-            --danger-tipis: #FBE8ED;
+            --primary-gelap: #0A4870;
+            --primary-tipis: #E3F1FA;
+            --danger-gelap: #8F1B12;
+            --danger-tipis: #FDEEEC;
 
             /* Variabel Bootstrap diarahkan ke palet di atas, sehingga berlaku di seluruh halaman */
-            --bs-body-font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            --bs-body-font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
             --bs-body-font-size: 14px;
             /* Catatan: --bs-body-bg sengaja tidak diubah, karena Bootstrap juga memakainya untuk
                latar kartu, tabel, dan isian. Latar halaman diatur langsung pada body di bawah. */
             --bs-body-color: var(--teks);
             --bs-secondary-color: var(--teks-muted);
             --bs-border-color: var(--card-border);
+            --bs-border-radius: 10px;
+            --bs-border-radius-sm: 8px;
+            --bs-border-radius-lg: 14px;
+            --bs-tertiary-bg: var(--page-bg);
             --bs-primary: var(--primary);
-            --bs-primary-rgb: 31, 78, 121;
+            --bs-primary-rgb: 14, 94, 140;
             --bs-primary-text-emphasis: var(--primary-gelap);
             --bs-primary-bg-subtle: var(--primary-tipis);
-            --bs-primary-border-subtle: #B9CBDD;
+            --bs-primary-border-subtle: var(--biru-awan);
             --bs-danger: var(--danger);
-            --bs-danger-rgb: 190, 18, 60;
+            --bs-danger-rgb: 180, 35, 24;
             --bs-danger-text-emphasis: var(--danger-gelap);
             --bs-danger-bg-subtle: var(--danger-tipis);
-            --bs-danger-border-subtle: #F2B8C6;
+            --bs-danger-border-subtle: #F4C7C1;
             --bs-link-color: var(--primary);
-            --bs-link-color-rgb: 31, 78, 121;
+            --bs-link-color-rgb: 14, 94, 140;
             --bs-link-hover-color: var(--primary-gelap);
-            --bs-link-hover-color-rgb: 23, 59, 92;
-            --bs-focus-ring-color: rgba(31, 78, 121, .25);
+            --bs-link-hover-color-rgb: 10, 72, 112;
+            --bs-focus-ring-color: rgba(14, 94, 140, .25);
             --bs-form-invalid-color: var(--danger);
             --bs-form-invalid-border-color: var(--danger);
         }
@@ -66,72 +81,105 @@
             font-variant-numeric: tabular-nums;
         }
 
-        /* ---------- Komponen Bootstrap yang warnanya tertulis langsung (#0d6efd / #dc3545) ---------- */
+        /* ---------- Tombol: sudut 10px, berat 600, tinggi minimal 44px ----------
+           .btn-sm (Ubah/Hapus di tabel) dan .btn-link tetap ringkas di layar lebar; di HP semuanya 44px (lihat bawah). */
+        .btn { --bs-btn-font-weight: 600; --bs-btn-border-radius: 10px; }
+        .btn:not(.btn-sm):not(.btn-link):not(.btn-close) { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+        .btn-sm { --bs-btn-border-radius: 8px; }
+        /* Tombol utama: biru laut, teks putih. Satu tombol utama per layar. */
         .btn-primary {
             --bs-btn-bg: var(--primary); --bs-btn-border-color: var(--primary);
             --bs-btn-hover-bg: var(--primary-gelap); --bs-btn-hover-border-color: var(--primary-gelap);
             --bs-btn-active-bg: var(--primary-gelap); --bs-btn-active-border-color: var(--primary-gelap);
             --bs-btn-disabled-bg: var(--primary); --bs-btn-disabled-border-color: var(--primary);
-            --bs-btn-focus-shadow-rgb: 31, 78, 121;
+            --bs-btn-focus-shadow-rgb: 14, 94, 140;
         }
-        .btn-outline-primary {
-            --bs-btn-color: var(--primary); --bs-btn-border-color: var(--primary);
-            --bs-btn-hover-bg: var(--primary); --bs-btn-hover-border-color: var(--primary);
-            --bs-btn-active-bg: var(--primary); --bs-btn-active-border-color: var(--primary);
-            --bs-btn-disabled-color: var(--primary); --bs-btn-disabled-border-color: var(--primary);
-            --bs-btn-focus-shadow-rgb: 31, 78, 121;
+        /* Tombol garis biru (juga dipakai pilihan bergaya tombol .btn-check: saat terpilih latarnya biru penuh) */
+        .btn-outline-primary, .btn-saring {
+            --bs-btn-color: var(--primary); --bs-btn-bg: #fff; --bs-btn-border-color: var(--biru-awan);
+            --bs-btn-hover-color: var(--primary-gelap); --bs-btn-hover-bg: var(--primary-tipis); --bs-btn-hover-border-color: var(--primary);
+            --bs-btn-active-color: #fff; --bs-btn-active-bg: var(--primary); --bs-btn-active-border-color: var(--primary);
+            --bs-btn-disabled-color: var(--primary); --bs-btn-disabled-bg: #fff; --bs-btn-disabled-border-color: var(--biru-awan);
+            --bs-btn-focus-shadow-rgb: 14, 94, 140;
         }
+        /* Tombol garis netral (Batal, Kembali) */
+        .btn-outline-secondary {
+            --bs-btn-color: var(--teks); --bs-btn-bg: #fff; --bs-btn-border-color: var(--garis-isian);
+            --bs-btn-hover-color: var(--teks); --bs-btn-hover-bg: var(--page-bg); --bs-btn-hover-border-color: var(--teks-muted);
+            --bs-btn-active-color: var(--teks); --bs-btn-active-bg: var(--latar-segmen); --bs-btn-active-border-color: var(--teks-muted);
+            --bs-btn-focus-shadow-rgb: 14, 94, 140;
+        }
+        /* Merah hanya untuk hapus, galat, dan stok menipis */
         .btn-danger {
             --bs-btn-bg: var(--danger); --bs-btn-border-color: var(--danger);
             --bs-btn-hover-bg: var(--danger-gelap); --bs-btn-hover-border-color: var(--danger-gelap);
             --bs-btn-active-bg: var(--danger-gelap); --bs-btn-active-border-color: var(--danger-gelap);
             --bs-btn-disabled-bg: var(--danger); --bs-btn-disabled-border-color: var(--danger);
-            --bs-btn-focus-shadow-rgb: 190, 18, 60;
+            --bs-btn-focus-shadow-rgb: 180, 35, 24;
         }
         .btn-outline-danger {
-            --bs-btn-color: var(--danger); --bs-btn-border-color: var(--danger);
-            --bs-btn-hover-bg: var(--danger); --bs-btn-hover-border-color: var(--danger);
-            --bs-btn-active-bg: var(--danger); --bs-btn-active-border-color: var(--danger);
-            --bs-btn-focus-shadow-rgb: 190, 18, 60;
+            --bs-btn-color: var(--danger); --bs-btn-bg: #fff; --bs-btn-border-color: #F4C7C1;
+            --bs-btn-hover-color: var(--danger-gelap); --bs-btn-hover-bg: var(--danger-tipis); --bs-btn-hover-border-color: var(--danger);
+            --bs-btn-active-color: #fff; --bs-btn-active-bg: var(--danger); --bs-btn-active-border-color: var(--danger);
+            --bs-btn-focus-shadow-rgb: 180, 35, 24;
         }
         .pagination {
             --bs-pagination-color: var(--primary); --bs-pagination-hover-color: var(--primary-gelap);
             --bs-pagination-focus-color: var(--primary-gelap);
+            --bs-pagination-border-color: var(--card-border); --bs-pagination-hover-border-color: var(--card-border);
+            --bs-pagination-hover-bg: var(--primary-tipis);
             --bs-pagination-active-bg: var(--primary); --bs-pagination-active-border-color: var(--primary);
-            --bs-pagination-focus-box-shadow: 0 0 0 .2rem rgba(31, 78, 121, .25);
+            --bs-pagination-focus-box-shadow: 0 0 0 .2rem rgba(14, 94, 140, .25);
         }
         .nav-pills { --bs-nav-pills-link-active-bg: var(--primary); }
         .list-group { --bs-list-group-active-bg: var(--primary); --bs-list-group-active-border-color: var(--primary); }
         .dropdown-menu { --bs-dropdown-link-active-bg: var(--primary); }
         .progress, .progress-stacked { --bs-progress-bar-bg: var(--primary); }
-        /* :focus-within untuk kolom tanggal: saat Tab sampai di ikon kalender bawaan peramban,
+
+        /* ---------- Isian dan pilihan: tinggi minimal 44px, garis --garis-isian, sudut 10px ---------- */
+        .form-control, .form-select { min-height: 44px; border-color: var(--garis-isian); }
+        .form-control-sm, .form-select-sm { min-height: 36px; }
+        .input-group-text { background: var(--page-bg); border-color: var(--garis-isian); color: var(--teks-muted); }
+        /* Fokus: garis biru dan cincin biru tipis.
+           :focus-within untuk kolom tanggal: saat Tab sampai di ikon kalender bawaan peramban,
            kolomnya tidak lagi :focus, sehingga tanpa ini cincin fokusnya hilang. */
         .form-control:focus, .form-control:focus-within, .form-select:focus, .form-check-input:focus {
-            border-color: #8FA9C4;
-            box-shadow: 0 0 0 .2rem rgba(31, 78, 121, .2);
+            border-color: var(--primary);
+            box-shadow: 0 0 0 .2rem rgba(14, 94, 140, .25);
         }
+        .form-check-input { border-color: var(--garis-isian); }
         .form-check-input:checked, .form-check-input[type=checkbox]:indeterminate {
             background-color: var(--primary); border-color: var(--primary);
         }
-        .nav-link:focus-visible { box-shadow: 0 0 0 .2rem rgba(31, 78, 121, .25); }
+        .nav-link:focus-visible { box-shadow: 0 0 0 .2rem rgba(14, 94, 140, .25); }
         /* Ikon tanda seru pada isian tidak valid, digambar ulang dengan warna --danger */
         .form-control.is-invalid {
-            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' width='12' height='12' fill='none' stroke='%23BE123C'%3e%3ccircle cx='6' cy='6' r='4.5'/%3e%3cpath stroke-linejoin='round' d='M5.8 3.6h.4L6 6.5z'/%3e%3ccircle cx='6' cy='8.2' r='.6' fill='%23BE123C' stroke='none'/%3e%3c/svg%3e");
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' width='12' height='12' fill='none' stroke='%23B42318'%3e%3ccircle cx='6' cy='6' r='4.5'/%3e%3cpath stroke-linejoin='round' d='M5.8 3.6h.4L6 6.5z'/%3e%3ccircle cx='6' cy='8.2' r='.6' fill='%23B42318' stroke='none'/%3e%3c/svg%3e");
         }
         /* Selektor dibuat sama persis dengan Bootstrap supaya tidak kalah kuat */
         .form-select.is-invalid:not([multiple]):not([size]), .form-select.is-invalid:not([multiple])[size="1"] {
-            --bs-form-select-bg-icon: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' width='12' height='12' fill='none' stroke='%23BE123C'%3e%3ccircle cx='6' cy='6' r='4.5'/%3e%3cpath stroke-linejoin='round' d='M5.8 3.6h.4L6 6.5z'/%3e%3ccircle cx='6' cy='8.2' r='.6' fill='%23BE123C' stroke='none'/%3e%3c/svg%3e");
+            --bs-form-select-bg-icon: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' width='12' height='12' fill='none' stroke='%23B42318'%3e%3ccircle cx='6' cy='6' r='4.5'/%3e%3cpath stroke-linejoin='round' d='M5.8 3.6h.4L6 6.5z'/%3e%3ccircle cx='6' cy='8.2' r='.6' fill='%23B42318' stroke='none'/%3e%3c/svg%3e");
+        }
+
+        /* ---------- Tabel: judul kolom huruf biasa 12px tebal, latar putih; garis antarbaris tipis ---------- */
+        .table { --bs-table-border-color: var(--garis-pemisah); }
+        .table > thead > tr > th {
+            background: #fff; color: var(--teks-muted); font-size: 12px; font-weight: 700;
+            text-transform: none; letter-spacing: 0; vertical-align: middle;
+            border-bottom: 1px solid var(--card-border);
         }
         /* Latar baris tabel bertema (dipakai penanda stok menipis dan varian terpilih) */
-        .table-danger { --bs-table-bg: var(--danger-tipis); --bs-table-border-color: #F2C9D3; --bs-table-color: var(--teks); }
-        .table-primary { --bs-table-bg: var(--primary-tipis); --bs-table-border-color: #C9D7E5; --bs-table-color: var(--teks); }
+        .table-danger { --bs-table-bg: var(--danger-tipis); --bs-table-border-color: #F4C7C1; --bs-table-color: var(--teks); }
+        .table-primary { --bs-table-bg: var(--primary-tipis); --bs-table-border-color: var(--biru-awan); --bs-table-color: var(--teks); }
+        /* Baris total di bagian bawah tabel */
+        .table > tfoot > tr > * { border-top: 2px solid var(--garis-isian); border-bottom: 0; font-weight: 700; }
 
-        /* ---------- Kartu: tanpa bayangan, garis tepi tipis, sudut 12px, padding 20px ---------- */
+        /* ---------- Kartu: putih, garis 1px, sudut 14px, padding 18px 20px, tanpa bayangan ---------- */
         .card {
             --bs-card-border-color: var(--card-border);
-            --bs-card-border-radius: 12px;
-            --bs-card-inner-border-radius: 11px;
-            --bs-card-spacer-y: 20px;
+            --bs-card-border-radius: 14px;
+            --bs-card-inner-border-radius: 13px;
+            --bs-card-spacer-y: 18px;
             --bs-card-spacer-x: 20px;
             --bs-card-cap-padding-y: 14px;
             --bs-card-cap-padding-x: 20px;
@@ -140,29 +188,29 @@
         }
         /* Kartu yang berisi tabel: sudut tabel ikut membulat mengikuti kartu */
         .card:has(> .table) { overflow: hidden; }
-        .card-header { border-bottom-color: var(--card-border); }
+        .card-header { border-bottom-color: var(--card-border); font-size: 15px; font-weight: 700; }
+        /* Judul kartu 15px tebal, juga untuk judul yang memakai kelas utilitas Bootstrap (fs-6, fw-semibold) */
+        .card-header :is(h2, h3).fs-6, .card-header > .fw-semibold, .card-header > span.fw-semibold { font-size: 15px !important; font-weight: 700 !important; }
+        .card-header.fw-semibold { font-weight: 700 !important; }
         .card-footer { background: #fff; border-top-color: var(--card-border); }
 
         /* ---------- Huruf isi halaman ---------- */
-        main h1.h3 { font-size: 24px; font-weight: 600; letter-spacing: -.01em; }
+        /* Judul halaman: 26px, berat 800 */
+        main h1.h3 { font-size: 26px; font-weight: 800; letter-spacing: -.02em; }
         .alert { margin-bottom: 20px; }
 
-        /* Label kecil di kartu: 12px, huruf kapital, jarak antarhuruf */
+        /* Label kecil di kartu: huruf biasa (bukan kapital), 13px tebal, warna redup */
         .label-kartu {
-            font-size: 12px; font-weight: 600; text-transform: uppercase;
-            letter-spacing: .06em; color: var(--teks-muted);
+            font-size: 13px; font-weight: 600; text-transform: none;
+            letter-spacing: 0; color: var(--teks-muted);
         }
-        /* Angka besar di kartu */
-        .angka-besar { font-size: 30px; font-weight: 700; line-height: 1.15; letter-spacing: -.01em; }
+        /* Angka uang di kartu ringkasan: paling besar di layar */
+        .angka-besar { font-size: 30px; font-weight: 800; line-height: 1.15; letter-spacing: -.02em; }
         /* Tabel di dalam kartu: tepi kiri-kanan sejajar dengan padding kartu (20px) */
         .tabel-kartu { margin-bottom: 0; }
         .tabel-kartu > :not(caption) > * > * { padding-top: 10px; padding-bottom: 10px; }
         .tabel-kartu > :not(caption) > * > *:first-child { padding-left: 20px; }
         .tabel-kartu > :not(caption) > * > *:last-child { padding-right: 20px; }
-        .tabel-kartu thead th {
-            background: #F7F9FB; color: var(--teks-muted); font-size: 12px; font-weight: 600;
-            text-transform: uppercase; letter-spacing: .04em;
-        }
         .tabel-kartu tbody tr:last-child > * { border-bottom: 0; }
         /* Jarak antarbagian halaman 20px */
         .jarak-bagian { margin-bottom: 20px; }
@@ -182,27 +230,36 @@
         .sidebar .nav { flex-wrap: nowrap; min-height: 0; overflow-y: auto; }
         /* Nama warung dan blok pengguna tidak ikut menyusut, jadi selalu terlihat */
         .sidebar > :not(.nav) { flex-shrink: 0; }
-        .sidebar-nama { color: #fff; font-size: 16px; font-weight: 700; text-decoration: none; line-height: 1.25; }
+        .sidebar-nama { color: #fff; font-size: 17px; font-weight: 800; letter-spacing: -.01em; text-decoration: none; line-height: 1.25; }
         .sidebar-nama:hover { color: #fff; }
-        .sidebar-sub { font-size: 12px; color: #9FB0C9; margin-top: 2px; }
-        /* Judul kelompok menu (DATA, ANALISIS): kecil dan kapital, warna sama dengan sidebar-sub (kontras 7,26:1 di latar sidebar) */
+        .sidebar-sub { font-size: 12px; color: var(--subjudul-sidebar); margin-top: 2px; }
+        /* Judul kelompok menu (Data, Analisis): huruf biasa 12px tebal */
         .sidebar-kelompok {
-            margin-top: 14px; padding: 0 12px 4px; font-size: 11px; font-weight: 600;
-            letter-spacing: .08em; text-transform: uppercase; color: #9FB0C9; list-style: none;
+            margin-top: 16px; padding: 0 12px 6px; font-size: 12px; font-weight: 700;
+            letter-spacing: 0; text-transform: none; color: var(--subjudul-sidebar); list-style: none;
         }
-        .sidebar-garis { border-color: rgba(255, 255, 255, .12); opacity: 1; margin: 16px 0; }
+        .sidebar-garis { border-color: rgba(255, 255, 255, .14); opacity: 1; margin: 16px 0; }
+        /* Tautan menu: tinggi 42px, sudut 10px. Menu teratas punya ikon garis 18px;
+           menu kelompok tanpa ikon menjorok sejajar teks menu berikon (12 + 18 + 10 = 40px). */
         .sidebar .nav-link {
-            color: var(--sidebar-text); font-size: 14px; padding: 9px 12px;
-            border-radius: 8px; margin-bottom: 2px;
+            display: flex; align-items: center; gap: 10px; min-height: 42px;
+            color: var(--sidebar-text); font-size: 14px; font-weight: 500; padding: 0 12px;
+            border-radius: 10px; margin-bottom: 2px;
         }
-        .sidebar .nav-link:hover { color: #fff; background: rgba(255, 255, 255, .06); }
-        .sidebar .nav-link.active { color: #fff; background: var(--sidebar-active); font-weight: 500; }
-        .sidebar-pengguna { color: #fff; font-weight: 600; font-size: 14px; }
-        .sidebar-peran { color: #9FB0C9; font-size: 12px; margin-bottom: 10px; }
+        .sidebar .nav-link.tanpa-ikon { padding-left: 40px; }
+        .sidebar .nav-link svg { flex-shrink: 0; }
+        .sidebar .nav-link:hover { color: #fff; background: rgba(255, 255, 255, .08); }
+        .sidebar .nav-link.active { color: #fff; background: var(--sidebar-active); font-weight: 700; }
+        /* Cincin fokus terang supaya terlihat di latar sidebar yang gelap */
+        .sidebar .nav-link:focus-visible, .sidebar-nama:focus-visible, .btn-keluar:focus-visible {
+            outline: 2px solid var(--biru-awan); outline-offset: 2px; box-shadow: none;
+        }
+        .sidebar-pengguna { color: #fff; font-weight: 700; font-size: 14px; }
+        .sidebar-peran { color: var(--subjudul-sidebar); font-size: 12px; margin-bottom: 10px; }
         .btn-keluar {
-            --bs-btn-color: var(--sidebar-text); --bs-btn-border-color: rgba(255, 255, 255, .25);
-            --bs-btn-hover-color: #fff; --bs-btn-hover-bg: rgba(255, 255, 255, .08); --bs-btn-hover-border-color: rgba(255, 255, 255, .4);
-            --bs-btn-active-color: #fff; --bs-btn-active-bg: rgba(255, 255, 255, .12);
+            --bs-btn-color: var(--sidebar-text); --bs-btn-bg: transparent; --bs-btn-border-color: #3A6F94;
+            --bs-btn-hover-color: #fff; --bs-btn-hover-bg: rgba(255, 255, 255, .08); --bs-btn-hover-border-color: var(--subjudul-sidebar);
+            --bs-btn-active-color: #fff; --bs-btn-active-bg: rgba(255, 255, 255, .12); --bs-btn-active-border-color: var(--subjudul-sidebar);
         }
 
         /* Isi halaman. min-width: 0 supaya tabel lebar tidak mendorong tata letak keluar layar. */
@@ -226,11 +283,11 @@
             .tata-utama { flex-direction: column; }
             .sidebar { position: static; width: auto; height: auto; overflow: visible; padding: 12px 16px; }
             .isi-halaman { margin-left: 0; padding: 16px; }
+            main h1.h3 { font-size: 24px; }
             /* Target sentuh minimal 44px: tombol menu, dan semua tombol serta isian di area isi halaman */
             .btn-menu-hp, .sidebar .nav-link, .btn-keluar { min-height: 44px; }
             .isi-halaman .btn, .isi-halaman .form-control, .isi-halaman .form-select { min-height: 44px; }
             .isi-halaman .btn { display: inline-flex; align-items: center; justify-content: center; }
-            .sidebar .nav-link { display: flex; align-items: center; }
         }
 
         /* ================= Aturan seragam untuk seluruh halaman ================= */
@@ -240,13 +297,6 @@
 
         /* Formulir tidak melebar ke seluruh layar */
         .kartu-form { max-width: 640px; }
-
-        /* Judul kolom tabel di semua halaman: huruf kapital kecil 12px, jarak antarhuruf, warna redup */
-        .table > thead > tr > th {
-            background: #F7F9FB; color: var(--teks-muted); font-size: 12px; font-weight: 600;
-            text-transform: uppercase; letter-spacing: .04em; vertical-align: middle;
-            border-bottom-color: var(--card-border);
-        }
 
         /* Tabel yang langsung berada di dalam kartu: tepi kiri-kanan sejajar dengan padding kartu (20px) */
         .card > .table, .card > .table-responsive > .table { margin-bottom: 0; }
@@ -259,17 +309,6 @@
         .card > .table > tbody > tr:last-child > *,
         .card > .table-responsive > .table > tbody > tr:last-child > * { border-bottom: 0; }
         .card:has(> .table-responsive) { overflow: hidden; }
-        /* Baris total di bagian bawah tabel */
-        .table > tfoot > tr > * { border-top: 2px solid #AEB9C8; border-bottom: 0; font-weight: 700; }
-
-        /* Tombol penyaring (Cari, Saring, Tampilkan, Reset): garis tepi dan teks --primary di atas latar putih.
-           Saat disorot latarnya menjadi --primary dengan teks putih. */
-        .btn-saring {
-            --bs-btn-color: var(--primary); --bs-btn-bg: #fff; --bs-btn-border-color: var(--primary);
-            --bs-btn-hover-color: #fff; --bs-btn-hover-bg: var(--primary); --bs-btn-hover-border-color: var(--primary);
-            --bs-btn-active-color: #fff; --bs-btn-active-bg: var(--primary-gelap); --bs-btn-active-border-color: var(--primary-gelap);
-            --bs-btn-focus-shadow-rgb: 31, 78, 121;
-        }
 
         /* ---------- Kolom tanggal (komponen x-input-tanggal): tombol dd/mm/yyyy + input date asli tak terlihat ---------- */
         .input-tanggal { position: relative; }
@@ -285,11 +324,13 @@
             opacity: 0; pointer-events: none; border: 0; padding: 0;
         }
 
+        /* ---------- Lencana status: bentuk pil, 12px, berat 600 ---------- */
+        .badge { --bs-badge-border-radius: 999px; --bs-badge-font-size: 12px; --bs-badge-font-weight: 600; --bs-badge-padding-x: .7em; }
         /* Lencana kategori menu */
         .lencana-utama    { background: var(--primary-tipis); color: var(--primary); font-weight: 600; }
-        .lencana-tambahan { background: #FBF2E8; color: #8A4B10; font-weight: 600; }
+        .lencana-tambahan { background: #FBF0E6; color: #8A4B10; font-weight: 600; }
         /* Lencana cara bayar di riwayat transaksi */
-        .lencana-tunai    { background: #E6F4EA; color: #1E6B3A; font-weight: 600; }
+        .lencana-tunai    { background: var(--hijau-tipis); color: var(--hijau); font-weight: 600; }
         .lencana-qris     { background: var(--primary-tipis); color: var(--primary); font-weight: 600; }
 
         /* Keterangan tabel kosong, di tengah */
@@ -298,16 +339,17 @@
             text-align: center; color: var(--teks-muted); padding-top: 32px !important; padding-bottom: 32px !important;
         }
 
-        /* Kotak pesan: warna kalem yang sama di seluruh halaman (berhasil, gagal, peringatan, informasi) */
-        .alert { --bs-alert-border-radius: 8px; }
-        .alert-success   { --bs-alert-bg: #EAF5EE; --bs-alert-border-color: #BFDCC8; --bs-alert-color: #1E5B35; --bs-alert-link-color: #1E5B35; }
-        .alert-danger    { --bs-alert-bg: var(--danger-tipis); --bs-alert-border-color: #F2B8C6; --bs-alert-color: #8E0E2E; --bs-alert-link-color: #8E0E2E; }
+        /* ---------- Kotak pesan: warna kalem yang sama di seluruh halaman ---------- */
+        .alert { --bs-alert-border-radius: 10px; }
+        .alert-success   { --bs-alert-bg: var(--hijau-tipis); --bs-alert-border-color: #BFDCC8; --bs-alert-color: var(--hijau); --bs-alert-link-color: var(--hijau); }
+        .alert-danger    { --bs-alert-bg: var(--danger-tipis); --bs-alert-border-color: #F4C7C1; --bs-alert-color: var(--danger-gelap); --bs-alert-link-color: var(--danger-gelap); }
         .alert-warning   { --bs-alert-bg: #FDF6E3; --bs-alert-border-color: #E8D9A8; --bs-alert-color: #7A5C18; --bs-alert-link-color: #7A5C18; }
-        .alert-info      { --bs-alert-bg: #EDF2F8; --bs-alert-border-color: #C9D7E5; --bs-alert-color: #1F4E79; --bs-alert-link-color: #1F4E79; }
-        .alert-secondary { --bs-alert-bg: #F4F6F9; --bs-alert-border-color: var(--card-border); --bs-alert-color: var(--teks); }
+        .alert-info      { --bs-alert-bg: var(--primary-tipis); --bs-alert-border-color: var(--biru-awan); --bs-alert-color: var(--primary); --bs-alert-link-color: var(--primary); }
+        .alert-secondary { --bs-alert-bg: var(--page-bg); --bs-alert-border-color: var(--card-border); --bs-alert-color: var(--teks); }
 
-        /* Kepala jendela modal dengan warna status yang sama dengan kotak pesan */
-        .modal-content { border-color: var(--card-border); border-radius: 12px; }
+        /* Kepala jendela modal dengan warna status yang sama dengan kotak pesan.
+           Bayangan hanya untuk modal (elemen melayang); kartu dan tabel tetap datar. */
+        .modal-content { border-color: var(--card-border); border-radius: 14px; }
         .kepala-peringatan { background: #FDF6E3; color: #7A5C18; border-bottom-color: #E8D9A8; }
-        .kepala-aman { background: #EAF5EE; color: #1E5B35; border-bottom-color: #BFDCC8; }
+        .kepala-aman { background: var(--hijau-tipis); color: var(--hijau); border-bottom-color: #BFDCC8; }
     </style>

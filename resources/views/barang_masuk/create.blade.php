@@ -12,8 +12,8 @@
             grid-template-columns: minmax(180px, 2fr) minmax(160px, 1.4fr) minmax(160px, 1.4fr) minmax(130px, 1fr) 84px;
         }
         .kepala-baris {
-            padding-top: 10px; padding-bottom: 10px; background: #F7F9FB; border-bottom: 1px solid var(--card-border);
-            font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--teks-muted);
+            padding-top: 10px; padding-bottom: 10px; background: #fff; border-bottom: 1px solid var(--card-border);
+            font-size: 12px; font-weight: 700; text-transform: none; letter-spacing: 0; color: var(--teks-muted);
         }
         .baris-belanja { border-bottom: 1px solid var(--card-border); }
         /* Label tiap isian: tidak terlihat di layar lebar (sudah ada judul kolom), tetap dibaca pembaca layar */
@@ -37,7 +37,7 @@
             position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 1000;
             max-height: 264px; overflow-y: auto; margin: 0; padding: 4px 0; list-style: none;
             background: #fff; border: 1px solid var(--card-border); border-radius: var(--bs-border-radius);
-            box-shadow: 0 8px 20px rgba(21, 34, 53, .12);
+            box-shadow: 0 8px 20px rgba(11, 57, 84, .12);
         }
         /* Setiap pilihan minimal 44px supaya mudah disentuh di HP */
         .daftar-bahan [role="option"] {
