@@ -30,6 +30,28 @@
         .baris-peringatan > td { --bs-table-bg: #FDF6E3; }
         .catatan-peringatan { display: block; font-size: 12px; color: #7A5C18; }
 
+        /* Kolom pencarian bahan (combobox): daftar bahan melayang tepat di bawah kolom.
+           Bayangan dipakai karena daftar ini elemen melayang (lihat DESIGN.md). */
+        .kotak-cari-bahan { position: relative; }
+        .daftar-bahan {
+            position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 1000;
+            max-height: 264px; overflow-y: auto; margin: 0; padding: 4px 0; list-style: none;
+            background: #fff; border: 1px solid var(--card-border); border-radius: var(--bs-border-radius);
+            box-shadow: 0 8px 20px rgba(21, 34, 53, .12);
+        }
+        /* Setiap pilihan minimal 44px supaya mudah disentuh di HP */
+        .daftar-bahan [role="option"] {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            min-height: 44px; padding: 8px 12px; cursor: pointer;
+        }
+        /* Sorotan keyboard/mouse: latar biru tipis dan garis kiri, bukan warna teks saja */
+        .daftar-bahan [role="option"].disorot { background: var(--primary-tipis); box-shadow: inset 3px 0 0 var(--primary); }
+        .daftar-bahan [role="option"][aria-selected="true"] { font-weight: 600; }
+        /* Bahan yang sudah dipakai di baris lain: abu-abu, tidak bisa dipilih, disertai keterangan teks */
+        .daftar-bahan [role="option"][aria-disabled="true"] { color: var(--teks-muted); cursor: not-allowed; }
+        .daftar-bahan .keterangan-opsi { font-size: 12px; font-weight: 400; }
+        .daftar-bahan .bahan-tidak-ada { cursor: default; }
+
         /* Di bawah 992px setiap baris menjadi kartu bertumpuk dengan label terlihat */
         @media (max-width: 991.98px) {
             .kepala-baris { display: none; }
@@ -215,9 +237,9 @@
             {{-- Baris belanja dibuat JavaScript dari templat di bawah --}}
             <div id="daftar-baris"></div>
 
-            <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
-                <button type="button" class="btn btn-saring" id="tombol-tambah-baris">Tambah baris</button>
-                <div class="text-sm-end">
+            {{-- Tidak ada tombol "Tambah baris": baris kosong baru muncul otomatis setelah bahan dipilih --}}
+            <div class="card-body d-flex justify-content-end">
+                <div class="text-end">
                     <div class="label-kartu">Total belanja</div>
                     {{-- Angka uang menjadi titik fokus (motif DESIGN.md) --}}
                     <div class="angka-besar" id="total-belanja" aria-live="polite">Rp0</div>
@@ -236,7 +258,16 @@
         <div class="baris-belanja">
             <div class="kol-bahan">
                 <label class="label-baris">Bahan baku</label>
-                <select class="form-select pilih-bahan"></select>
+                {{-- Kolom pencarian (pola ARIA combobox). Yang terlihat dan bisa diketik hanya kolom ini. --}}
+                <div class="kotak-cari-bahan">
+                    <input type="text" class="form-control cari-bahan" role="combobox" aria-autocomplete="list"
+                           aria-expanded="false" autocomplete="off" spellcheck="false" placeholder="Ketik nama bahan">
+                    <ul class="daftar-bahan" role="listbox" aria-label="Daftar bahan baku" hidden></ul>
+                </div>
+                {{-- Penyimpan nilai yang dikirim ke server (item[i][bahan_baku_id]). Disembunyikan:
+                     tidak terlihat, tidak bisa difokus dengan Tab, dan tidak dibaca pembaca layar,
+                     karena yang dipakai pengguna adalah kolom pencarian di atas. --}}
+                <select class="pilih-bahan visually-hidden" tabindex="-1" aria-hidden="true"></select>
                 <div class="info-bahan small"></div>
                 <div class="invalid-feedback d-block galat" data-kolom="bahan_baku_id"></div>
             </div>
@@ -345,6 +376,12 @@
             const semuaBaris = () => [...wadah.querySelectorAll('.baris-belanja')];
             let nomorBaris = 0; // untuk id unik setiap baris (tidak dipakai ulang)
 
+            // Baris "kosong" = bahan, jumlah, dan total harga semuanya belum diisi.
+            // Selalu ada tepat satu baris kosong di akhir daftar; baris kosong tidak ikut dikirim.
+            const kosong = (b) => !b.querySelector('.pilih-bahan').value
+                && !b.querySelector('.isi-jumlah').value.trim() && !b.querySelector('.isi-total').value;
+            const barisBerisi = () => semuaBaris().filter((b) => !kosong(b));
+
             // Angka gaya Indonesia tanpa nol di belakang koma: 1.5 -> "1,5".
             const angkaID = (nilai) => new Intl.NumberFormat('id-ID', { maximumFractionDigits: 3 }).format(nilai);
 
@@ -367,12 +404,19 @@
                 const baris = ambil('templat-baris').content.firstElementChild.cloneNode(true);
                 const no = nomorBaris++;
 
-                // id unik + label yang terhubung ke isiannya
-                [['.pilih-bahan', '.kol-bahan label', 'bahan'], ['.isi-jumlah', '.kol-jumlah label', 'jumlah'], ['.isi-total', '.kol-total label', 'total']]
+                // id unik + label yang terhubung ke isiannya. Label "Bahan baku" menunjuk kolom pencarian.
+                [['.cari-bahan', '.kol-bahan label', 'bahan'], ['.isi-jumlah', '.kol-jumlah label', 'jumlah'], ['.isi-total', '.kol-total label', 'total']]
                     .forEach(([isian, label, awalan]) => {
                         baris.querySelector(isian).id = awalan + '-' + no;
                         baris.querySelector(label).htmlFor = awalan + '-' + no;
                     });
+
+                // Hubungan ARIA kolom pencarian: daftar yang dikendalikannya dan pesan galatnya.
+                const cari = baris.querySelector('.cari-bahan');
+                baris.querySelector('.daftar-bahan').id = 'daftar-bahan-' + no;
+                cari.setAttribute('aria-controls', 'daftar-bahan-' + no);
+                baris.querySelector('.galat[data-kolom="bahan_baku_id"]').id = 'galat-bahan-' + no;
+                cari.setAttribute('aria-describedby', 'galat-bahan-' + no);
 
                 const pilih = baris.querySelector('.pilih-bahan');
                 pilih.append(new Option('Pilih bahan baku', ''));
@@ -395,6 +439,10 @@
             // Menyesuaikan satu baris: satuan, info bahan, harga per satuan, dan peringatan harga.
             function perbaruiBaris(baris) {
                 const bahan = petaBahan.get(baris.querySelector('.pilih-bahan').value);
+                // Kolom pencarian menampilkan nama bahan terpilih (misalnya setelah "Pakai sebagai isian"),
+                // kecuali sedang diketik pengguna supaya ketikannya tidak tertimpa.
+                const cari = baris.querySelector('.cari-bahan');
+                if (cari !== document.activeElement) cari.value = bahan ? bahan.nama : '';
                 // Belum memilih bahan: kotak satuan dibiarkan kosong.
                 const satuan = bahan ? bahan.satuan : '';
                 baris.querySelector('.satuan-baris').textContent = satuan;
@@ -438,25 +486,40 @@
                 ambil('total-belanja').textContent = formatRupiah(total);
             }
 
+            // Menjaga tepat satu baris kosong di akhir daftar:
+            // 1. baris kosong lain dibuang, kecuali baris yang sedang dipakai (fokus ada di dalamnya);
+            // 2. jika baris terakhir sudah berisi, tambahkan satu baris kosong baru (fokus tidak dipindah).
+            function pastikanBarisKosong() {
+                const fokus = document.activeElement;
+                semuaBaris().forEach((b, i, semua) => {
+                    if (i < semua.length - 1 && kosong(b) && !b.contains(fokus)) b.remove();
+                });
+                const terakhir = semuaBaris().at(-1);
+                if (!terakhir || !kosong(terakhir)) tambahBaris();
+            }
+
             function perbaruiSemua() {
+                pastikanBarisKosong();
                 semuaBaris().forEach(perbaruiBaris);
                 kunciPilihan();
                 perbaruiTotal();
                 // Nama isian selalu disusun ulang setiap baris bertambah atau berkurang.
                 susunNama();
-                // Satu baris terakhir tidak bisa dihapus (formulir minimal satu baris).
-                const tunggal = semuaBaris().length === 1;
+                // Baris kosong tidak bisa dihapus (itu tempat mengisi bahan berikutnya).
                 semuaBaris().forEach((b) => {
                     const tombol = b.querySelector('.tombol-hapus-baris');
-                    tombol.disabled = tunggal;
+                    tombol.disabled = kosong(b);
                     tombol.setAttribute('aria-label', 'Hapus baris ' + (b.querySelector('.pilih-bahan').selectedOptions[0].value ? b.querySelector('.pilih-bahan').selectedOptions[0].text : 'kosong'));
                 });
             }
 
-            // Nama isian disusun ulang sesuai urutan baris (item[0], item[1], ...) sebelum dikirim,
-            // supaya nomor baris di pesan galat sama dengan urutan baris di layar.
+            // Nama isian disusun ulang sebelum dikirim. Hanya baris berisi yang diberi nama
+            // (item[0], item[1], ... dihitung dari baris berisi saja), jadi baris kosong tidak ikut terkirim,
+            // baik saat pratinjau maupun saat "Ya, Simpan Semua".
             function susunNama() {
-                semuaBaris().forEach((baris, i) => {
+                const isian = ['.pilih-bahan', '.isi-jumlah', '.isi-total'];
+                semuaBaris().forEach((baris) => isian.forEach((sel) => baris.querySelector(sel).removeAttribute('name')));
+                barisBerisi().forEach((baris, i) => {
                     baris.querySelector('.pilih-bahan').name = `item[${i}][bahan_baku_id]`;
                     baris.querySelector('.isi-jumlah').name = `item[${i}][jumlah]`;
                     baris.querySelector('.isi-total').name = `item[${i}][total_harga]`;
@@ -479,11 +542,13 @@
                         ambil('tanggal-tombol').classList.add('is-invalid');
                         return;
                     }
+                    // item.i = baris BERISI ke-i (baris kosong tidak dikirim, jadi tidak ikut dihitung).
                     const cocok = /^item\.(\d+)\.(\w+)$/.exec(nama);
-                    if (cocok && semuaBaris()[cocok[1]]) {
-                        const baris = semuaBaris()[cocok[1]];
+                    if (cocok && barisBerisi()[cocok[1]]) {
+                        const baris = barisBerisi()[cocok[1]];
                         baris.querySelector(`.galat[data-kolom="${cocok[2]}"]`).textContent = pesan;
-                        const isian = { bahan_baku_id: '.pilih-bahan', jumlah: '.isi-jumlah', total_harga: '.isi-total' }[cocok[2]];
+                        // Galat bahan ditandai pada kolom pencarian (select penyimpan nilai tersembunyi).
+                        const isian = { bahan_baku_id: '.cari-bahan', jumlah: '.isi-jumlah', total_harga: '.isi-total' }[cocok[2]];
                         if (isian) baris.querySelector(isian).classList.add('is-invalid');
                         return;
                     }
@@ -525,24 +590,206 @@
                 } else {
                     return;
                 }
-                perbaruiBaris(isian.closest('.baris-belanja'));
+                const baris = isian.closest('.baris-belanja');
+                perbaruiBaris(baris);
                 perbaruiTotal();
+                // Baris kosong terakhir mulai diisi (jumlah atau total lebih dulu): siapkan baris kosong baru.
+                if (baris === semuaBaris().at(-1) && !kosong(baris)) perbaruiSemua();
             });
             wadah.addEventListener('click', (event) => {
                 const tombol = event.target.closest('.tombol-hapus-baris');
                 if (!tombol) return;
                 const baris = tombol.closest('.baris-belanja');
-                const sebelumnya = baris.previousElementSibling || baris.nextElementSibling;
+                const tetangga = baris.previousElementSibling || baris.nextElementSibling;
                 baris.remove();
                 perbaruiSemua();
                 // Fokus pindah ke baris tetangga supaya pengguna keyboard tidak kehilangan posisi.
-                if (sebelumnya) sebelumnya.querySelector('.pilih-bahan').focus();
+                if (tetangga && tetangga.isConnected) fokusTanpaDaftar(tetangga.querySelector('.cari-bahan'));
             });
 
-            ambil('tombol-tambah-baris').addEventListener('click', () => {
-                const baris = tambahBaris();
-                perbaruiSemua();
-                baris.querySelector('.pilih-bahan').focus();
+            // ===== Kolom pencarian bahan (combobox) =====
+            // Kolom pencarian hanya mengisi <select class="pilih-bahan"> yang tersembunyi lalu memicu 'change',
+            // sehingga kunciPilihan(), perbaruiBaris(), susunNama(), dan tampilkanGalat() bekerja seperti biasa.
+            const bagian = (baris) => ({
+                cari: baris.querySelector('.cari-bahan'),
+                daftar: baris.querySelector('.daftar-bahan'),
+                pilih: baris.querySelector('.pilih-bahan'),
+            });
+            let tanpaDaftar = false; // true sesaat: fokus dipindah skrip (galat, hapus baris) tanpa membuka daftar
+
+            // Memfokuskan sebuah isian tanpa membuka daftar bahan (dipakai saat menunjuk galat atau setelah hapus baris).
+            function fokusTanpaDaftar(isian) {
+                tanpaDaftar = true;
+                isian.focus();
+                tanpaDaftar = false;
+            }
+
+            // Menampilkan daftar bahan di bawah kolom. Penyaringan tidak peka huruf besar/kecil dan
+            // mencocokkan bagian nama ("ay" -> Ayam Potong, Sayuran). Kolom kosong, atau kolom yang masih
+            // berisi nama bahan terpilih, menampilkan semua bahan.
+            // sorotTerpilih: bahan yang sedang terpilih langsung disorot (saat daftar dibuka, bukan saat mengetik).
+            function bukaDaftar(baris, sorotTerpilih) {
+                const { cari, daftar, pilih } = bagian(baris);
+                const terpilih = petaBahan.get(pilih.value);
+                const kata = terpilih && cari.value === terpilih.nama ? '' : cari.value.trim().toLowerCase();
+
+                daftar.replaceChildren();
+                // Opsi diambil dari select, jadi bahan yang dikunci kunciPilihan() ikut tampil sebagai disabled.
+                const cocok = [...pilih.options].filter((opsi) => opsi.value && opsi.text.toLowerCase().includes(kata));
+                cocok.forEach((opsi) => {
+                    const li = document.createElement('li');
+                    li.id = daftar.id + '-' + opsi.value;
+                    li.setAttribute('role', 'option');
+                    li.dataset.id = opsi.value;
+                    li.setAttribute('aria-selected', opsi.value === pilih.value ? 'true' : 'false');
+                    li.append(opsi.text);
+                    if (opsi.disabled) {
+                        // Sudah dipakai di baris lain: tampil abu-abu dengan keterangan, tidak bisa dipilih.
+                        li.setAttribute('aria-disabled', 'true');
+                        li.setAttribute('aria-label', opsi.text + ', sudah di daftar'); // dibaca dengan jeda yang benar
+                        const ket = document.createElement('span');
+                        ket.className = 'keterangan-opsi';
+                        ket.textContent = 'sudah di daftar';
+                        li.append(ket);
+                    }
+                    daftar.append(li);
+                });
+                if (!cocok.length) {
+                    const li = document.createElement('li');
+                    li.id = daftar.id + '-kosong';
+                    li.className = 'bahan-tidak-ada';
+                    li.setAttribute('role', 'option');
+                    li.setAttribute('aria-disabled', 'true');
+                    li.textContent = 'Bahan tidak ditemukan';
+                    daftar.append(li);
+                }
+
+                daftar.hidden = false;
+                cari.setAttribute('aria-expanded', 'true');
+                cari.removeAttribute('aria-activedescendant');
+                const liTerpilih = sorotTerpilih ? daftar.querySelector('[aria-selected="true"]') : null;
+                if (liTerpilih) sorot(baris, liTerpilih);
+            }
+
+            function tutupDaftar(baris) {
+                const { cari, daftar } = bagian(baris);
+                daftar.hidden = true;
+                cari.setAttribute('aria-expanded', 'false');
+                cari.removeAttribute('aria-activedescendant');
+            }
+
+            // Menyorot satu pilihan: ditandai visual, diumumkan lewat aria-activedescendant, dan (untuk keyboard)
+            // digulir agar terlihat. Sorotan dari gerakan mouse tidak menggulir supaya daftar tidak melompat.
+            function sorot(baris, li, gulir = true) {
+                const { cari, daftar } = bagian(baris);
+                daftar.querySelectorAll('.disorot').forEach((e) => e.classList.remove('disorot'));
+                li.classList.add('disorot');
+                cari.setAttribute('aria-activedescendant', li.id);
+                if (gulir) li.scrollIntoView({ block: 'nearest' });
+            }
+
+            // Panah bawah (+1) atau atas (-1): pindah ke pilihan yang bisa dipilih berikutnya (yang abu-abu dilewati).
+            function geserSorotan(baris, arah) {
+                const { daftar } = bagian(baris);
+                const bisa = [...daftar.querySelectorAll('[role="option"]:not([aria-disabled="true"])')];
+                if (!bisa.length) return;
+                const posisi = bisa.indexOf(daftar.querySelector('.disorot'));
+                const tujuan = posisi === -1
+                    ? (arah > 0 ? 0 : bisa.length - 1)
+                    : Math.min(Math.max(posisi + arah, 0), bisa.length - 1);
+                sorot(baris, bisa[tujuan]);
+            }
+
+            // Memilih bahan: isi select, tampilkan namanya, tutup daftar, lalu picu 'change' pada select.
+            // pindahFokus: fokus ke kolom Jumlah di baris yang sama (setelah klik atau Enter).
+            function pilihBahan(baris, id, pindahFokus) {
+                const { cari, pilih } = bagian(baris);
+                pilih.value = id;
+                cari.value = petaBahan.get(id).nama;
+                tutupDaftar(baris);
+                pilih.dispatchEvent(new Event('change', { bubbles: true }));
+                if (pindahFokus) baris.querySelector('.isi-jumlah').focus();
+            }
+
+            // Kolom ditinggalkan: teks yang sama persis dengan nama bahan (yang belum dipakai) dianggap memilih
+            // bahan itu; selain itu tampilan dikembalikan ke bahan terpilih, atau kosong jika belum ada.
+            function selesaiMencari(baris) {
+                const { cari, pilih } = bagian(baris);
+                const teks = cari.value.trim().toLowerCase();
+                const sama = [...pilih.options].find((opsi) => opsi.value && !opsi.disabled && opsi.text.toLowerCase() === teks);
+                tutupDaftar(baris);
+                if (sama && sama.value !== pilih.value) {
+                    pilihBahan(baris, sama.value, false);
+                    return;
+                }
+                const terpilih = petaBahan.get(pilih.value);
+                cari.value = terpilih ? terpilih.nama : '';
+            }
+
+            const barisCari = (event) => event.target.classList && event.target.classList.contains('cari-bahan')
+                ? event.target.closest('.baris-belanja') : null;
+
+            // Difokus (Tab atau klik): daftar muncul. Diklik saat sudah fokus tetapi daftar tertutup: muncul lagi.
+            wadah.addEventListener('focusin', (event) => {
+                const baris = barisCari(event);
+                if (baris && !tanpaDaftar) bukaDaftar(baris, true);
+            });
+            wadah.addEventListener('click', (event) => {
+                const baris = barisCari(event);
+                if (baris && bagian(baris).daftar.hidden) bukaDaftar(baris, true);
+            });
+            // Diketik: daftar disaring.
+            wadah.addEventListener('input', (event) => {
+                const baris = barisCari(event);
+                if (baris) bukaDaftar(baris, false);
+            });
+            // Ditinggalkan (Tab, klik di luar): daftar tertutup dan teks dirapikan.
+            wadah.addEventListener('focusout', (event) => {
+                const baris = barisCari(event);
+                if (baris) selesaiMencari(baris);
+            });
+
+            // Keyboard: panah memindah sorotan, Enter memilih, Escape menutup. Tab berjalan seperti biasa.
+            wadah.addEventListener('keydown', (event) => {
+                const baris = barisCari(event);
+                if (!baris) return;
+                const { daftar } = bagian(baris);
+                const terbuka = !daftar.hidden;
+
+                if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                    event.preventDefault();
+                    if (!terbuka) bukaDaftar(baris, true);
+                    geserSorotan(baris, event.key === 'ArrowDown' ? 1 : -1);
+                } else if (event.key === 'Enter') {
+                    event.preventDefault(); // Enter di kolom ini tidak memicu "Periksa dan Simpan"
+                    if (!terbuka) { bukaDaftar(baris, true); return; }
+                    let li = daftar.querySelector('.disorot');
+                    // Tanpa sorotan tetapi hanya satu bahan yang bisa dipilih: Enter langsung memilihnya.
+                    const bisa = daftar.querySelectorAll('[role="option"]:not([aria-disabled="true"])');
+                    if (!li && bisa.length === 1) li = bisa[0];
+                    if (li && li.getAttribute('aria-disabled') !== 'true') pilihBahan(baris, li.dataset.id, true);
+                } else if (event.key === 'Escape') {
+                    if (terbuka) event.preventDefault();
+                    selesaiMencari(baris);
+                } else if (event.key === 'Tab') {
+                    tutupDaftar(baris);
+                }
+            });
+
+            // Mouse/sentuh pada daftar: mousedown dicegah supaya fokus tetap di kolom (daftar tidak tertutup
+            // sebelum klik selesai), lalu klik memilih bahan yang tidak abu-abu.
+            wadah.addEventListener('mousedown', (event) => {
+                if (event.target.closest('.daftar-bahan')) event.preventDefault();
+            });
+            wadah.addEventListener('click', (event) => {
+                const li = event.target.closest('.daftar-bahan [role="option"]');
+                if (!li || li.getAttribute('aria-disabled') === 'true' || !li.dataset.id) return;
+                pilihBahan(li.closest('.baris-belanja'), li.dataset.id, true);
+            });
+            // Mouse di atas pilihan ikut memindah sorotan, supaya sorotan dan penunjuk tidak berbeda.
+            wadah.addEventListener('mousemove', (event) => {
+                const li = event.target.closest('.daftar-bahan [role="option"]:not([aria-disabled="true"])');
+                if (li && !li.classList.contains('disorot')) sorot(li.closest('.baris-belanja'), li, false);
             });
 
             // ===== Panel rekomendasi belanja =====
@@ -558,15 +805,13 @@
             const tombolPakai = ambil('tombol-pakai-rekomendasi');
             if (tombolPakai) {
                 tombolPakai.addEventListener('click', () => {
-                    const kosong = (b) => !b.querySelector('.pilih-bahan').value && !b.querySelector('.isi-jumlah').value && !b.querySelector('.isi-total').value;
                     semuaBaris().filter(kosong).forEach((b) => b.remove());
 
                     const sudahAda = semuaBaris().map((b) => b.querySelector('.pilih-bahan').value);
                     const barisBaru = isianRekomendasi
                         .filter((r) => !sudahAda.includes(String(r.bahan_baku_id)))
                         .map((r) => tambahBaris({ bahan_baku_id: r.bahan_baku_id, jumlah: r.jumlah }));
-                    if (!semuaBaris().length) tambahBaris(); // formulir minimal satu baris
-                    perbaruiSemua();
+                    perbaruiSemua(); // menambahkan satu baris kosong di akhir
 
                     const dilewati = isianRekomendasi.length - barisBaru.length;
                     let pesan = barisBaru.length
@@ -585,6 +830,17 @@
 
             ambil('tombol-periksa').addEventListener('click', async () => {
                 susunNama();
+                // Semua baris kosong: tidak ada yang bisa diperiksa, jadi permintaan tidak dikirim.
+                if (!barisBerisi().length) {
+                    tampilkanGalat({});
+                    const pertama = semuaBaris()[0];
+                    pertama.querySelector('.galat[data-kolom="bahan_baku_id"]').textContent = 'Pilih minimal satu bahan baku.';
+                    pertama.querySelector('.cari-bahan').classList.add('is-invalid');
+                    ambil('galat-umum').textContent = 'Belum tersimpan. Periksa kembali isian yang ditandai merah.';
+                    ambil('galat-umum').classList.remove('d-none');
+                    fokusTanpaDaftar(pertama.querySelector('.cari-bahan'));
+                    return;
+                }
                 const tombol = ambil('tombol-periksa');
                 tombol.disabled = true;
                 tombol.textContent = 'Memeriksa...';
@@ -596,7 +852,7 @@
                         // Validasi gagal: pesan ditampilkan di bawah isian masing-masing.
                         tampilkanGalat((await respons.json()).errors);
                         const pertama = form.querySelector('.is-invalid');
-                        if (pertama) pertama.focus();
+                        if (pertama) fokusTanpaDaftar(pertama); // tanpa membuka daftar bahan yang menutupi pesan galat
                         return;
                     }
                     if (!respons.ok) throw new Error('kode ' + respons.status);
@@ -668,9 +924,11 @@
 
             // Enter di kolom isian tidak langsung menyimpan (yang akan melewati ringkasan),
             // tetapi sama dengan menekan "Periksa dan Simpan".
+            // Enter di kolom pencarian bahan hanya memilih bahan (ditangani kolom itu sendiri), tidak membuka ringkasan.
             form.addEventListener('keydown', (event) => {
                 if (event.key === 'Enter' && event.target.matches('input, select')) {
                     event.preventDefault();
+                    if (event.target.classList.contains('cari-bahan')) return;
                     ambil('tombol-periksa').click();
                 }
             });
