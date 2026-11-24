@@ -360,7 +360,7 @@
 
                     {{-- Tampil jika Tunai dipilih --}}
                     <div id="panel-tunai" class="d-none mt-3">
-                        <label for="uang-diterima" class="form-label fw-semibold">Uang Diterima</label>
+                        <label for="uang-diterima" class="form-label fw-semibold">Uang diterima</label>
                         <div class="input-group input-group-lg">
                             <span class="input-group-text">Rp</span>
                             {{-- Input teks (bukan number) supaya bisa tampil dengan titik ribuan, misalnya 80.000,

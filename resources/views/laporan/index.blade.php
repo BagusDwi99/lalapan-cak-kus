@@ -11,38 +11,56 @@
         $lr = $labaRugi['terpilih'];
         $lrLalu = $labaRugi['pembanding'];
         $adaPembanding = $labaRugi['adaPembanding'];
+
+        // Pengurang ditulis dengan tanda minus, contoh -Rp1.200.000 (nol tetap Rp0, tanpa minus).
+        $minus = fn ($nilai) => $nilai > 0 ? rupiah(-$nilai) : rupiah(0);
+        $rugi = $lr['labaBersih'] < 0;
     @endphp
 
     <style>
-        /* Tab: target sentuh minimal 44px */
-        .tab-laporan .nav-link { min-height: 44px; display: flex; align-items: center; }
+        /* Tab bergaris bawah: aktif teks --primary dan garis bawah 3px --primary. Target sentuh minimal 44px. */
+        .tab-laporan { display: flex; gap: 4px; margin-bottom: 20px; border-bottom: 1px solid var(--card-border); }
+        .tab-laporan .nav-link {
+            min-height: 44px; display: flex; align-items: center; padding: 0 14px; margin-bottom: -1px;
+            border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none;
+            color: var(--teks-muted); font-weight: 600;
+        }
+        .tab-laporan .nav-link:hover { color: var(--primary); }
+        .tab-laporan .nav-link.active { color: var(--primary); border-bottom-color: var(--primary); }
+        .tab-laporan .nav-link:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; box-shadow: none; }
 
-        /* Angka di kartu ringkasan penjualan (ukuran sama dengan Transaksi Harian) */
-        .angka-ringkasan { font-size: 22px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+        /* Angka di kartu ringkasan */
+        .angka-ringkasan { font-size: 24px; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; letter-spacing: -.01em; }
         .angka-ringkasan.utama { font-size: 30px; }
+        .angka-laba { color: var(--hijau); }
 
         /* Baris judul kelompok dan subtotal di tabel penjualan */
-        .baris-kelompok > th { background: var(--page-bg); font-size: 13px; font-weight: 600; color: var(--teks); }
-        .baris-subtotal > * { font-weight: 600; border-top: 1px solid var(--garis-isian); }
+        .baris-kelompok > th { background: var(--page-bg); font-size: 13px; font-weight: 700; color: var(--teks); }
+        .baris-subtotal > * { font-weight: 700; border-top: 1px solid var(--garis-isian); }
+        /* Menu yang tidak terjual pada periode ini: abu-abu (selektor lebih kuat dari warna sel bawaan Bootstrap) */
+        .table > tbody > tr.baris-tidak-terjual > td { color: var(--teks-muted); }
 
-        /* Tabel laba rugi: rincian biaya menjorok, angka tidak terpotong ke baris baru */
+        /* Laporan laba rugi bertingkat, lebar maksimal sekitar 680px supaya mudah dibaca */
+        .laporan-laba-rugi { max-width: 680px; }
         .tabel-laba-rugi .sel-rincian { padding-left: 36px !important; }
         /* Judul kelompok biaya (Bulanan, Gas, Tak terduga): kecil dan redup; rinciannya menjorok lebih dalam */
-        .tabel-laba-rugi .judul-kelompok-biaya { font-size: 12px; font-weight: 600; color: var(--teks-muted); padding-top: 4px; padding-bottom: 4px; }
+        .tabel-laba-rugi .judul-kelompok-biaya { font-size: 13px; font-weight: 700; color: var(--teks-muted); padding-top: 6px; padding-bottom: 4px; }
         .tabel-laba-rugi .sel-rincian-2 { padding-left: 52px !important; }
         .tabel-laba-rugi td.text-end, .tabel-laba-rugi th.text-end { white-space: nowrap; }
         .tabel-laba-rugi .kolom-pembanding { color: var(--teks-muted); }
-        .baris-hasil > * { font-size: 18px; font-weight: 700; }
-        .baris-hasil.laba > * { background: var(--hijau-tipis); color: var(--hijau); }
-        .baris-hasil.rugi > * { background: var(--danger-tipis); color: var(--danger-gelap); }
-        .baris-hasil .kolom-pembanding { font-size: 15px; }
-        /* Warna sel pembanding mengikuti nilainya sendiri, bukan warna baris bulan terpilih */
-        .baris-hasil > .kolom-pembanding.nilai-laba { color: var(--hijau); }
-        .baris-hasil > .kolom-pembanding.nilai-rugi { color: var(--danger-gelap); }
+        .tabel-laba-rugi .judul-biaya > td { font-weight: 700; padding-top: 14px; }
+        /* Laba kotor dan total biaya: garis tebal di atas */
+        .tabel-laba-rugi .baris-laba-kotor > *, .tabel-laba-rugi .baris-total-biaya > * { border-top: 2px solid var(--garis-input); font-weight: 700; }
+        /* Kotak laba bersih: hijau jika untung; jika rugi warna teks biasa (lencana kuning "Rugi" di sampingnya) */
+        .baris-hasil > * { font-size: 18px; font-weight: 800; border-bottom: 0 !important; }
+        .baris-hasil.laba > * { background: var(--hijau-tipis) !important; color: var(--hijau) !important; }
+        .baris-hasil.rugi > * { background: var(--page-bg) !important; color: var(--teks) !important; }
+        .baris-hasil .kolom-pembanding { font-size: 15px; font-weight: 700; color: var(--teks-muted) !important; }
 
         @media (max-width: 575.98px) {
-            .angka-ringkasan { font-size: 18px; }
-            .angka-ringkasan.utama { font-size: 22px; }
+            .tab-laporan .nav-link { flex: 1 1 0; justify-content: center; padding: 0 6px; }
+            .angka-ringkasan { font-size: 20px; }
+            .angka-ringkasan.utama { font-size: 24px; }
             .tabel-laba-rugi .sel-rincian { padding-left: 28px !important; }
             .tabel-laba-rugi .sel-rincian-2 { padding-left: 40px !important; }
             .baris-hasil > * { font-size: 16px; }
@@ -80,34 +98,44 @@
             .tabel-laba-rugi.ada-pembanding thead tr > * { padding-top: 10px !important; }
         }
 
-        /* Saat dicetak: sidebar, tombol, tab, dan penyaring disembunyikan (kelas d-print-none).
-           Tab yang tidak aktif memang tersembunyi (display: none dari Bootstrap), jadi hanya tab
-           yang sedang terbuka yang ikut tercetak. */
+        /* Saat dicetak: hanya tab yang terbuka; sidebar, tombol, tab, dan penyaring disembunyikan;
+           teks hitam di latar putih (warna latar dan lencana tidak ikut, supaya hemat tinta dan tetap terbaca).
+           Judul laporan dan periodenya (h2 tiap tab) ada di atas, di bawah kop warung. */
         @media print {
-            body { background: #fff !important; }
+            @page { margin: 14mm; }
+            body, body * { background-color: #fff !important; color: #000 !important; box-shadow: none !important; }
+            /* Aturan di atas kalah spesifik dari warna baris laba bersih, jadi ditulis ulang khusus */
+            .baris-hasil.laba > *, .baris-hasil.rugi > *, .baris-hasil .kolom-pembanding, .tabel-laba-rugi .kolom-pembanding,
+            .table > tbody > tr.baris-tidak-terjual > td, .text-body-secondary, .text-muted, .text-danger {
+                background-color: #fff !important; color: #000 !important;
+            }
+            .btn, .tab-laporan, .form-saring-otomatis, .d-print-none { display: none !important; }
+            .tab-pane:not(.active) { display: none !important; }
             main { padding: 0 !important; }
-            .card { border: none; }
+            .card { border: 0 !important; }
+            .alert { border: 1px solid #000 !important; }
+            .badge { border: 1px solid #000 !important; }
             .table { font-size: 11pt; }
-            /* Warna latar baris (stok menipis, laba/rugi) tetap ikut tercetak */
-            .table-danger, .table-danger > td, .badge, .baris-hasil > * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .table > :not(caption) > * > * { border-color: #999 !important; }
+            .laporan-laba-rugi, .card[style] { max-width: none !important; }
         }
     </style>
 
     {{-- Kop yang hanya muncul saat dicetak. Judul laporan dan periodenya ada di judul tiap tab (h2). --}}
     <div class="d-none d-print-block mb-3">
-        <div class="fs-4 fw-semibold">Warung Lalapan Cak Kus</div>
+        <div class="fs-4 fw-bold">Warung Lalapan Cak Kus</div>
         <div class="small">Ketewel, Sukawati, Gianyar &middot; Dicetak {{ now()->format('d/m/Y H:i') }}</div>
         <hr>
     </div>
 
     {{-- Tombol Cetak mencetak tab yang sedang terbuka saja. --}}
     <x-kepala-halaman class="d-print-none" judul="Laporan" keterangan="Penjualan, persediaan bahan baku, dan laba rugi per periode">
-        <button type="button" class="btn btn-primary" id="tombol-cetak" onclick="window.print()">Cetak</button>
+        <button type="button" class="btn btn-outline-primary" id="tombol-cetak" onclick="window.print()">Cetak</button>
     </x-kepala-halaman>
 
     {{-- Tab Bootstrap. Tab awal ditentukan server dari ?tab=..., lalu setiap ganti tab alamatnya
          diperbarui (lihat skrip di bawah) supaya muat ulang dan tombol kembali tetap di tab yang sama. --}}
-    <ul class="nav nav-tabs tab-laporan mb-3 d-print-none" role="tablist">
+    <ul class="nav tab-laporan d-print-none" role="tablist">
         @foreach (['penjualan' => 'Penjualan', 'persediaan' => 'Persediaan', 'laba-rugi' => 'Laba Rugi'] as $kunci => $namaTab)
             <li class="nav-item" role="presentation">
                 <button class="nav-link @if ($tab === $kunci) active @endif" id="tab-{{ $kunci }}" data-bs-toggle="tab"
@@ -129,44 +157,40 @@
                 <input type="hidden" name="bulan" value="{{ $bulan }}">
                 <input type="hidden" name="tahun" value="{{ $tahun }}">
                 <div class="col-6 col-sm-auto">
-                    <label for="jual_dari-tombol" class="form-label small mb-1">Dari Tanggal</label>
+                    <label for="jual_dari-tombol" class="form-label small mb-1">Dari tanggal</label>
                     <x-input-tanggal name="jual_dari" label="Dari tanggal" :value="$jualDari->toDateString()" />
                 </div>
                 <div class="col-6 col-sm-auto">
-                    <label for="jual_sampai-tombol" class="form-label small mb-1">Sampai Tanggal</label>
+                    <label for="jual_sampai-tombol" class="form-label small mb-1">Sampai tanggal</label>
                     <x-input-tanggal name="jual_sampai" label="Sampai tanggal" :value="$jualSampai->toDateString()" />
                 </div>
                 <div class="col-12 col-sm-auto small status-memuat" role="status" hidden>Memuat laporan...</div>
             </form>
 
             <h2 class="h5 mb-3">
-                Laporan Penjualan per Menu
-                <span class="fw-normal text-muted fs-6">Periode {{ $jualDari->format('d/m/Y') }} s.d. {{ $jualSampai->format('d/m/Y') }}</span>
+                Laporan penjualan per menu
+                <span class="fw-normal fs-6" style="color: var(--teks-muted);">Periode {{ $jualDari->format('d/m/Y') }} s.d. {{ $jualSampai->format('d/m/Y') }}</span>
             </h2>
 
-            <div class="row g-3 mb-3">
-                <div class="col-12 col-sm-6 col-lg-3">
-                    <div class="card h-100"><div class="card-body">
-                        <div class="label-kartu">Total Penjualan</div>
+            {{-- Tiga kartu ringkasan. Tunai dan QRIS ditulis kecil di kartu total penjualan. --}}
+            <div class="row g-3 jarak-bagian">
+                <div class="col-12 col-md-4">
+                    <div class="card h-100" id="kartu-total-penjualan"><div class="card-body">
+                        <div class="label-kartu">Total penjualan</div>
                         <div class="angka-ringkasan utama">{{ rupiah($penjualan['totalPenjualan']) }}</div>
+                        <div class="small mt-1" style="color: var(--teks-muted);">Tunai {{ rupiah($penjualan['totalTunai']) }}, QRIS {{ rupiah($penjualan['totalQris']) }}</div>
                     </div></div>
                 </div>
-                <div class="col-6 col-lg-3">
+                <div class="col-6 col-md-4">
                     <div class="card h-100"><div class="card-body">
-                        <div class="label-kartu">Total Tunai</div>
-                        <div class="angka-ringkasan">{{ rupiah($penjualan['totalTunai']) }}</div>
+                        <div class="label-kartu">Total laba kotor</div>
+                        <div class="angka-ringkasan {{ $penjualan['total']['laba'] < 0 ? '' : 'angka-laba' }}">{{ rupiah($penjualan['total']['laba']) }}</div>
                     </div></div>
                 </div>
-                <div class="col-6 col-lg-3">
+                <div class="col-6 col-md-4">
                     <div class="card h-100"><div class="card-body">
-                        <div class="label-kartu">Total QRIS</div>
-                        <div class="angka-ringkasan">{{ rupiah($penjualan['totalQris']) }}</div>
-                    </div></div>
-                </div>
-                <div class="col-12 col-sm-6 col-lg-3">
-                    <div class="card h-100"><div class="card-body">
-                        <div class="label-kartu">Laba Kotor</div>
-                        <div class="angka-ringkasan {{ $penjualan['total']['laba'] < 0 ? 'text-danger' : '' }}">{{ rupiah($penjualan['total']['laba']) }}</div>
+                        <div class="label-kartu">Porsi terjual</div>
+                        <div class="angka-ringkasan">{{ $angka($penjualan['total']['porsi']) }} <span class="fs-6 fw-normal">porsi</span></div>
                     </div></div>
                 </div>
             </div>
@@ -174,13 +198,13 @@
             <div class="card">
                 <div class="table-responsive">
                     <table class="table table-sm align-middle mb-0 tabel-tumpuk">
-                        <thead class="table-light">
+                        <thead>
                             <tr>
-                                <th>Nama Menu</th>
-                                <th class="text-end">Porsi Terjual</th>
-                                <th class="text-end">Total Penjualan</th>
-                                <th class="text-end">Total HPP</th>
-                                <th class="text-end">Total Laba Kotor</th>
+                                <th scope="col">Nama menu</th>
+                                <th scope="col" class="text-end">Porsi terjual</th>
+                                <th scope="col" class="text-end">Total penjualan</th>
+                                <th scope="col" class="text-end">Total HPP</th>
+                                <th scope="col" class="text-end">Total laba kotor</th>
                             </tr>
                         </thead>
                         @if ($penjualan['total']['porsi'] === 0)
@@ -199,12 +223,12 @@
                                 <tbody>
                                     <tr class="baris-kelompok"><th colspan="5" scope="colgroup">{{ $namaKelompok }}</th></tr>
                                     @foreach ($kelompok['baris'] as $baris)
-                                        <tr class="{{ $baris['porsi'] === 0 ? 'text-muted' : '' }}">
+                                        <tr class="{{ $baris['porsi'] === 0 ? 'baris-tidak-terjual' : '' }}">
                                             <td>{{ $baris['nama'] }}</td>
                                             <td class="text-end" data-label="Porsi">{{ $angka($baris['porsi']) }}</td>
                                             <td class="text-end" data-label="Penjualan">{{ rupiah($baris['penjualan']) }}</td>
                                             <td class="text-end" data-label="HPP">{{ rupiah($baris['hpp']) }}</td>
-                                            <td class="text-end" data-label="Laba Kotor">{{ rupiah($baris['laba']) }}</td>
+                                            <td class="text-end" data-label="Laba kotor">{{ rupiah($baris['laba']) }}</td>
                                         </tr>
                                     @endforeach
                                     <tr class="baris-subtotal">
@@ -212,24 +236,24 @@
                                         <td class="text-end" data-label="Porsi">{{ $angka($kelompok['subtotal']['porsi']) }}</td>
                                         <td class="text-end" data-label="Penjualan">{{ rupiah($kelompok['subtotal']['penjualan']) }}</td>
                                         <td class="text-end" data-label="HPP">{{ rupiah($kelompok['subtotal']['hpp']) }}</td>
-                                        <td class="text-end" data-label="Laba Kotor">{{ rupiah($kelompok['subtotal']['laba']) }}</td>
+                                        <td class="text-end" data-label="Laba kotor">{{ rupiah($kelompok['subtotal']['laba']) }}</td>
                                     </tr>
                                 </tbody>
                             @endforeach
-                            <tfoot class="table-light fw-bold">
+                            <tfoot>
                                 <tr>
                                     <td>Total Keseluruhan</td>
                                     <td class="text-end" data-label="Porsi">{{ $angka($penjualan['total']['porsi']) }}</td>
                                     <td class="text-end" data-label="Penjualan">{{ rupiah($penjualan['total']['penjualan']) }}</td>
                                     <td class="text-end" data-label="HPP">{{ rupiah($penjualan['total']['hpp']) }}</td>
-                                    <td class="text-end" data-label="Laba Kotor">{{ rupiah($penjualan['total']['laba']) }}</td>
+                                    <td class="text-end" data-label="Laba kotor">{{ rupiah($penjualan['total']['laba']) }}</td>
                                 </tr>
                             </tfoot>
                         @endif
                     </table>
                 </div>
             </div>
-            <p class="small text-muted mt-2">
+            <p class="small mt-2" style="color: var(--teks-muted);">
                 Total penjualan memakai harga saat transaksi terjadi, sehingga bisa berbeda dari porsi x harga sekarang.
                 Setiap kelompok diurutkan dari total penjualan terbesar. Menu yang tidak terjual pada periode ini ditampilkan abu-abu.
             </p>
@@ -244,34 +268,34 @@
                 <input type="hidden" name="bulan" value="{{ $bulan }}">
                 <input type="hidden" name="tahun" value="{{ $tahun }}">
                 <div class="col-6 col-sm-auto">
-                    <label for="stok_dari-tombol" class="form-label small mb-1">Dari Tanggal</label>
+                    <label for="stok_dari-tombol" class="form-label small mb-1">Dari tanggal</label>
                     <x-input-tanggal name="stok_dari" label="Dari tanggal" :value="$stokDari->toDateString()" />
                 </div>
                 <div class="col-6 col-sm-auto">
-                    <label for="stok_sampai-tombol" class="form-label small mb-1">Sampai Tanggal</label>
+                    <label for="stok_sampai-tombol" class="form-label small mb-1">Sampai tanggal</label>
                     <x-input-tanggal name="stok_sampai" label="Sampai tanggal" :value="$stokSampai->toDateString()" />
                 </div>
                 <div class="col-12 col-sm-auto small status-memuat" role="status" hidden>Memuat laporan...</div>
             </form>
 
-            <h2 class="h5 mb-2">
-                Laporan Persediaan Bahan Baku
-                <span class="fw-normal text-muted fs-6">Periode {{ $stokDari->format('d/m/Y') }} s.d. {{ $stokSampai->format('d/m/Y') }}</span>
+            <h2 class="h5 mb-3">
+                Laporan persediaan bahan baku
+                <span class="fw-normal fs-6" style="color: var(--teks-muted);">Periode {{ $stokDari->format('d/m/Y') }} s.d. {{ $stokSampai->format('d/m/Y') }}</span>
             </h2>
 
             <div class="card">
                 <div class="table-responsive">
                     <table class="table table-sm align-middle mb-0 tabel-tumpuk">
-                        <thead class="table-light">
+                        <thead>
                             <tr>
-                                <th>Bahan Baku</th>
-                                <th>Satuan</th>
-                                <th class="text-end">Stok Awal</th>
-                                <th class="text-end">Masuk</th>
-                                <th class="text-end">Terpakai</th>
-                                <th class="text-end">Stok Akhir</th>
-                                <th class="text-end">Modal per Satuan</th>
-                                <th class="text-end">Nilai Persediaan</th>
+                                <th scope="col">Bahan baku</th>
+                                <th scope="col">Satuan</th>
+                                <th scope="col" class="text-end">Stok awal</th>
+                                <th scope="col" class="text-end">Masuk</th>
+                                <th scope="col" class="text-end">Terpakai</th>
+                                <th scope="col" class="text-end">Stok akhir</th>
+                                <th scope="col" class="text-end">Modal per satuan</th>
+                                <th scope="col" class="text-end">Nilai persediaan</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -280,31 +304,31 @@
                                     <td>
                                         {{ $baris['nama'] }}
                                         @if ($baris['menipis'])
-                                            <span class="badge bg-danger ms-1">Stok menipis</span>
+                                            <span class="badge lencana-menipis ms-1">Menipis</span>
                                         @endif
                                     </td>
                                     <td data-label="Satuan">{{ $baris['satuan'] }}</td>
-                                    <td class="text-end" data-label="Stok Awal">{{ $angka($baris['stokAwal']) }}</td>
+                                    <td class="text-end" data-label="Stok awal">{{ $angka($baris['stokAwal']) }}</td>
                                     <td class="text-end" data-label="Masuk">{{ $angka($baris['masuk']) }}</td>
                                     <td class="text-end" data-label="Terpakai">{{ $angka($baris['terpakai']) }}</td>
-                                    <td class="text-end fw-semibold" data-label="Stok Akhir">{{ $angka($baris['stokAkhir']) }}</td>
-                                    <td class="text-end" data-label="Modal per Satuan">{{ rupiah($baris['hargaRataRata']) }}</td>
-                                    <td class="text-end" data-label="Nilai Persediaan">{{ rupiah($baris['nilai']) }}</td>
+                                    <td class="text-end fw-semibold" data-label="Stok akhir">{{ $angka($baris['stokAkhir']) }}</td>
+                                    <td class="text-end" data-label="Modal per satuan">{{ rupiah($baris['hargaRataRata']) }}</td>
+                                    <td class="text-end" data-label="Nilai persediaan">{{ rupiah($baris['nilai']) }}</td>
                                 </tr>
                             @empty
                                 <tr><td colspan="8" class="sel-kosong">Belum ada data bahan baku. Tambahkan bahan di halaman Bahan Baku.</td></tr>
                             @endforelse
                         </tbody>
-                        <tfoot class="table-light fw-bold">
+                        <tfoot>
                             <tr>
-                                <td colspan="7">Total Nilai Persediaan</td>
+                                <td colspan="7">Total nilai persediaan</td>
                                 <td class="text-end" data-label="Nilai">{{ rupiah($persediaan['totalNilai']) }}</td>
                             </tr>
                         </tfoot>
                     </table>
                 </div>
             </div>
-            <p class="small text-muted mt-2">
+            <p class="small mt-2" style="color: var(--teks-muted);">
                 Stok akhir = stok awal + masuk &minus; terpakai. Nilai persediaan = stok akhir &times; modal per satuan saat ini.
                 Baris merah: stok akhir periode kurang dari atau sama dengan stok minimum.
             </p>
@@ -323,8 +347,8 @@
             </form>
 
             <h2 class="h5 mb-3">
-                Laporan Laba Rugi
-                <span class="fw-normal text-muted fs-6">Periode {{ $labaRugi['namaBulan'] }}</span>
+                Laporan laba rugi
+                <span class="fw-normal fs-6" style="color: var(--teks-muted);">Periode {{ $labaRugi['namaBulan'] }}</span>
             </h2>
 
             {{-- Bulan berjalan: angkanya masih bisa bertambah --}}
@@ -349,7 +373,37 @@
                 </div>
             @endif
 
-            <div class="card" style="max-width: {{ $adaPembanding ? '760px' : '640px' }};">
+            {{-- Tiga kartu: penjualan, laba kotor, laba bersih dengan lencana Untung (hijau) atau Rugi (kuning) --}}
+            <div class="row g-3 jarak-bagian">
+                <div class="col-12 col-md-4">
+                    <div class="card h-100"><div class="card-body">
+                        <div class="label-kartu">Penjualan</div>
+                        <div class="angka-ringkasan">{{ rupiah($lr['totalPenjualan']) }}</div>
+                    </div></div>
+                </div>
+                <div class="col-6 col-md-4">
+                    <div class="card h-100"><div class="card-body">
+                        <div class="label-kartu">Laba kotor</div>
+                        <div class="angka-ringkasan">{{ rupiah($lr['labaKotor']) }}</div>
+                    </div></div>
+                </div>
+                <div class="col-6 col-md-4">
+                    <div class="card h-100" id="kartu-laba-bersih"><div class="card-body">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-1">
+                            <span class="label-kartu">Laba bersih</span>
+                            @if ($rugi)
+                                <span class="badge lencana-rugi">Rugi</span>
+                            @else
+                                <span class="badge lencana-hijau">Untung</span>
+                            @endif
+                        </div>
+                        <div class="angka-ringkasan {{ $rugi ? '' : 'angka-laba' }}">{{ rupiah($lr['labaBersih']) }}</div>
+                    </div></div>
+                </div>
+            </div>
+
+            {{-- Laporan bertingkat --}}
+            <div class="card laporan-laba-rugi">
                 <table class="table tabel-laba-rugi mb-0 {{ $adaPembanding ? 'ada-pembanding' : '' }}">
                     <thead>
                         <tr>
@@ -363,29 +417,29 @@
                     </thead>
                     <tbody>
                         <tr>
-                            <td>Total Penjualan</td>
+                            <td>Penjualan</td>
                             <td class="text-end">{{ rupiah($lr['totalPenjualan']) }}</td>
                             @if ($adaPembanding)
                                 <td class="text-end kolom-pembanding">{{ rupiah($lrLalu['totalPenjualan']) }}</td>
                             @endif
                         </tr>
                         <tr>
-                            <td>Total HPP</td>
-                            <td class="text-end">({{ rupiah($lr['totalHpp']) }})</td>
+                            <td>HPP</td>
+                            <td class="text-end">{{ $minus($lr['totalHpp']) }}</td>
                             @if ($adaPembanding)
-                                <td class="text-end kolom-pembanding">({{ rupiah($lrLalu['totalHpp']) }})</td>
+                                <td class="text-end kolom-pembanding">{{ $minus($lrLalu['totalHpp']) }}</td>
                             @endif
                         </tr>
-                        <tr class="fw-semibold table-light">
-                            <td>Laba Kotor</td>
+                        <tr class="baris-laba-kotor">
+                            <td>Laba kotor</td>
                             <td class="text-end">{{ rupiah($lr['labaKotor']) }}</td>
                             @if ($adaPembanding)
-                                <td class="text-end">{{ rupiah($lrLalu['labaKotor']) }}</td>
+                                <td class="text-end kolom-pembanding">{{ rupiah($lrLalu['labaKotor']) }}</td>
                             @endif
                         </tr>
 
-                        <tr>
-                            <td colspan="{{ $adaPembanding ? 3 : 2 }}" class="pt-3">Biaya Operasional:</td>
+                        <tr class="judul-biaya">
+                            <td colspan="{{ $adaPembanding ? 3 : 2 }}">Biaya operasional</td>
                         </tr>
                         {{-- Per kelompok: Bulanan (per nama), Gas (satu baris), Tak terduga (per nama) --}}
                         @forelse ($labaRugi['barisBiaya'] as $kelompokBiaya)
@@ -397,51 +451,49 @@
                                     <td class="sel-rincian sel-rincian-2">{{ $biaya['nama'] }}</td>
                                     {{-- "-" berarti biaya ini tidak dicatat di bulan tersebut --}}
                                     <td class="text-end">
-                                        @if ($biaya['terpilih'] !== null) {{ rupiah($biaya['terpilih']) }} @else - <span class="visually-hidden">tidak dicatat</span> @endif
+                                        @if ($biaya['terpilih'] !== null) {{ $minus($biaya['terpilih']) }} @else - <span class="visually-hidden">tidak dicatat</span> @endif
                                     </td>
                                     @if ($adaPembanding)
                                         <td class="text-end kolom-pembanding">
-                                            @if ($biaya['pembanding'] !== null) {{ rupiah($biaya['pembanding']) }} @else - <span class="visually-hidden">tidak dicatat</span> @endif
+                                            @if ($biaya['pembanding'] !== null) {{ $minus($biaya['pembanding']) }} @else - <span class="visually-hidden">tidak dicatat</span> @endif
                                         </td>
                                     @endif
                                 </tr>
                             @endforeach
                         @empty
                             <tr>
-                                <td colspan="{{ $adaPembanding ? 3 : 2 }}" class="sel-rincian text-muted">Belum ada biaya operasional.</td>
+                                <td colspan="{{ $adaPembanding ? 3 : 2 }}" class="sel-rincian" style="color: var(--teks-muted);">Belum ada biaya operasional.</td>
                             </tr>
                         @endforelse
-                        <tr>
-                            <td>Total Biaya Operasional</td>
-                            <td class="text-end">({{ rupiah($lr['totalBiaya']) }})</td>
+                        <tr class="baris-total-biaya">
+                            <td>Total biaya operasional</td>
+                            <td class="text-end">{{ $minus($lr['totalBiaya']) }}</td>
                             @if ($adaPembanding)
-                                <td class="text-end kolom-pembanding">({{ rupiah($lrLalu['totalBiaya']) }})</td>
+                                <td class="text-end kolom-pembanding">{{ $minus($lrLalu['totalBiaya']) }}</td>
                             @endif
                         </tr>
 
-                        {{-- Laba bersih. Jika rugi: label "Rugi Bersih", angka merah tanpa tanda minus.
-                             Di kolom pembanding, kata "Laba"/"Rugi" ditulis jika berbeda dari label baris,
-                             supaya angkanya tidak salah dibaca. --}}
-                        @php
-                            $rugi = $lr['labaBersih'] < 0;
-                            $rugiLalu = $lrLalu['labaBersih'] < 0;
-                        @endphp
+                        {{-- Kotak laba bersih: hijau jika untung. Jika rugi: angka warna teks biasa dengan tanda minus
+                             dan lencana kuning "Rugi" (bukan merah). Kolom pembanding ditulis dengan tandanya sendiri. --}}
                         <tr class="baris-hasil {{ $rugi ? 'rugi' : 'laba' }}">
-                            <td>{{ $rugi ? 'Rugi Bersih' : 'Laba Bersih' }}</td>
-                            <td class="text-end">{{ rupiah(abs($lr['labaBersih'])) }}</td>
+                            <td>
+                                Laba bersih
+                                @if ($rugi)
+                                    <span class="badge lencana-rugi ms-1">Rugi</span>
+                                @endif
+                            </td>
+                            <td class="text-end">{{ rupiah($lr['labaBersih']) }}</td>
                             @if ($adaPembanding)
-                                <td class="text-end kolom-pembanding {{ $rugiLalu ? 'nilai-rugi' : 'nilai-laba' }}">
-                                    @if ($rugiLalu !== $rugi) {{ $rugiLalu ? 'Rugi' : 'Laba' }} @endif{{ rupiah(abs($lrLalu['labaBersih'])) }}
-                                </td>
+                                <td class="text-end kolom-pembanding">{{ rupiah($lrLalu['labaBersih']) }}</td>
                             @endif
                         </tr>
                     </tbody>
                 </table>
             </div>
 
-            <p class="small text-muted mt-2">
-                Laba kotor = total penjualan &minus; total HPP. Laba bersih = laba kotor &minus; total biaya operasional.
-                Angka dalam kurung adalah pengurang.
+            <p class="small mt-2" style="color: var(--teks-muted); max-width: 680px;">
+                Laba kotor = penjualan &minus; HPP. Laba bersih = laba kotor &minus; total biaya operasional.
+                Angka bertanda minus adalah pengurang.
                 @if ($adaPembanding)
                     Kolom {{ $labaRugi['namaBulanLalu'] }} sebagai pembanding.
                 @endif

@@ -341,6 +341,11 @@
         .lencana-hijau    { background: var(--hijau-tipis); color: var(--hijau); border: 1px solid #BFDCC8; }
         .lencana-kuning   { background: #FDF6E3; color: #7A5C18; border: 1px solid #E8D9A8; }
         .lencana-status   { --bs-badge-font-size: 13px; --bs-badge-padding-y: .5em; --bs-badge-padding-x: .9em; }
+        /* Lencana stok bahan baku (Bahan Baku, Laporan Persediaan): Menipis merah, Habis merah tua */
+        .lencana-menipis  { background: var(--danger); color: #fff; }
+        .lencana-habis    { background: var(--danger-gelap); color: #fff; }
+        /* Lencana Untung (hijau) dan Rugi (kuning, bukan merah; merah hanya stok, galat, hapus) */
+        .lencana-rugi     { background: #FDF6E3; color: #7A5C18; border: 1px solid #E8D9A8; }
 
         /* ---------- Tombol bersegmen (penyaring Semua | ... ): latar --latar-segmen, pilihan aktif putih teks biru ----------
            Dipakai dengan <button aria-pressed> (penyaring di halaman) atau <a aria-current> (penyaring lewat alamat). */
@@ -359,6 +364,10 @@
             .segmen { display: flex; }
             .segmen-pilihan { flex: 1 1 0; min-height: 44px; padding: 0 8px; }
         }
+
+        /* Kelas warna teks bawaan Bootstrap dipetakan ke palet (bawaannya abu-abu dan merah Bootstrap) */
+        .text-body-secondary, .text-muted { color: var(--teks-muted) !important; }
+        .text-danger { color: var(--danger) !important; }
 
         /* Keterangan tabel kosong, di tengah */
         /* Selektor dibuat lebih kuat dari aturan warna sel tabel bawaan Bootstrap */

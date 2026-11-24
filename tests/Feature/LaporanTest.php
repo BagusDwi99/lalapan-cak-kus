@@ -84,7 +84,7 @@ class LaporanTest extends TestCase
             ->assertSee('Total penjualan memakai harga saat transaksi terjadi');
     }
 
-    public function test_rugi_bersih_tanpa_minus_dan_kolom_pembanding(): void
+    public function test_rugi_bersih_dengan_minus_lencana_rugi_dan_kolom_pembanding(): void
     {
         // Oktober: laba. November: rugi karena biaya besar.
         $this->jual('2026-10-20', 10, 0);
@@ -93,18 +93,20 @@ class LaporanTest extends TestCase
         BiayaOperasional::create(['nama' => 'Sewa Tempat', 'jumlah' => 60000, 'jenis' => 'bulanan', 'tanggal' => '2026-11-01']);
 
         // November: laba kotor 10.000 - biaya 60.000 = rugi 50.000. Oktober: 100.000 - 50.000 = laba 50.000.
-        $html = $this->actingAs($this->owner)->get('/laporan?tab=laba-rugi&bulan=11&tahun=2026')->assertOk()
-            ->assertSee('Rugi Bersih')
+        // Sejak tahap 5 tampilan: rugi ditulis dengan tanda minus dan lencana kuning "Rugi" (bukan merah).
+        $html = preg_replace('/\s+/', ' ', $this->actingAs($this->owner)->get('/laporan?tab=laba-rugi&bulan=11&tahun=2026')->assertOk()
             ->assertSee('Oktober 2026')
             ->assertSee('Bulan berjalan. Penjualan tercatat sampai 16/11/2026, biaya sampai hari ini.')
-            ->assertDontSee('-Rp50.000')
             ->assertDontSee('belum dicatat')
-            ->getContent();
-        $this->assertStringContainsString('Laba Rp50.000', preg_replace('/\s+/', ' ', $html));
+            ->getContent());
+        $this->assertStringContainsString('<tr class="baris-hasil rugi"> <td> Laba bersih <span class="badge lencana-rugi ms-1">Rugi</span> </td> <td class="text-end">-Rp50.000</td> <td class="text-end kolom-pembanding">Rp50.000</td>', $html);
+        $this->assertStringContainsString('<span class="badge lencana-rugi">Rugi</span>', $html); // kartu laba bersih
+        $this->assertStringNotContainsString('Rugi Bersih', $html);
 
-        // Oktober: September kosong, jadi kolom pembanding tidak ada. Bukan bulan berjalan.
+        // Oktober: September kosong, jadi kolom pembanding tidak ada. Bukan bulan berjalan. Untung: lencana hijau.
         $this->get('/laporan?tab=laba-rugi&bulan=10&tahun=2026')->assertOk()
-            ->assertSee('Laba Bersih')
+            ->assertSee('<tr class="baris-hasil laba">', false)
+            ->assertSee('<span class="badge lencana-hijau">Untung</span>', false)
             ->assertDontSee('September 2026')
             ->assertDontSee('Bulan berjalan');
     }
@@ -124,12 +126,12 @@ class LaporanTest extends TestCase
         $this->assertEquals($lr['labaKotor'] - $lr['totalBiaya'], $lr['labaBersih']);
         $this->assertEquals(-50000, $lr['labaBersih']); // dulu -50.000,50, tampil Rp50.001
 
-        // Dashboard (sejak tahap 2 tampilan baru): rugi ditulis dengan tanda minus dan lencana kuning "Rugi",
-        // angkanya bukan merah. Tab Laba Rugi tetap "Rugi Bersih" tanpa minus.
+        // Dashboard (sejak tahap 2) dan tab Laba Rugi (sejak tahap 5): rugi ditulis dengan tanda minus
+        // dan lencana kuning "Rugi", angkanya bukan merah.
         $html = preg_replace('/\s+/', ' ', $this->actingAs($this->owner)->get('/dasbor')->assertOk()->getContent());
         $this->assertStringContainsString('<span class="badge lencana-rugi d-inline-block mb-1">Rugi</span><br> <span class="fs-5 fw-bold text-nowrap">-Rp50.000</span>', $html);
         $this->actingAs($this->owner)->get('/laporan?tab=laba-rugi&bulan=11&tahun=2026')
-            ->assertSee('Rugi Bersih')->assertDontSee('-Rp50.000');
+            ->assertSee('<td class="text-end">-Rp50.000</td>', false);
     }
 
     public function test_bulan_tanpa_biaya_menampilkan_peringatan(): void

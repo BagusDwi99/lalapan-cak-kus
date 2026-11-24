@@ -6,7 +6,7 @@
     <title>Masuk · Warung Lalapan Cak Kus</title>
     <link href="{{ asset('vendor/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
 
-    {{-- Palet, huruf Inter, dan gaya kartu yang sama dengan halaman lain --}}
+    {{-- Palet, huruf Plus Jakarta Sans, dan gaya kartu yang sama dengan halaman lain --}}
     @include('partials.gaya')
     <style>
         /* Layar HP: target sentuh minimal 44px (aturan yang sama dengan .isi-halaman di partials/gaya) */
@@ -53,7 +53,7 @@
                         </div>
 
                         <div class="mb-4">
-                            <label for="password" class="form-label">Kata Sandi</label>
+                            <label for="password" class="form-label">Kata sandi</label>
                             {{-- has-validation: sudut kanan tombol tetap membulat walaupun ada pesan galat di bawahnya --}}
                             <div class="input-group has-validation">
                                 {{-- Jika email sudah terisi (setelah gagal masuk), fokus langsung ke kata sandi --}}

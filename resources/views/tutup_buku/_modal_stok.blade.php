@@ -20,10 +20,10 @@
                             <table class="table table-sm align-middle mb-0">
                                 <thead>
                                     <tr>
-                                        <th>Bahan Baku</th>
-                                        <th class="text-end">Stok Saat Ini</th>
-                                        <th class="text-end">Stok Minimum</th>
-                                        <th class="text-end">Selisih (Stok &minus; Minimum)</th>
+                                        <th scope="col">Bahan baku</th>
+                                        <th scope="col" class="text-end">Stok saat ini</th>
+                                        <th scope="col" class="text-end">Stok minimum</th>
+                                        <th scope="col" class="text-end">Selisih (stok &minus; minimum)</th>
                                     </tr>
                                 </thead>
                                 <tbody>

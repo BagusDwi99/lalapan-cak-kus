@@ -2,8 +2,11 @@
 
 Dokumen ini mencatat nilai tampilan yang **sudah dipakai** di kode. Sumbernya:
 `resources/views/partials/gaya.blade.php` (gaya bersama), `resources/views/layouts/app.blade.php`,
-dan gaya khusus halaman di `kasir/index.blade.php`, `prediksi/index.blade.php`, `dasbor.blade.php`.
-Tampilan sejak 2026-11-23: **"Biru Laut Lamongan"** (tahap 1 dari 5: warna, huruf, komponen dasar, sidebar).
+dan gaya khusus tiap halaman (blok `<style>` di view masing-masing).
+Tampilan **"Biru Laut Lamongan"**, versi akhir 2026-11-24, dikerjakan lima tahap di branch tampilan-baru:
+1. warna, huruf, komponen dasar, sidebar; 2. Dashboard; 3. Kasir dan Transaksi Harian;
+4. halaman data (Bahan Baku, Menu, Barang Masuk, Biaya Operasional); 5. Prediksi, Laporan, dan perapian akhir.
+Keputusan tiap tahap tercatat di bagian 11 (bertanggal 2026-11-23 dan 2026-11-24).
 Tidak ada file CSS lokal lain selain Bootstrap 5.3.3 di `public/vendor/bootstrap`.
 Bagian yang belum ada di kode ditandai **[ISI]**.
 
@@ -133,6 +136,10 @@ Kepala kartu menulis tanggal tertinggi singkat, contoh "Tertinggi Rp57.000 (21 N
 | Kasir: Tunai/QRIS terpilih `--primary` di `--primary-tipis` / tidak terpilih `--teks` di `--latar-segmen` | 6,08:1 / 13,40:1 |
 | Kasir: kembalian `--teks` di `--page-bg` / uang kurang `--danger` di `--page-bg` | 15,03:1 / 6,03:1 |
 | Lencana status hijau / kuning | 5,76:1 / 5,77:1 |
+| Laporan: tab aktif `--primary` di `--page-bg` (teks dan garis bawah 3px) / tab lain `--teks-muted` di `--page-bg` | 6,43:1 / 5,55:1 |
+| Laporan: laba bersih `--hijau` di `--hijau-tipis` / rugi `--teks` di `--page-bg` / lencana Untung (`--hijau` di `--hijau-tipis`) | 5,76:1 / 15,03:1 / 5,76:1 |
+| Prediksi: kotak MAPE terpilih `--teks` / `--teks-muted` di `--primary-tipis` / lencana Terpilih putih di `--primary` | 14,22:1 / 5,25:1 / 7,00:1 |
+| Prediksi: lencana metode `--primary` di `--primary-tipis` / lencana Tidak perlu `--hijau` di `--hijau-tipis` | 6,08:1 / 5,76:1 |
 | Bahan Baku: lencana Menipis (putih di `--danger`) / Habis (putih di `--danger-gelap`) / angka stok menipis `--danger` di putih | 6,57:1 / 9,00:1 / 6,57:1 |
 | Menu: untung negatif `--danger` di putih / pita di bawah modal (kotak galat) | 6,57:1 / 7,98:1 |
 | Tombol jenis biaya: terpilih `--primary` di `--primary-tipis` / lain `--teks` di `--latar-segmen` | 6,08:1 / 13,40:1 |
@@ -155,7 +162,7 @@ batang grafik selain hari ini memakai `--batang-grafik` (3,31:1) sejak tahap 3, 
 
 - Huruf: **Plus Jakarta Sans**, disimpan lokal di `public/vendor/fonts` (berat 400, 500, 600, 700, 800; subset latin;
   lisensi OFL di `LICENSE-PlusJakartaSans.txt`). Cadangan: `system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif`.
-  File Inter masih ada di folder yang sama dan dihapus di tahap 5.
+  File huruf Inter (dipakai sebelum tampilan ini) sudah dihapus dari folder itu di tahap 5.
 - Alasan: huruf karya desainer Indonesia, lebih hangat dari Inter, angka tetap jelas; berat 800 untuk judul dan angka uang.
 - `font-variant-numeric: tabular-nums` di `body`: semua digit sama lebar, supaya angka di tabel sejajar.
 
@@ -259,9 +266,10 @@ Dicatat apa adanya. Baris yang belum bertanda "Sudah sesuai" belum diperbaiki di
 | Tanpa tanda pisah panjang (—) di teks antarmuka | **Sudah sesuai** (2026-11-16): tidak ada lagi di resources/views maupun app. |
 | Kartu datar tanpa bayangan | Kartu menu menipis dan tombol metode terpilih memakai `box-shadow: inset 1px` sebagai garis tebal. |
 | Animasi hanya bawaan Bootstrap | Transisi .15s pada kartu menu kasir ditulis sendiri. |
-| Target sentuh minimal 44px | Tombol `btn-sm` (misalnya −, +, Kosongkan, Detail) memakai tinggi bawaan Bootstrap yang lebih kecil dari 44px. Belum diukur satu per satu. |
-| Warna utama untuk satu aksi per layar | Tombol garis `--primary` (Tambah di kartu menu, Saring, Detail) muncul berkali-kali di satu layar. Perlu diputuskan apakah aturan ini hanya untuk tombol penuh: **[ISI]**. |
-| Keadaan memuat | Belum ada penanda memuat di halaman mana pun: **[ISI]**. |
+| Target sentuh minimal 44px | **Sudah sesuai** (2026-11-24): semua halaman owner dan kasir diukur di lebar 390px dengan peramban, tidak ada tombol, isian, tab, atau tautan halaman yang lebih pendek dari 44px, dan tidak ada geser ke samping. Di layar lebar tombol `btn-sm` (Ubah, Hapus, Rincian) tetap lebih kecil. |
+| Warna utama untuk satu aksi per layar | **Sudah sesuai**: aturan berlaku untuk tombol penuh `--primary` (bagian 4); tombol garis boleh berulang. Tiap halaman punya paling banyak satu tombol penuh di luar pop up. |
+| Keadaan memuat | Sebagian: penanda teks "Memuat laporan...", "Memuat rincian ...", "Memeriksa...", "Menyimpan...", "Menutup..." di Laporan, Prediksi, Tambah Barang Masuk, Kasir, dan Transaksi Harian. Halaman lain dirender penuh di server, tanpa keadaan memuat terpisah. |
+| Grafik tanpa animasi | **Sudah sesuai** (2026-11-24): grafik Dashboard dan Prediksi memakai `animation: false`. |
 
 ## 11. Catatan keputusan
 
@@ -407,3 +415,12 @@ Satu baris per keputusan tampilan baru, dengan alasannya.
 - 2026-11-23: Tambah Barang Masuk: satu kolom cari bahan di atas nota menggantikan kolom cari di setiap baris; bahan yang dipilih menjadi baris nota dengan nama dan satuan sebagai label tetap, sehingga satuan tidak salah baca. Rekomendasi pindah ke kartu kanan dengan tombol Pakai per bahan (di HP di atas nota).
 - 2026-11-23: Daftar Barang Masuk tetap dikelompokkan per tanggal yang bisa diciutkan (keputusan sebelumnya), jadi tanggal ada di baris judul kelompok, bukan kolom sendiri; total per bahan ditebalkan.
 - 2026-11-23: Biaya Operasional: jenis biaya memakai tiga tombol asli 48px dengan aria-pressed dalam bingkai bersegmen (gaya sama dengan Tunai/QRIS di Kasir); radio lama tetap di dalam noscript supaya formulir bisa dikirim tanpa JavaScript. Daftar menjadi kelompok berjudul dengan subtotal di kanan dan kotak total bulan berlatar `--page-bg`.
+- 2026-11-24: Prediksi tahap 5: subjudul berisi rentang jendela dengan tanggal singkat ("8 Okt sampai 21 Nov 2026") supaya data yang dipakai langsung terbaca; tabel kebutuhan memakai lencana hijau "Tidak perlu" dan kolom MAPE pindah ke rincian.
+- 2026-11-24: Rincian per bahan menjadi satu kartu dengan pilih bahan dan Hitung Prediksi (satu-satunya tombol utama), tiga kartu kecil, grafik dengan legenda di bawah, dan dua kotak MAPE di samping; kotak terpilih bergaris `--primary` tebal berlatar `--primary-tipis` supaya pemenang terlihat tanpa membaca tabel.
+- 2026-11-24: Kategori akurasi hanya ditulis di kotak MAPE terpilih dan kalimat kesimpulan, karena PrediksiService menghitung kategori untuk metode terpilih saja (rumus tidak dipindah ke Blade). Aturan seri (MAPE sama, dipilih SMA) ditulis di bawah kotak MAPE.
+- 2026-11-24: "Data belum mencukupi" di rincian memakai kotak informasi biru, karena keadaan ini wajar (belum cukup hari penjualan), bukan kesalahan.
+- 2026-11-24: Laporan: tab bergaris bawah (aktif `--primary` dengan garis 3px) menggantikan tab berbingkai Bootstrap; tombol Cetak menjadi tombol garis karena bukan aksi utama.
+- 2026-11-24: Tab Penjualan: tiga kartu (total penjualan, total laba kotor, porsi terjual); tunai dan QRIS tetap ditulis kecil di kartu total penjualan supaya informasinya tidak hilang.
+- 2026-11-24: Tab Laba Rugi: tiga kartu dan laporan bertingkat selebar 680px; pengurang ditulis dengan tanda minus; laba bersih hijau, rugi memakai warna teks biasa dengan minus dan lencana kuning "Rugi" (sama dengan Dashboard), menggantikan "Rugi Bersih" merah tanpa minus.
+- 2026-11-24: Cetak: sidebar, tombol, tab, dan penyaring disembunyikan; semua teks hitam di latar putih (lencana diberi garis hitam) supaya hemat tinta dan tetap terbaca di printer hitam putih.
+- 2026-11-24: Perapian akhir: kelas warna teks Bootstrap (`text-body-secondary`, `text-muted`, `text-danger`) dipetakan ke `--teks-muted` dan `--danger`; lencana Menipis, Habis, dan Rugi pindah ke gaya bersama; label dan judul kolom yang masih berhuruf kapital tiap kata disamakan; laba kotor negatif di Transaksi Harian tidak lagi merah; file huruf Inter dihapus.

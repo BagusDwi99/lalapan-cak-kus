@@ -166,6 +166,13 @@ Pakai istilah ini persis, jangan diganti sinonim:
   Teks di antarmuka: "30 hari penjualan terakhir (dd/mm/yyyy s.d. dd/mm/yyyy)", rentangnya dari tanggal
   penjualan pertama sampai tanggal penjualan TERAKHIR di jendela (bukan sampai tanggal akhir)
   (partial resources/views/prediksi/_jendela.blade.php).
+- Tampilan Prediksi (tahap 5): subjudul "Perkiraan pemakaian besok/hari ini dari N hari penjualan terakhir
+  (8 Okt sampai 21 Nov 2026)" (tanggal singkat, dari jendela yang sama); tabel kebutuhan semua bahan (stok sekarang,
+  prediksi, metode, perlu dibeli; 0 = lencana hijau "Tidak perlu"); kartu "Rincian per bahan" dengan pilih bahan dan
+  Hitung Prediksi (menyimpan ke tabel prediksi; melihat rincian tanpa menyimpan lewat ?bahan_baku_id=), tiga kartu
+  kecil, grafik aktual/SMA/WMA dengan legenda di bawah, dua kotak MAPE (terpilih bergaris --primary, lencana
+  "Terpilih"), satu kalimat kesimpulan berkategori Lewis, tabel perbandingan dan Rincian hitung (APE).
+  Data belum cukup = kotak informasi biru.
 
 ## Transaksi Harian dan tutup buku
 - Halaman /transaksi-harian menggabungkan riwayat transaksi dan tutup buku. Alamat lama
@@ -257,9 +264,16 @@ Pakai istilah ini persis, jangan diganti sinonim:
   /laporan?tab=laba-rugi (bulan dan tahun ikut terbawa).
 - Penjualan dan Persediaan memakai rentang tanggal; Laba Rugi memakai bulan dan tahun.
   Penyaring langsung berjalan saat diubah (tanpa tombol Tampilkan). Cetak hanya tab yang terbuka.
-- Tab Penjualan: kartu Total Penjualan, Total Tunai, Total QRIS, Laba Kotor; tabel Menu Utama
-  lalu Tambahan, masing-masing dengan subtotal, lalu Total Keseluruhan.
-- Tab Laba Rugi: rugi ditulis "Rugi Bersih Rp1.742.322" (merah, tanpa minus); keterangan bulan
+- Tampilan (tahap 5): tab bergaris bawah (tombol asli role tab, aria-selected), tombol Cetak bergaris.
+  Cetak: sidebar, tombol, tab, dan penyaring disembunyikan; teks hitam di latar putih; kop warung lalu judul dan periode.
+- Tab Penjualan: kartu Total penjualan (tunai dan QRIS ditulis kecil di bawahnya), Total laba kotor, Porsi terjual;
+  tabel Menu Utama lalu Tambahan, masing-masing dengan subtotal, lalu Total Keseluruhan.
+- Tab Persediaan: stok awal, masuk, terpakai, stok akhir, modal per satuan, nilai persediaan, total nilai persediaan;
+  stok akhir <= stok minimum ditandai baris merah dan lencana "Menipis".
+- Tab Laba Rugi: tiga kartu (Penjualan, Laba kotor, Laba bersih dengan lencana hijau "Untung" atau kuning "Rugi"),
+  lalu laporan bertingkat (lebar maksimal 680px): Penjualan, HPP (minus), Laba kotor, biaya per kelompok menjorok,
+  Total biaya operasional (minus), kotak Laba bersih (hijau jika untung; rugi: warna teks biasa dengan minus dan
+  lencana kuning "Rugi", bukan merah; "Rugi Bersih" tanpa minus sudah tidak dipakai sejak tahap 5); keterangan bulan
   berjalan; peringatan jika bulan itu belum punya biaya operasional; kolom pembanding bulan
   sebelumnya (tidak tampil jika bulan sebelumnya tanpa transaksi dan tanpa biaya).
   Biaya bulan itu = semua biaya dengan tanggal bayar di dalam bulan tersebut, ditampilkan per kelompok:
@@ -305,8 +319,8 @@ Pakai istilah ini persis, jangan diganti sinonim:
 ## Aturan Tampilan
 Arah desain ada di DESIGN.md. Aturan ini adalah filter di atasnya.
 
-Tampilan "Biru Laut Lamongan" (sejak 2026-11-23, dikerjakan bertahap di branch tampilan-baru):
-- Huruf Plus Jakarta Sans lokal (public/vendor/fonts, 400 sampai 800, lisensi OFL). Tanpa CDN.
+Tampilan "Biru Laut Lamongan" (2026-11-23 sampai 2026-11-24, lima tahap di branch tampilan-baru, belum digabung ke main):
+- Huruf Plus Jakarta Sans lokal (public/vendor/fonts, 400 sampai 800, lisensi OFL). Tanpa CDN. File Inter sudah dihapus.
 - Palet dan komponen dasar di resources/views/partials/gaya.blade.php (:root). Pakai variabelnya
   (--primary, --teks-muted, --card-border, --garis-isian, dan lainnya), jangan menulis hex baru di halaman.
 - Label kartu dan judul kolom tabel huruf biasa, bukan kapital. Kartu 14px, tombol dan isian 10px dan minimal 44px.

@@ -96,7 +96,14 @@ class PrediksiTest extends TestCase
         $this->actingAs($owner)->get('/prediksi')
             ->assertOk()
             ->assertSee('Data belum cukup (baru 3 hari, minimal 4 hari)')
-            ->assertSee('3 hari penjualan terakhir (01/10/2026 s.d. 10/11/2026)'); // sampai penjualan terakhir, bukan 18/11
+            ->assertSee('3 hari penjualan terakhir (01/10/2026 s.d. 10/11/2026)') // sampai penjualan terakhir, bukan 18/11
+            // Subjudul (tahap 5 tampilan): rentang jendela dengan tanggal singkat
+            ->assertSee('Perkiraan pemakaian hari ini dari 3 hari penjualan terakhir (1 Okt sampai 10 Nov 2026)');
+
+        // Rincian bahan yang datanya belum cukup: kotak informasi biru, bukan peringatan atau galat
+        $html = preg_replace('/\s+/', ' ', $this->actingAs($owner)->get('/prediksi?bahan_baku_id=' . $ayam->id)->assertOk()->getContent());
+        $this->assertStringContainsString('<div class="alert alert-info mb-0"> <strong>Data belum mencukupi.</strong>', $html);
+        $this->assertStringNotContainsString('id="kotak-mape-sma"', $html);
 
         Carbon::setTestNow();
     }
@@ -108,7 +115,7 @@ class PrediksiTest extends TestCase
 
         $this->actingAs($owner)->get('/prediksi')
             ->assertOk()
-            ->assertSee('Kebutuhan hari ini untuk semua bahan')
+            ->assertSee('Kebutuhan semua bahan untuk hari ini')
             ->assertSee('Data belum cukup')
             ->assertSee('n = 3 hari')
             ->assertDontSee('Periode: 3 hari');

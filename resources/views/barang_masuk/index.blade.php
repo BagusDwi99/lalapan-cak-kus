@@ -60,7 +60,7 @@
     <form method="GET" action="/barang-masuk" class="row g-2 align-items-end jarak-bagian" id="form-filter" aria-label="Filter barang masuk">
         @include('partials.pilih_periode', ['bulanTerpilih' => $bulan, 'tahunTerpilih' => $tahun])
         <div class="col-12 col-sm-auto">
-            <label for="bahan_baku_id" class="form-label small mb-1">Bahan Baku</label>
+            <label for="bahan_baku_id" class="form-label small mb-1">Bahan baku</label>
             <select id="bahan_baku_id" name="bahan_baku_id" class="form-select">
                 <option value="">Semua bahan</option>
                 @foreach ($daftarBahan as $bahan)

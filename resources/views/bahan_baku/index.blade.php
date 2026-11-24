@@ -39,8 +39,6 @@
         .tabel-bahan .belum-ada { color: var(--teks-muted); }
         /* Lencana status: Aman hijau, Menipis merah, Habis merah tua (lebih tegas).
            Latar baris habis merah muda lebih pekat daripada baris stok menipis. */
-        .lencana-menipis { background: var(--danger); color: #fff; }
-        .lencana-habis { background: var(--danger-gelap); color: #fff; }
         .angka-menipis { color: var(--danger); }
         .tabel-bahan tr.baris-habis { --bs-table-bg: #FBE1DD; --bs-table-hover-bg: #F8D7D2; }
         .kolom-cari { max-width: 420px; }

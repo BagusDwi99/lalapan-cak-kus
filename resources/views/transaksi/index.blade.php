@@ -218,7 +218,7 @@
                     <div class="col-12 col-lg">
                         <div class="card h-100"><div class="card-body">
                             <div class="label-kartu">Total laba kotor</div>
-                            <div class="angka-ringkasan {{ $ringkasan['laba'] < 0 ? 'text-danger' : '' }}">{{ rupiah($ringkasan['laba']) }}</div>
+                            <div class="angka-ringkasan">{{ rupiah($ringkasan['laba']) }}</div>
                         </div></div>
                     </div>
                 @endif

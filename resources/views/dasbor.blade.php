@@ -16,7 +16,6 @@
            merah hanya untuk stok, galat, dan hapus. */
         .lencana-naik  { background: var(--hijau-tipis); color: var(--hijau); }
         .lencana-turun { background: var(--latar-segmen); color: #36434F; }
-        .lencana-rugi  { background: #FDF6E3; color: #7A5C18; border: 1px solid #E8D9A8; }
         .kartu-menipis-ada { --bs-card-border-color: #F4C7C1; }
 
         /* Menu terlaris: nomor dalam lingkaran 28px, nama tebal, porsi di kanan */

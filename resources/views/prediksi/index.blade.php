@@ -87,8 +87,8 @@
            Ditulis sesudah aturan HP di atas supaya berlaku di semua lebar layar. */
         .table-responsive.pembungkus-ringkasan { overflow-x: auto; overflow-y: hidden; }
 
-        /* Angka besar kartu prediksi 34px, satuannya ukuran biasa */
-        .angka-prediksi { font-size: 34px; font-weight: 700; line-height: 1.15; letter-spacing: -.01em; }
+        /* Angka besar kartu kecil rincian, satuannya ukuran biasa */
+        .angka-prediksi { font-size: 30px; font-weight: 800; line-height: 1.15; letter-spacing: -.02em; }
         .angka-prediksi .satuan { font-size: 14px; font-weight: 400; color: var(--teks-muted); margin-left: 4px; letter-spacing: 0; }
 
         /* Kolom tabel per varian: judul berlatar warna varian, sel data berlatar lembut */
@@ -108,54 +108,56 @@
         .label-terpilih.sma { background: var(--sma); }
         .label-terpilih.wma { background: var(--wma); }
 
-        /* Kotak kesimpulan */
-        .kotak-kesimpulan {
-            background: var(--sma-bg); border-left: 3px solid var(--primary);
-            border-radius: 6px; padding: 14px 18px;
-        }
+        /* Kalimat kesimpulan di bawah grafik dan kotak MAPE */
+        .kotak-kesimpulan { background: var(--page-bg); border-radius: 10px; padding: 14px 16px; }
 
-        /* Keterangan garis grafik */
-        .legenda-grafik { display: flex; flex-wrap: wrap; gap: 16px; font-size: 12px; color: var(--teks-muted); font-weight: 400; }
+        /* Baris pilih bahan + Hitung Prediksi */
+        .baris-hitung { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; }
+        .baris-hitung .kolom-bahan { flex: 0 1 280px; min-width: 220px; }
+        .baris-hitung .teks-periode { align-self: flex-end; }
+
+        /* Kartu kecil di rincian */
+        .kartu-kecil { border: 1px solid var(--card-border); border-radius: 14px; padding: 16px 18px; height: 100%; }
+        .lencana-metode { background: var(--primary-tipis); color: var(--primary); }
+
+        /* Kotak MAPE per varian. Metode terpilih: garis --primary tebal, latar --primary-tipis, lencana "Terpilih". */
+        .kotak-mape { border: 1px solid var(--card-border); border-radius: 14px; padding: 14px 16px; background: #fff; }
+        .kotak-mape + .kotak-mape { margin-top: 12px; }
+        .kotak-mape.terpilih { border: 2px solid var(--primary); background: var(--primary-tipis); }
+        .kotak-mape .angka-mape { font-size: 26px; font-weight: 800; letter-spacing: -.01em; }
+        .lencana-terpilih { background: var(--primary); color: #fff; }
+
+        /* Keterangan garis grafik (di bawah grafik) */
+        .legenda-grafik { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--teks-muted); font-weight: 400; }
         .legenda-item { display: inline-flex; align-items: center; gap: 6px; }
     </style>
 
-    {{-- 1. Kepala halaman: judul dan keterangan di kiri, penyaring di kanan --}}
-    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 jarak-bagian">
-        <div>
-            <h1 class="h3 mb-1">Prediksi Kebutuhan Stok</h1>
-            <div class="small" style="color: var(--teks-muted);">
-                Perbandingan Single Moving Average dan Weighted Moving Average berdasarkan data pemakaian historis
-            </div>
-        </div>
+    @php
+        // Subjudul: rentang jendela 30 hari penjualan dengan tanggal singkat, contoh
+        // "Perkiraan pemakaian besok dari 30 hari penjualan terakhir (8 Okt sampai 21 Nov 2026)".
+        // Angkanya dari PrediksiService::ringkasan() (jendela yang sama dengan semua bahan).
+        $subjudul = 'Perbandingan Single Moving Average dan Weighted Moving Average dari data pemakaian.';
+        $namaHariRingkasan = ($ringkasan['targetBesok'] ?? false) ? 'besok' : 'hari ini';
+        if ($ringkasan && $ringkasan['jumlahHariPenjualan'] > 0) {
+            $tglAwal = $ringkasan['tanggalAwal']->locale('id');
+            $tglAkhir = $ringkasan['tanggalPenjualanTerakhir']->locale('id');
+            $teksAwal = $tglAwal->translatedFormat($tglAwal->year === $tglAkhir->year ? 'j M' : 'j M Y');
+            $subjudul = "Perkiraan pemakaian {$namaHariRingkasan} dari {$ringkasan['jumlahHariPenjualan']} hari penjualan terakhir"
+                . " ({$teksAwal} sampai {$tglAkhir->translatedFormat('j M Y')})";
+        } elseif ($ringkasan) {
+            $subjudul = 'Belum ada penjualan, jadi belum ada data pemakaian untuk prediksi.';
+        }
+    @endphp
 
-        <form method="POST" action="/prediksi" class="d-flex flex-wrap align-items-start gap-2">
-            @csrf
-            <div style="min-width: 220px;">
-                <label for="bahan_baku_id" class="visually-hidden">Bahan Baku</label>
-                <select id="bahan_baku_id" name="bahan_baku_id" class="form-select @error('bahan_baku_id') is-invalid @enderror">
-                    <option value="">-- Pilih bahan baku --</option>
-                    @foreach ($daftarBahan as $bahan)
-                        <option value="{{ $bahan->id }}" @selected(old('bahan_baku_id', $bahanTerpilih?->id) == $bahan->id)>
-                            {{ $bahan->nama }}
-                        </option>
-                    @endforeach
-                </select>
-                @error('bahan_baku_id')
-                    <div class="invalid-feedback">{{ $message }}</div>
-                @enderror
-            </div>
-            {{-- Bukan pilihan: n dikunci 3 untuk SMA dan WMA, jadi ditulis sebagai teks biasa --}}
-            <span class="teks-periode">n = {{ $periodeN }} hari</span>
-            <button type="submit" class="btn btn-primary">Hitung Prediksi</button>
-        </form>
-    </div>
+    {{-- 1. Kepala halaman --}}
+    <x-kepala-halaman judul="Prediksi Kebutuhan Stok" :keterangan="$subjudul" />
 
     {{-- 2. Tabel ringkasan semua bahan. Dihitung langsung (PrediksiService::ringkasan), tidak disimpan. --}}
     @if ($ringkasan === null)
         {{-- Galat: apa yang gagal dan apa yang harus dilakukan --}}
         <div class="alert alert-danger jarak-bagian" role="alert">
             Ringkasan kebutuhan semua bahan gagal dihitung. Muat ulang halaman ini. Rincian per bahan tetap bisa
-            dibuka dengan memilih bahan baku di atas.
+            dibuka dengan memilih bahan baku di kartu Rincian per bahan.
         </div>
     @elseif (empty($ringkasan['baris']))
         {{-- Keadaan kosong: penyebab dan langkah berikutnya --}}
@@ -164,26 +166,23 @@
             Tambahkan bahan baku di halaman <a href="/bahan-baku">Bahan Baku</a>, lalu catat penjualan di Kasir.
         </div>
     @else
-        @php $namaHariRingkasan = $ringkasan['targetBesok'] ? 'besok' : 'hari ini'; @endphp
         <section class="card jarak-bagian" aria-labelledby="judul-ringkasan">
             <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-                <h2 class="fs-6 fw-semibold mb-0" id="judul-ringkasan">Kebutuhan {{ $namaHariRingkasan }} untuk semua bahan</h2>
-                <span class="small" style="color: var(--teks-muted);">{{ $ringkasan['tanggalTarget']->format('d/m/Y') }}</span>
+                <h2 class="fs-6 mb-0" id="judul-ringkasan">Kebutuhan semua bahan untuk {{ $namaHariRingkasan }}</h2>
+                <span class="small fw-normal" style="color: var(--teks-muted);">{{ $ringkasan['tanggalTarget']->format('d/m/Y') }}</span>
             </div>
             {{-- Nama tabel untuk pembaca layar diambil dari judul kartu (aria-labelledby), bukan <caption>:
                  caption tersembunyi Bootstrap menambah 1px di bawah tabel sehingga muncul gulir di dalam pembungkus. --}}
-            <span id="urutan-ringkasan" class="visually-hidden">Diurutkan dari yang perlu dibeli terbanyak.</span>
             <div class="table-responsive pembungkus-ringkasan">
                 <table class="table table-hover tabel-kartu align-middle tabel-tumpuk tabel-ringkasan"
                        aria-labelledby="judul-ringkasan" aria-describedby="urutan-ringkasan">
                     <thead>
                         <tr>
-                            <th scope="col">Bahan Baku</th>
-                            <th scope="col" class="text-end">Prediksi</th>
-                            <th scope="col" class="text-end">Stok Sekarang</th>
-                            <th scope="col" class="text-end">Perlu Dibeli</th>
+                            <th scope="col">Bahan baku</th>
+                            <th scope="col" class="text-end">Stok sekarang</th>
+                            <th scope="col" class="text-end">Prediksi {{ $namaHariRingkasan }}</th>
                             <th scope="col">Metode</th>
-                            <th scope="col">MAPE</th>
+                            <th scope="col" class="text-end">Perlu dibeli</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -202,26 +201,19 @@
                                     @endif
                                 </td>
                                 @if ($baris['cukup'])
-                                    <td class="text-end" data-label="Prediksi">{{ $angka($baris['prediksi']) }} {{ $bahan->satuan }}</td>
                                     <td class="text-end" data-label="Stok sekarang">{{ $angka($baris['stok']) }} {{ $bahan->satuan }}</td>
+                                    <td class="text-end" data-label="Prediksi {{ $namaHariRingkasan }}">{{ $angka($baris['prediksi']) }} {{ $bahan->satuan }}</td>
+                                    <td data-label="Metode">{{ $baris['metode'] }}</td>
                                     <td class="text-end" data-label="Perlu dibeli">
                                         @if ($baris['perluDibeli'] > 0)
                                             <strong>{{ $angka($baris['perluDibeli']) }} {{ $bahan->satuan }}</strong>
                                         @else
-                                            <span style="color: var(--teks-muted);">Tidak perlu</span>
-                                        @endif
-                                    </td>
-                                    <td data-label="Metode">{{ $baris['metode'] }}</td>
-                                    <td data-label="MAPE">
-                                        @if ($baris['kategori'])
-                                            {{ $persen($baris['mape']) }} <span style="color: var(--teks-muted);">({{ $baris['kategori'] }})</span>
-                                        @else
-                                            <span style="color: var(--teks-muted);">Tidak dapat dihitung</span>
+                                            <span class="badge lencana-hijau">Tidak perlu</span>
                                         @endif
                                     </td>
                                 @else
                                     {{-- Tanpa angka sama sekali --}}
-                                    <td colspan="5" class="sel-lebar" style="color: var(--teks-muted);">
+                                    <td colspan="4" class="sel-lebar" style="color: var(--teks-muted);">
                                         Data belum cukup (baru {{ $baris['jumlahHari'] }} hari, minimal {{ $ringkasan['minimalHari'] }} hari)
                                     </td>
                                 @endif
@@ -231,41 +223,65 @@
                 </table>
             </div>
             <div class="card-footer small" style="color: var(--teks-muted);">
+                <span id="urutan-ringkasan">Diurutkan dari yang perlu dibeli terbanyak.</span>
                 @include('prediksi._jendela', ['jendela' => $ringkasan, 'awalan' => 'Prediksi memakai metode dengan MAPE terkecil untuk tiap bahan, dari pemakaian'])
                 Dihitung langsung, tidak disimpan ke tabel prediksi.<br>
-                Perlu Dibeli = prediksi &minus; stok sekarang (minimal 0), dibulatkan ke atas: kg dan liter satu angka desimal,
+                Perlu dibeli = prediksi &minus; stok sekarang (minimal 0), dibulatkan ke atas: kg dan liter satu angka desimal,
                 satuan lain bilangan bulat. Klik baris untuk melihat rincian bahan itu.
                 <div id="status-ringkasan" role="status" aria-live="polite" class="mt-1"></div>
             </div>
         </section>
     @endif
 
-    @if (! $hasil)
-        <div class="alert alert-info">
-            Klik salah satu baris di tabel untuk melihat rincian perhitungan bahan itu.
-            Untuk menyimpan hasil ke tabel prediksi, pilih bahan baku lalu tekan <strong>Hitung Prediksi</strong>.
-        </div>
+    {{-- 3. Kartu "Rincian per bahan". id="rincian" menjadi tujuan tautan dari tabel ringkasan. --}}
+    <section class="card jarak-bagian" id="rincian" tabindex="-1" aria-labelledby="judul-rincian">
+        <div class="card-header"><h2 class="fs-6 mb-0" id="judul-rincian">Rincian per bahan{{ $bahanTerpilih ? ': ' . $bahanTerpilih->nama : '' }}</h2></div>
+        <div class="card-body">
+            {{-- Hitung Prediksi = hitung lalu SIMPAN ke tabel prediksi (satu-satunya tombol utama di halaman ini) --}}
+            <form method="POST" action="/prediksi" class="baris-hitung">
+                @csrf
+                <div class="kolom-bahan">
+                    <label for="bahan_baku_id" class="form-label">Bahan baku</label>
+                    <select id="bahan_baku_id" name="bahan_baku_id" class="form-select @error('bahan_baku_id') is-invalid @enderror">
+                        <option value="">Pilih bahan baku</option>
+                        @foreach ($daftarBahan as $bahan)
+                            <option value="{{ $bahan->id }}" @selected(old('bahan_baku_id', $bahanTerpilih?->id) == $bahan->id)>
+                                {{ $bahan->nama }}
+                            </option>
+                        @endforeach
+                    </select>
+                    @error('bahan_baku_id')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                </div>
+                {{-- Bukan pilihan: n dikunci 3 untuk SMA dan WMA, jadi ditulis sebagai teks biasa --}}
+                <span class="teks-periode" style="min-height: 44px; display: inline-flex; align-items: center;">n = {{ $periodeN }} hari</span>
+                <button type="submit" class="btn btn-primary">Hitung Prediksi</button>
+            </form>
+            <p class="small mt-2 mb-0" style="color: var(--teks-muted);">
+                Hitung Prediksi menghitung lalu menyimpan hasilnya ke tabel prediksi. Untuk melihat rincian tanpa menyimpan,
+                klik baris di tabel kebutuhan di atas.
+            </p>
 
-    @else
-    {{-- 3. Rincian satu bahan. id="rincian" menjadi tujuan tautan dari tabel ringkasan. --}}
-    <section id="rincian" tabindex="-1" aria-labelledby="judul-rincian">
-    <h2 class="h5 mb-3" id="judul-rincian">Rincian {{ $bahanTerpilih->nama }}</h2>
+    @if ($hasil)
+        <hr class="my-4" style="border-color: var(--garis-pemisah); opacity: 1;">
 
     @if (! $hasil['cukup'])
-        {{-- Data kurang: tampilkan pesan saja, tanpa tabel kosong --}}
-        <div class="alert alert-warning">
+        {{-- Data kurang: kotak informasi (bukan galat), tanpa tabel kosong --}}
+        <div class="alert alert-info mb-0">
             <strong>Data belum mencukupi.</strong>
             Pemakaian {{ $bahanTerpilih->nama }} baru tercatat {{ $hasil['jumlahHari'] }} hari,
             sedangkan prediksi membutuhkan minimal {{ $hasil['minimalHari'] }} hari
             ({{ $periodeN }} hari untuk jendela perhitungan dan 1 hari sebagai pembanding akurasi).
             Lanjutkan pencatatan transaksi penjualan, lalu hitung kembali.
         </div>
+        </div></section>
 
     @else
         @php
             $satuan = $bahanTerpilih->satuan;
             $metode = $hasil['metodeDipakai'];
-            $namaTarget = $hasil['targetBesok'] ? 'Besok' : 'Hari Ini';
+            $namaTarget = $hasil['targetBesok'] ? 'besok' : 'hari ini';
         @endphp
 
         @if (! $hasil['targetBesok'])
@@ -275,56 +291,126 @@
             </p>
         @endif
 
-        {{-- 2. Tiga kartu ringkasan, lebar sama, rata kiri --}}
-        <div class="row g-bagian jarak-bagian">
+        {{-- Tiga kartu kecil: prediksi (dengan metode terpilih), stok sekarang, perlu dibeli --}}
+        <div class="row g-3 jarak-bagian">
             <div class="col-md-4">
-                <div class="card h-100"><div class="card-body">
-                    <div class="label-kartu">Prediksi Kebutuhan {{ $namaTarget }}</div>
+                <div class="kartu-kecil">
+                    <div class="d-flex justify-content-between align-items-center gap-2">
+                        <span class="label-kartu">Prediksi {{ $namaTarget }}</span>
+                        <span class="badge lencana-metode">{{ $metode }}</span>
+                    </div>
                     <div class="angka-prediksi mt-2">{{ $angka($hasil['prediksiTerpilih']) }}<span class="satuan">{{ $satuan }}</span></div>
-                    <div class="small mt-2" style="color: var(--teks-muted);">
-                        Varian {{ $metode }}
-                        {{ $hasil['metodeTerpilih'] ? '(MAPE terkecil)' : '(MAPE tidak dapat dihitung)' }}
+                    <div class="small mt-1" style="color: var(--teks-muted);">
+                        {{ $hasil['metodeTerpilih'] ? 'MAPE terkecil' : 'MAPE tidak dapat dihitung, memakai SMA' }},
                         untuk {{ $hasil['tanggalTarget']->format('d/m/Y') }}
                     </div>
-                </div></div>
+                </div>
             </div>
-
             <div class="col-md-4">
-                <div class="card h-100"><div class="card-body">
-                    <div class="label-kartu">Rekomendasi Pembelian</div>
-                    <div class="angka-prediksi mt-2" style="color: var(--primary);">{{ $angka($hasil['perluDibeli']) }}<span class="satuan">{{ $satuan }}</span></div>
-                    <div class="small mt-2" style="color: var(--teks-muted);">
-                        Prediksi {{ $angka($hasil['prediksiTerpilih']) }} &minus; stok tersedia {{ $angka($hasil['stok']) }} {{ $satuan }}
-                        @if ($hasil['selisih'] <= 0)
-                            <br>Stok masih mencukupi, tidak perlu membeli.
-                        @else
+                <div class="kartu-kecil">
+                    <span class="label-kartu">Stok sekarang</span>
+                    <div class="angka-prediksi mt-2">{{ $angka($hasil['stok']) }}<span class="satuan">{{ $satuan }}</span></div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="kartu-kecil">
+                    <span class="label-kartu">Perlu dibeli</span>
+                    @if ($hasil['perluDibeli'] > 0)
+                        <div class="angka-prediksi mt-2">{{ $angka($hasil['perluDibeli']) }}<span class="satuan">{{ $satuan }}</span></div>
+                        <div class="small mt-1" style="color: var(--teks-muted);">
+                            Prediksi {{ $angka($hasil['prediksiTerpilih']) }} &minus; stok {{ $angka($hasil['stok']) }} {{ $satuan }}
                             = {{ $angka3($hasil['rekomendasi']) }}, dibulatkan ke atas
                             {{ in_array($satuan, \App\Services\PrediksiService::SATUAN_DESIMAL, true) ? 'satu angka desimal' : 'ke bilangan bulat' }}.
-                        @endif
-                    </div>
-                </div></div>
-            </div>
-
-            <div class="col-md-4">
-                <div class="card h-100"><div class="card-body">
-                    <div class="label-kartu">Akurasi (MAPE {{ $metode }})</div>
-                    <div class="angka-prediksi mt-2">{{ $persen($hasil['mapeTerpilih']) }}</div>
-                    <div class="small mt-2" style="color: var(--teks-muted);">
-                        @if ($hasil['kategori'])
-                            Kategori <strong style="color: var(--teks);">{{ $hasil['kategori'] }}</strong>
-                            ({{ $rentangLewis[$hasil['kategori']] }}) menurut kriteria Lewis
-                        @else
-                            Tidak dapat dihitung karena seluruh pemakaian aktual bernilai nol.
-                        @endif
-                    </div>
-                </div></div>
+                        </div>
+                    @else
+                        <div class="mt-2"><span class="badge lencana-hijau lencana-status">Tidak perlu</span></div>
+                        <div class="small mt-2" style="color: var(--teks-muted);">Stok masih mencukupi prediksi {{ $namaTarget }}.</div>
+                    @endif
+                </div>
             </div>
         </div>
+
+        {{-- Grafik (kiri) dan dua kotak MAPE (kanan) --}}
+        <div class="row g-3 jarak-bagian">
+            <div class="col-lg-8">
+                <div class="kartu-kecil">
+                    <div class="fw-bold mb-2">Pemakaian aktual dan prediksi ({{ $satuan }})</div>
+                    <div style="position: relative; height: 300px;">
+                        <canvas id="grafik-prediksi" aria-label="Grafik garis pemakaian aktual, prediksi SMA, dan prediksi WMA {{ $bahanTerpilih->nama }} per hari" role="img"></canvas>
+                    </div>
+                    {{-- Keterangan garis di bawah grafik. Warna dan pola sama persis dengan garis (variabel --garis-*),
+                         pola berbeda supaya terbaca saat dicetak hitam putih. --}}
+                    <div class="legenda-grafik mt-2">
+                        <span class="legenda-item">
+                            <svg width="28" height="10" aria-hidden="true">
+                                <line x1="0" y1="5" x2="28" y2="5" style="stroke: var(--garis-aktual); stroke-width: 2.5;"/>
+                                <circle cx="14" cy="5" r="2.5" style="fill: var(--garis-aktual);"/>
+                            </svg>
+                            Pemakaian aktual
+                        </span>
+                        <span class="legenda-item">
+                            <svg width="28" height="10" aria-hidden="true"><line x1="0" y1="5" x2="28" y2="5" style="stroke: var(--garis-sma); stroke-width: 2.5; stroke-dasharray: 8 4;"/></svg>
+                            Prediksi SMA
+                        </span>
+                        <span class="legenda-item">
+                            <svg width="28" height="10" aria-hidden="true"><line x1="0" y1="5" x2="28" y2="5" style="stroke: var(--garis-wma); stroke-width: 2.5; stroke-dasharray: 2 4;"/></svg>
+                            Prediksi WMA
+                        </span>
+                    </div>
+                    <div class="small mt-2" style="color: var(--teks-muted);">
+                        Titik terakhir ({{ $hasil['tanggalTarget']->format('d/m') }}) adalah prediksi {{ $namaTarget }},
+                        belum ada pemakaian aktualnya.
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                @foreach (['SMA' => $hasil['mapeSma'], 'WMA' => $hasil['mapeWma']] as $varian => $mape)
+                    @php $terpilih = $hasil['metodeTerpilih'] === $varian; @endphp
+                    <div @class(['kotak-mape', 'terpilih' => $terpilih]) id="kotak-mape-{{ strtolower($varian) }}">
+                        <div class="d-flex justify-content-between align-items-center gap-2">
+                            <span class="label-kartu">MAPE {{ $varian }}</span>
+                            @if ($terpilih)
+                                <span class="badge lencana-terpilih">Terpilih</span>
+                            @endif
+                        </div>
+                        <div class="angka-mape">{{ $persen($mape) }}</div>
+                        <div class="small" style="color: var(--teks-muted);">
+                            @if ($mape === null)
+                                Tidak dapat dihitung (pemakaian aktual nol)
+                            @elseif ($terpilih)
+                                {{ $hasil['kategori'] }} ({{ $rentangLewis[$hasil['kategori']] }})
+                            @else
+                                Rata-rata APE {{ count($hasil['baris']) }} periode pengujian
+                            @endif
+                        </div>
+                    </div>
+                @endforeach
+                <p class="small mt-2 mb-0" style="color: var(--teks-muted);">Metode dengan MAPE terkecil dipilih. Jika MAPE sama, dipilih SMA.</p>
+            </div>
+        </div>
+
+        {{-- Satu kalimat kesimpulan dengan kategori akurasi (kriteria Lewis) --}}
+        <p class="kotak-kesimpulan mb-0" id="kesimpulan">
+            <strong>Kesimpulan:</strong>
+            @if ($hasil['metodeTerpilih'] && $hasil['mapeSma'] == $hasil['mapeWma'])
+                MAPE SMA dan WMA sama besar ({{ $persen($hasil['mapeSma']) }}), jadi sesuai aturan seri {{ $bahanTerpilih->nama }}
+                memakai <strong>SMA</strong> dengan kategori akurasi <strong>{{ $hasil['kategori'] }}</strong> menurut kriteria Lewis.
+            @elseif ($hasil['metodeTerpilih'])
+                MAPE SMA {{ $persen($hasil['mapeSma']) }} dan MAPE WMA {{ $persen($hasil['mapeWma']) }}, jadi {{ $bahanTerpilih->nama }}
+                memakai <strong>{{ $hasil['metodeTerpilih'] }}</strong> karena MAPE-nya lebih kecil, dengan kategori akurasi
+                <strong>{{ $hasil['kategori'] }}</strong> menurut kriteria Lewis.
+            @else
+                MAPE tidak dapat dihitung karena seluruh pemakaian aktual {{ $bahanTerpilih->nama }} pada periode
+                evaluasi bernilai nol, jadi prediksi sementara memakai SMA.
+            @endif
+        </p>
+        </div>{{-- akhir card-body rincian --}}
+    </section>
 
         {{-- 3. Tabel perbandingan. Kolom SMA dan WMA masing-masing memakai warna variannya. --}}
         <div class="card jarak-bagian">
             <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-                <span class="fw-semibold">Perbandingan SMA dan WMA</span>
+                <h2 class="fs-6 mb-0">Perbandingan SMA dan WMA</h2>
                 <span class="small" style="color: var(--teks-muted);">
                     {{ $bahanTerpilih->nama }} ({{ $satuan }}) &middot; n = {{ $periodeN }} &middot; {{ count($hasil['baris']) }} periode pengujian
                 </span>
@@ -334,7 +420,7 @@
                     <thead>
                         <tr>
                             <th>Tanggal</th>
-                            <th class="text-end">Pemakaian Aktual</th>
+                            <th class="text-end">Pemakaian aktual</th>
                             <th class="text-end kolom-sma">Prediksi SMA</th>
                             <th class="text-end kolom-sma" title="Absolute Percentage Error: kesalahan prediksi hari itu dalam persen">APE SMA</th>
                             <th class="text-end kolom-wma">Prediksi WMA</th>
@@ -437,59 +523,6 @@
             </div>
         </div>
 
-        {{-- 4. Kotak kesimpulan --}}
-        <div class="kotak-kesimpulan jarak-bagian">
-            <strong>Kesimpulan:</strong>
-            @if ($hasil['metodeTerpilih'])
-                MAPE SMA sebesar {{ $persen($hasil['mapeSma']) }} dan MAPE WMA sebesar {{ $persen($hasil['mapeWma']) }}.
-                @if ($hasil['mapeSma'] == $hasil['mapeWma'])
-                    MAPE kedua varian sama besar, sehingga
-                @else
-                    MAPE {{ $hasil['metodeTerpilih'] }} lebih kecil, sehingga
-                @endif
-                varian yang direkomendasikan untuk {{ $bahanTerpilih->nama }} adalah
-                <strong>{{ $hasil['metodeTerpilih'] }}</strong>, dengan kategori akurasi
-                <strong>{{ $hasil['kategori'] }}</strong> menurut kriteria Lewis.
-            @else
-                MAPE tidak dapat dihitung karena seluruh pemakaian aktual {{ $bahanTerpilih->nama }} pada periode
-                evaluasi bernilai nol. Prediksi sementara memakai SMA.
-            @endif
-        </div>
-
-        {{-- 5. Grafik. Keterangan garis di kanan judul; pola garis berbeda supaya terbaca saat dicetak hitam putih. --}}
-        <div class="card jarak-bagian">
-            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-                <span class="fw-semibold">Grafik Pemakaian Aktual dan Prediksi ({{ $bahanTerpilih->nama }})</span>
-                <div class="legenda-grafik">
-                    {{-- Warna dan pola sama persis dengan garis grafik (variabel --garis-*) --}}
-                    <span class="legenda-item">
-                        <svg width="28" height="10" aria-hidden="true">
-                            <line x1="0" y1="5" x2="28" y2="5" style="stroke: var(--garis-aktual); stroke-width: 2.5;"/>
-                            <circle cx="14" cy="5" r="2.5" style="fill: var(--garis-aktual);"/>
-                        </svg>
-                        Pemakaian aktual
-                    </span>
-                    <span class="legenda-item">
-                        <svg width="28" height="10" aria-hidden="true"><line x1="0" y1="5" x2="28" y2="5" style="stroke: var(--garis-sma); stroke-width: 2.5; stroke-dasharray: 8 4;"/></svg>
-                        Prediksi SMA
-                    </span>
-                    <span class="legenda-item">
-                        <svg width="28" height="10" aria-hidden="true"><line x1="0" y1="5" x2="28" y2="5" style="stroke: var(--garis-wma); stroke-width: 2.5; stroke-dasharray: 2 4;"/></svg>
-                        Prediksi WMA
-                    </span>
-                </div>
-            </div>
-            <div class="card-body">
-                <div style="position: relative; height: 340px;">
-                    <canvas id="grafik-prediksi" aria-label="Grafik garis pemakaian aktual, prediksi SMA, dan prediksi WMA per hari" role="img"></canvas>
-                </div>
-                <div class="small mt-2" style="color: var(--teks-muted);">
-                    Titik terakhir ({{ $hasil['tanggalTarget']->format('d/m') }}) adalah prediksi {{ strtolower($namaTarget) }},
-                    belum ada pemakaian aktualnya.
-                </div>
-            </div>
-        </div>
-
         {{-- Pop up rincian hitung satu tanggal. Isinya disalin dari <template> baris yang diklik. --}}
         <div class="modal fade" id="modal-rincian" tabindex="-1" aria-labelledby="judul-modal-rincian" aria-hidden="true">
             <div class="modal-dialog modal-dialog-scrollable">
@@ -565,7 +598,7 @@
                 spanGaps: false,
             });
 
-            // Gambar grafik setelah huruf Inter selesai dimuat, supaya teks sumbu memakai Inter.
+            // Gambar grafik setelah huruf Plus Jakarta Sans selesai dimuat, supaya teks sumbu memakai huruf yang sama.
             document.fonts.ready.then(function () {
                 Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
                 Chart.defaults.font.size = 12;
@@ -583,10 +616,12 @@
                     },
                     options: {
                         maintainAspectRatio: false,
+                        // Tanpa animasi: aturan tampilan hanya mengizinkan transisi bawaan Bootstrap.
+                        animation: false,
                         // Sorot satu tanggal: tooltip memuat ketiga seri sekaligus.
                         interaction: { mode: 'index', intersect: false },
                         plugins: {
-                            // Keterangan garis sudah ditampilkan di judul kartu.
+                            // Keterangan garis ditampilkan di bawah grafik (HTML), bukan legenda Chart.js.
                             legend: { display: false },
                             tooltip: {
                                 // Lewati seri yang kosong di tanggal itu (misalnya aktual pada titik prediksi terakhir).
@@ -618,6 +653,8 @@
             });
         </script>
     @endif
+    @else
+        </div>{{-- akhir card-body rincian (belum ada bahan dipilih) --}}
     </section>
     @endif
 

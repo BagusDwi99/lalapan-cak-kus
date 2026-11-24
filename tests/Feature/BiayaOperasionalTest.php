@@ -121,7 +121,7 @@ class BiayaOperasionalTest extends TestCase
         // Tab Laba Rugi: biaya per kelompok, gas satu baris dengan jumlah tabung.
         $this->actingAs($this->owner)->get('/laporan?tab=laba-rugi&bulan=11&tahun=2026')
             ->assertOk()
-            ->assertSeeInOrder(['Bulanan', 'Gaji Karyawan 1', 'Gas', 'Gas LPG (2 tabung)', 'Tak terduga', 'Sapu', 'Total Biaya Operasional']);
+            ->assertSeeInOrder(['Bulanan', 'Gaji Karyawan 1', 'Gas', 'Gas LPG (2 tabung)', 'Tak terduga', 'Sapu', 'Total biaya operasional']);
     }
 
     // (6) Fitur Salin sudah dihapus: alamatnya tidak ada lagi.
