@@ -132,6 +132,15 @@ Aturan pemakaian_bahan:
   Cadangan sebelum pembersihan: storage/app/cadangan/sebelum-bersihkan-uji-2026-11-18.sql.
 - data-uji-bersih-sebelum-biaya.sql adalah salinan LAMA (struktur biaya_operasional sebelum migration 000020).
   JANGAN dipulihkan lagi. data-uji-bersih.sql dibuat ulang sesudah migration 000020 (struktur biaya baru).
+- Pembersihan sesi percobaan 21/11/2026 (24/11/2026, disetujui pemilik): transaksi 646 dan 647, barang masuk 256,
+  257 (21/11) dan 258 (22/11), serta 22 baris prediksi Ayam Potong dari Hitung Prediksi 21/11 dibuang. Caranya:
+  salinan sebelum-migration-000019-2026-11-19.sql diimpor ke basis data terpisah, migration 000019 dan 000020
+  dijalankan di sana, lalu tabel data utama diganti isinya (sessions, cache, cache_locks dibiarkan).
+  Hasil: Ayam Potong 20,5 potong modal Rp8.797,59; Ikan Laut 10 ekor modal Rp17.899,16; biaya November Rp5.700.000;
+  stok setiap bahan = total barang_masuk - total pemakaian_bahan. Prediksi Ayam Potong: WMA, MAPE 12,02% (Akurat).
+  Cadangan sebelum pembersihan: storage/app/cadangan/sebelum-bersihkan-21nov-2026-11-24.sql.
+  data-uji-bersih-sebelum-bersihkan-21nov.sql = salinan bersih LAMA yang masih memuat data 21/11; JANGAN dipulihkan.
+  data-uji-bersih.sql dibuat ulang 24/11/2026 sesudah pembersihan.
 - Salinan data uji bersih: storage/app/cadangan/data-uji-bersih.sql (mysqldump, tanpa tabel
   sessions, cache, cache_locks sehingga pengguna yang sedang login tidak keluar).
   Folder storage/app/cadangan tidak masuk git.
