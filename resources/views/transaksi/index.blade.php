@@ -29,7 +29,7 @@
         .daftar-belum-tutup a { font-weight: 600; }
 
         /* Angka ringkasan. Total penjualan paling besar karena itu angka utama hari itu. */
-        .angka-ringkasan { font-size: 22px; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; letter-spacing: -.01em; }
+        .angka-ringkasan { font-size: 22px; font-weight: 800; line-height: 1.2; letter-spacing: -.01em; }
         .angka-ringkasan.utama { font-size: 30px; }
 
         /* Panel Tutup Buku: daftar angka label kiri, nilai kanan */
@@ -59,8 +59,6 @@
             .cari-total .input-group { width: auto; flex: 1; }
             .halaman-riwayat .input-group-text { min-height: 44px; }
             .halaman-riwayat .page-link { min-height: 44px; display: flex; align-items: center; }
-            .angka-ringkasan { font-size: 18px; }
-            .angka-ringkasan.utama { font-size: 22px; }
 
             /* Judul kolom tetap ada untuk pembaca layar, tetapi tidak tampil */
             .tabel-riwayat thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -187,27 +185,28 @@
                     <span class="small" style="color: var(--teks-muted);">Ringkasan hanya transaksi {{ $namaMetode[$metode] }}</span>
                 @endif
             </div>
-            {{-- Owner 5 kartu (dengan laba kotor), kasir 4 kartu. col-lg: lebar sama rata di layar lebar. --}}
+            {{-- Owner 5 kartu (dengan laba kotor), kasir 4 kartu. Satu kolom di HP, dua kolom di tablet,
+                 sejajar sama lebar mulai 1200px (di bawahnya kartu terlalu sempit untuk angka uang satu baris). --}}
             <div class="row g-3">
-                <div class="col-6 col-lg">
+                <div class="col-12 col-sm-6 col-xl">
                     <div class="card h-100"><div class="card-body">
                         <div class="label-kartu">Total penjualan</div>
                         <div class="angka-ringkasan utama">{{ rupiah($ringkasan['penjualan']) }}</div>
                     </div></div>
                 </div>
-                <div class="col-6 col-lg">
+                <div class="col-12 col-sm-6 col-xl">
                     <div class="card h-100"><div class="card-body">
                         <div class="label-kartu">Total tunai</div>
                         <div class="angka-ringkasan">{{ rupiah($ringkasan['tunai']) }}</div>
                     </div></div>
                 </div>
-                <div class="col-6 col-lg">
+                <div class="col-12 col-sm-6 col-xl">
                     <div class="card h-100"><div class="card-body">
                         <div class="label-kartu">Total QRIS</div>
                         <div class="angka-ringkasan">{{ rupiah($ringkasan['qris']) }}</div>
                     </div></div>
                 </div>
-                <div class="col-6 col-lg">
+                <div class="col-12 col-sm-6 col-xl">
                     <div class="card h-100"><div class="card-body">
                         <div class="label-kartu">Jumlah transaksi</div>
                         <div class="angka-ringkasan">{{ $ringkasan['jumlah'] }}</div>
@@ -215,7 +214,7 @@
                 </div>
                 {{-- @if dijalankan di server: untuk kasir kartu ini tidak ada di HTML sama sekali --}}
                 @if ($tampilkanLaba)
-                    <div class="col-12 col-lg">
+                    <div class="col-12 col-sm-6 col-xl">
                         <div class="card h-100"><div class="card-body">
                             <div class="label-kartu">Total laba kotor</div>
                             <div class="angka-ringkasan">{{ rupiah($ringkasan['laba']) }}</div>

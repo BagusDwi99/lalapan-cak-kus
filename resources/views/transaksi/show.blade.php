@@ -15,6 +15,20 @@
         .pembayaran dd { margin: 0; font-weight: 600; white-space: nowrap; }
         .pembayaran .baris-total { border-bottom: 1px solid var(--garis-pemisah); padding-bottom: 10px; margin-bottom: 4px; }
         .pembayaran .baris-total dt, .pembayaran .baris-total dd { font-size: 20px; font-weight: 800; color: var(--teks); }
+
+        /* HP: tabel menu ditumpuk per baris (nama menu di atas, angka dua kolom berlabel), supaya angka uang
+           tidak tersembunyi di tabel yang harus digeser ke samping. */
+        @media (max-width: 575.98px) {
+            .tabel-rincian, .tabel-rincian > tbody, .tabel-rincian > tfoot { display: block; }
+            .tabel-rincian > thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+            .tabel-rincian tr { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--garis-pemisah); }
+            .tabel-rincian > tfoot > tr { border-top: 2px solid var(--garis-isian); border-bottom: 0; }
+            .tabel-rincian tr > * { border: 0 !important; padding: 2px 16px 8px !important; text-align: left !important; }
+            .tabel-rincian tr > :first-child { grid-column: 1 / -1; padding-top: 10px !important; padding-bottom: 4px !important; font-weight: 600; }
+            .tabel-rincian td:empty { display: none; }
+            .tabel-rincian td[data-label]::before { content: attr(data-label); display: block; font-size: 11px; font-weight: 600; color: var(--teks-muted); }
+            .table-responsive:has(> .tabel-rincian) { overflow-x: visible; }
+        }
     </style>
 
     <x-kepala-halaman :judul="'Rincian Transaksi #' . $transaksi->id"
@@ -42,7 +56,7 @@
         </div>
 
         <div class="table-responsive">
-            <table class="table align-middle mb-0">
+            <table class="table align-middle mb-0 tabel-rincian">
                 <thead>
                     <tr>
                         <th scope="col">Menu</th>
@@ -60,13 +74,13 @@
                     @foreach ($transaksi->detailTransaksi as $detail)
                         <tr>
                             <td>{{ $detail->menu->nama }}</td>
-                            <td class="text-end">{{ $detail->jumlah }}</td>
-                            <td class="text-end text-nowrap">{{ rupiah($detail->harga_jual) }}</td>
+                            <td class="text-end" data-label="Porsi">{{ $detail->jumlah }}</td>
+                            <td class="text-end text-nowrap" data-label="Harga">{{ rupiah($detail->harga_jual) }}</td>
                             {{-- Subtotal = harga jual x jumlah porsi --}}
-                            <td class="text-end text-nowrap fw-semibold">{{ rupiah($detail->harga_jual * $detail->jumlah) }}</td>
+                            <td class="text-end text-nowrap fw-semibold" data-label="Subtotal">{{ rupiah($detail->harga_jual * $detail->jumlah) }}</td>
                             @if ($tampilkanLaba)
-                                <td class="text-end text-nowrap">{{ rupiah($detail->hpp) }}</td>
-                                <td class="text-end text-nowrap">{{ rupiah($detail->laba_kotor) }}</td>
+                                <td class="text-end text-nowrap" data-label="HPP / porsi">{{ rupiah($detail->hpp) }}</td>
+                                <td class="text-end text-nowrap" data-label="Laba kotor">{{ rupiah($detail->laba_kotor) }}</td>
                             @endif
                         </tr>
                     @endforeach
@@ -74,12 +88,12 @@
                 <tfoot>
                     <tr>
                         <td>Jumlah</td>
-                        <td class="text-end">{{ $transaksi->detailTransaksi->sum('jumlah') }}</td>
+                        <td class="text-end" data-label="Porsi">{{ $transaksi->detailTransaksi->sum('jumlah') }}</td>
                         <td></td>
-                        <td class="text-end text-nowrap">{{ rupiah($transaksi->total) }}</td>
+                        <td class="text-end text-nowrap" data-label="Subtotal">{{ rupiah($transaksi->total) }}</td>
                         @if ($tampilkanLaba)
                             <td></td>
-                            <td class="text-end text-nowrap">{{ rupiah($transaksi->detailTransaksi->sum('laba_kotor')) }}</td>
+                            <td class="text-end text-nowrap" data-label="Laba kotor">{{ rupiah($transaksi->detailTransaksi->sum('laba_kotor')) }}</td>
                         @endif
                     </tr>
                 </tfoot>

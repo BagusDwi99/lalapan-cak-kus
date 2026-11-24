@@ -30,7 +30,7 @@
         .tab-laporan .nav-link:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; box-shadow: none; }
 
         /* Angka di kartu ringkasan */
-        .angka-ringkasan { font-size: 24px; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; letter-spacing: -.01em; }
+        .angka-ringkasan { font-size: 24px; font-weight: 800; line-height: 1.2; letter-spacing: -.01em; }
         .angka-ringkasan.utama { font-size: 30px; }
         .angka-laba { color: var(--hijau); }
 
@@ -57,16 +57,9 @@
         .baris-hasil.rugi > * { background: var(--page-bg) !important; color: var(--teks) !important; }
         .baris-hasil .kolom-pembanding { font-size: 15px; font-weight: 700; color: var(--teks-muted) !important; }
 
-        @media (max-width: 575.98px) {
-            .tab-laporan .nav-link { flex: 1 1 0; justify-content: center; padding: 0 6px; }
-            .angka-ringkasan { font-size: 20px; }
-            .angka-ringkasan.utama { font-size: 24px; }
-            .tabel-laba-rugi .sel-rincian { padding-left: 28px !important; }
-            .tabel-laba-rugi .sel-rincian-2 { padding-left: 40px !important; }
-            .baris-hasil > * { font-size: 16px; }
-            .baris-hasil .kolom-pembanding { font-size: 14px; }
-
-            /* Tabel penjualan dan persediaan di HP: setiap baris ditumpuk supaya tidak perlu digeser ke samping.
+        @media (max-width: 991.98px) {
+            /* Tabel penjualan dan persediaan di bawah 992px: setiap baris ditumpuk supaya tidak perlu digeser ke samping
+               (angka uang tidak dipatah, jadi 5 sampai 8 kolom tidak muat di layar sempit dan tablet).
                Nama (sel pertama) di atas selebar baris, angka di bawahnya dua kolom, masing-masing dengan
                label kecil dari atribut data-label. Judul kolom tetap ada untuk pembaca layar, tetapi tidak tampil. */
             .tabel-tumpuk, .tabel-tumpuk > thead, .tabel-tumpuk > tbody, .tabel-tumpuk > tfoot { display: block; }
@@ -83,6 +76,15 @@
                 letter-spacing: 0; text-transform: none; color: var(--teks-muted);
             }
             .table-responsive:has(> .tabel-tumpuk) { overflow-x: visible; }
+        }
+
+        @media (max-width: 575.98px) {
+            .tab-laporan .nav-link { flex: 1 1 0; justify-content: center; padding: 0 6px; }
+            .tabel-laba-rugi .sel-rincian { padding-left: 28px !important; }
+            .tabel-laba-rugi .sel-rincian-2 { padding-left: 40px !important; }
+            .baris-hasil > * { font-size: 16px; }
+            .baris-hasil .kolom-pembanding { font-size: 14px; }
+
 
             /* Dengan kolom pembanding, tiga kolom tidak muat di layar HP. Setiap baris menjadi:
                keterangan di atas (selebar baris), dua angka di bawahnya (bulan terpilih | bulan lalu). */
@@ -174,20 +176,20 @@
 
             {{-- Tiga kartu ringkasan. Tunai dan QRIS ditulis kecil di kartu total penjualan. --}}
             <div class="row g-3 jarak-bagian">
-                <div class="col-12 col-md-4">
+                <div class="col-12 col-sm-6 col-lg-4">
                     <div class="card h-100" id="kartu-total-penjualan"><div class="card-body">
                         <div class="label-kartu">Total penjualan</div>
                         <div class="angka-ringkasan utama">{{ rupiah($penjualan['totalPenjualan']) }}</div>
                         <div class="small mt-1" style="color: var(--teks-muted);">Tunai {{ rupiah($penjualan['totalTunai']) }}, QRIS {{ rupiah($penjualan['totalQris']) }}</div>
                     </div></div>
                 </div>
-                <div class="col-6 col-md-4">
+                <div class="col-12 col-sm-6 col-lg-4">
                     <div class="card h-100"><div class="card-body">
                         <div class="label-kartu">Total laba kotor</div>
                         <div class="angka-ringkasan {{ $penjualan['total']['laba'] < 0 ? '' : 'angka-laba' }}">{{ rupiah($penjualan['total']['laba']) }}</div>
                     </div></div>
                 </div>
-                <div class="col-6 col-md-4">
+                <div class="col-12 col-sm-6 col-lg-4">
                     <div class="card h-100"><div class="card-body">
                         <div class="label-kartu">Porsi terjual</div>
                         <div class="angka-ringkasan">{{ $angka($penjualan['total']['porsi']) }} <span class="fs-6 fw-normal">porsi</span></div>
@@ -375,19 +377,19 @@
 
             {{-- Tiga kartu: penjualan, laba kotor, laba bersih dengan lencana Untung (hijau) atau Rugi (kuning) --}}
             <div class="row g-3 jarak-bagian">
-                <div class="col-12 col-md-4">
+                <div class="col-12 col-sm-6 col-lg-4">
                     <div class="card h-100"><div class="card-body">
                         <div class="label-kartu">Penjualan</div>
                         <div class="angka-ringkasan">{{ rupiah($lr['totalPenjualan']) }}</div>
                     </div></div>
                 </div>
-                <div class="col-6 col-md-4">
+                <div class="col-12 col-sm-6 col-lg-4">
                     <div class="card h-100"><div class="card-body">
                         <div class="label-kartu">Laba kotor</div>
                         <div class="angka-ringkasan">{{ rupiah($lr['labaKotor']) }}</div>
                     </div></div>
                 </div>
-                <div class="col-6 col-md-4">
+                <div class="col-12 col-sm-6 col-lg-4">
                     <div class="card h-100" id="kartu-laba-bersih"><div class="card-body">
                         <div class="d-flex flex-wrap justify-content-between align-items-center gap-1">
                             <span class="label-kartu">Laba bersih</span>

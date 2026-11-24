@@ -293,7 +293,7 @@
 
         {{-- Tiga kartu kecil: prediksi (dengan metode terpilih), stok sekarang, perlu dibeli --}}
         <div class="row g-3 jarak-bagian">
-            <div class="col-md-4">
+            <div class="col-sm-6 col-lg-4">
                 <div class="kartu-kecil">
                     <div class="d-flex justify-content-between align-items-center gap-2">
                         <span class="label-kartu">Prediksi {{ $namaTarget }}</span>
@@ -306,13 +306,13 @@
                     </div>
                 </div>
             </div>
-            <div class="col-md-4">
+            <div class="col-sm-6 col-lg-4">
                 <div class="kartu-kecil">
                     <span class="label-kartu">Stok sekarang</span>
                     <div class="angka-prediksi mt-2">{{ $angka($hasil['stok']) }}<span class="satuan">{{ $satuan }}</span></div>
                 </div>
             </div>
-            <div class="col-md-4">
+            <div class="col-sm-6 col-lg-4">
                 <div class="kartu-kecil">
                     <span class="label-kartu">Perlu dibeli</span>
                     @if ($hasil['perluDibeli'] > 0)

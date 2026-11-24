@@ -17,6 +17,10 @@
         .lencana-naik  { background: var(--hijau-tipis); color: var(--hijau); }
         .lencana-turun { background: var(--latar-segmen); color: #36434F; }
         .kartu-menipis-ada { --bs-card-border-color: #F4C7C1; }
+        /* Ringkasan bulan: jarak dalam sel 4px (bawaan 8px), supaya label dan angka uang muat satu baris di kartu 1/3 (1200px) */
+        #kartu-ringkasan-bulan .table > :not(caption) > * > * { padding-left: 4px; padding-right: 4px; }
+        #kartu-ringkasan-bulan .table > :not(caption) > * > .ps-0 { padding-left: 0; }
+        #kartu-ringkasan-bulan .table > :not(caption) > * > .pe-0 { padding-right: 0; }
 
         /* Menu terlaris: nomor dalam lingkaran 28px, nama tebal, porsi di kanan */
         .daftar-terlaris { list-style: none; margin: 0; padding: 0; }

@@ -211,6 +211,14 @@
         }
         /* Angka uang di kartu ringkasan: paling besar di layar */
         .angka-besar { font-size: 30px; font-weight: 800; line-height: 1.15; letter-spacing: -.02em; }
+        /* Angka uang TIDAK PERNAH terpotong baris, di layar mana pun: angka besar di kartu, angka di kotak dan pop up,
+           serta sel tabel rata kanan (kolom angka) dan baris total. */
+        .angka-besar, .angka-ringkasan, .angka-prediksi, .angka-mape, .angka-kembalian, .angka-untung,
+        .table td.text-end, .table th.text-end, .table > tfoot td { white-space: nowrap; }
+        /* Layar sempit (< 576px): angka besar mengecil mengikuti lebar layar supaya tetap satu baris */
+        @media (max-width: 575.98px) {
+            .angka-besar, .angka-ringkasan, .angka-ringkasan.utama, .angka-prediksi { font-size: clamp(22px, 6vw, 30px) !important; }
+        }
         /* Tabel di dalam kartu: tepi kiri-kanan sejajar dengan padding kartu (20px) */
         .tabel-kartu { margin-bottom: 0; }
         .tabel-kartu > :not(caption) > * > * { padding-top: 10px; padding-bottom: 10px; }
