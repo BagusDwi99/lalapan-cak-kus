@@ -267,7 +267,7 @@
                                             <span class="persen-sisa">{{ $persen }}%</span>
                                         </span>
                                     </td>
-                                    {{-- Dari prediksi kebutuhan (PrediksiService), dibulatkan ke atas sesuai satuan --}}
+                                    {{-- Dari prediksi kebutuhan (PrediksiService), dibulatkan ke atas ke bilangan bulat --}}
                                     <td class="text-end" data-label="Disarankan beli">
                                         @if ($saranBeli === null)
                                             <span class="text-body-secondary">Gagal dihitung</span>

@@ -242,7 +242,7 @@
                             @endif
                             @if ($isianRekomendasi->isNotEmpty())
                                 <p class="small mb-2" style="color: var(--teks-muted);">
-                                    Jumlah beli dibulatkan ke atas (kg dan liter satu angka desimal, satuan lain bilangan bulat).
+                                    Jumlah beli dibulatkan ke atas ke bilangan bulat untuk semua satuan.
                                     Pakai menambahkan bahan ke nota dengan jumlah itu; total harga tetap diisi dari nota.
                                 </p>
                                 @if ($isianRekomendasi->count() > 1)

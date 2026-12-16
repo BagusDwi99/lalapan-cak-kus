@@ -21,10 +21,6 @@ class PrediksiService
     public const BOBOT_WMA = [0.5, 0.3, 0.2]; // bobot pertama untuk periode paling baru
     public const JUMLAH_HARI = 30; // jendela data: 30 hari PENJUALAN terakhir (tanggal yang punya transaksi)
 
-    // Satuan yang jumlah belinya dibulatkan ke atas SATU angka desimal (2,63 -> 2,7).
-    // Satuan lain (potong, ekor, butir, bungkus, dan seterusnya) dibulatkan ke atas ke bilangan bulat.
-    public const SATUAN_DESIMAL = ['kg', 'liter'];
-
     // Laravel otomatis memberikan MovingAverageService saat PrediksiService dibuat.
     public function __construct(private MovingAverageService $movingAverage)
     {
@@ -121,8 +117,8 @@ class PrediksiService
         $hasil['stok'] = (float) $bahan->stok;
         $hasil['selisih'] = $hasil['prediksiTerpilih'] - $hasil['stok'];
         $hasil['rekomendasi'] = max(0, $hasil['selisih']);
-        // Jumlah yang ditampilkan sebagai "Perlu Dibeli": dibulatkan ke atas sesuai satuannya.
-        $hasil['perluDibeli'] = $this->bulatkanPembelian($hasil['rekomendasi'], $bahan->satuan);
+        // Jumlah yang ditampilkan sebagai "Perlu Dibeli": dibulatkan ke atas ke bilangan bulat (semua satuan).
+        $hasil['perluDibeli'] = $this->bulatkanPembelian($hasil['rekomendasi']);
 
         // 8. Data grafik: seluruh hari + satu titik prediksi berikutnya.
         //    Prediksi kosong (null) untuk 3 hari pertama karena jendelanya belum penuh.
@@ -207,7 +203,7 @@ class PrediksiService
                 'metode' => $hasil['metodeDipakai'],
                 'prediksi' => $hasil['prediksiTerpilih'],
                 'stok' => $hasil['stok'],
-                // Sudah dibulatkan ke atas sesuai satuan (sama dengan halaman Prediksi),
+                // Sudah dibulatkan ke atas ke bilangan bulat (sama dengan halaman Prediksi),
                 // dan dipakai juga untuk tombol "Pakai sebagai isian".
                 'rekomendasi' => $hasil['perluDibeli'],
                 'jumlahIsian' => $hasil['perluDibeli'],
@@ -275,19 +271,21 @@ class PrediksiService
     }
 
     /**
-     * Membulatkan jumlah yang perlu dibeli KE ATAS supaya belanjanya tidak kurang.
-     * - kg dan liter: satu angka desimal, contoh 2,63 kg -> 2,7 kg.
-     * - satuan hitungan (potong, ekor, butir, bungkus, dan lainnya): bilangan bulat, contoh 14,8 potong -> 15 potong.
-     * round(..., 6) dulu untuk membuang sisa pecahan komputer, misalnya 2,7 x 10 = 27,000000000000004
-     * yang tanpa ini dibulatkan ke atas menjadi 2,8.
+     * Membulatkan jumlah yang perlu dibeli KE ATAS ke bilangan bulat, untuk SEMUA satuan
+     * (kg, liter, potong, ekor, butir, dan lainnya), supaya belanjanya tidak kurang.
+     * Contoh: 10,3 kg -> 11; 0,4 kg -> 1; 3 kg tetap 3; 0 tetap 0.
+     *
+     * Sebelum dibulatkan ke atas, angkanya dibulatkan dulu ke 3 desimal (sama dengan presisi kolom stok)
+     * untuk membuang sisa pecahan komputer: 3,0000001 menjadi 3,000 lalu tetap 3, bukan naik menjadi 4.
+     * Nilai nol atau negatif (stok sudah cukup) menjadi 0.
      */
-    public function bulatkanPembelian(float $jumlah, string $satuan): float
+    public function bulatkanPembelian(float $jumlah): float
     {
-        if (in_array($satuan, self::SATUAN_DESIMAL, true)) {
-            return ceil(round($jumlah * 10, 6)) / 10;
+        if ($jumlah <= 0) {
+            return 0.0;
         }
 
-        return ceil(round($jumlah, 6));
+        return (float) ceil(round($jumlah, 3));
     }
 
     /**
