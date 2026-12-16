@@ -45,6 +45,7 @@ class DataAwalWarungSeeder extends Seeder
         'Kemangi' => ['kg', 0.5],
         'Kacang Panjang' => ['kg', 1],
         'Sawi Hijau' => ['kg', 0.5],
+        'Margarin' => ['kg', 0.3],
     ];
 
     // Menu: 'Nama' => [kategori, harga jual, resep ['Nama Bahan' => jumlah per porsi]].
@@ -64,7 +65,7 @@ class DataAwalWarungSeeder extends Seeder
             'Bebek' => 0.25, 'Minyak Goreng' => 0.04, 'Timun' => 0.028, 'Kol' => 0.025, 'Kemangi' => 0.015, 'Kacang Panjang' => 0.025,
         ]],
         'Nasi Goreng' => ['utama', 13000, [
-            'Beras' => 0.1, 'Telur' => 1, 'Kol' => 0.04, 'Sawi Hijau' => 0.035,
+            'Beras' => 0.1, 'Telur' => 1, 'Kol' => 0.04, 'Sawi Hijau' => 0.035, 'Minyak Goreng' => 0.015, 'Margarin' => 0.01,
         ]],
         'Soto Ayam' => ['utama', 13000, [
             'Ayam Soto' => 0.076, 'Bihun' => 0.083, 'Kol' => 0.033,
