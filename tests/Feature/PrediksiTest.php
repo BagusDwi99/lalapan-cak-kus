@@ -17,23 +17,25 @@ class PrediksiTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_pembulatan_perlu_dibeli_mengikuti_satuan(): void
+    public function test_pembulatan_perlu_dibeli_ke_atas_ke_bilangan_bulat_untuk_semua_satuan(): void
     {
         $prediksi = app(PrediksiService::class);
 
-        // Satuan hitungan: ke atas ke bilangan bulat.
-        $this->assertSame(15.0, $prediksi->bulatkanPembelian(14.8, 'potong'));
-        $this->assertSame(3.0, $prediksi->bulatkanPembelian(2.01, 'ekor'));
-        $this->assertSame(4.0, $prediksi->bulatkanPembelian(4, 'butir'));
-        $this->assertSame(1.0, $prediksi->bulatkanPembelian(0.2, 'bungkus'));
+        // Semua satuan, termasuk kg dan liter: ke atas ke bilangan bulat.
+        $this->assertSame(11.0, $prediksi->bulatkanPembelian(10.3));
+        $this->assertSame(1.0, $prediksi->bulatkanPembelian(0.4));
+        $this->assertSame(3.0, $prediksi->bulatkanPembelian(3));
+        $this->assertSame(3.0, $prediksi->bulatkanPembelian(2.63));
+        $this->assertSame(15.0, $prediksi->bulatkanPembelian(14.8));
 
-        // kg dan liter: ke atas satu angka desimal; 2,7 tetap 2,7 (bukan 2,8 karena sisa pecahan komputer).
-        $this->assertSame(2.7, $prediksi->bulatkanPembelian(2.63, 'kg'));
-        $this->assertSame(2.7, $prediksi->bulatkanPembelian(2.7, 'kg'));
-        $this->assertSame(0.4, $prediksi->bulatkanPembelian(0.31, 'liter'));
+        // Dibulatkan 3 desimal dulu: sisa pecahan komputer tidak menaikkan angka bulat.
+        $this->assertSame(3.0, $prediksi->bulatkanPembelian(3.0000001));
+        $this->assertSame(3.0, $prediksi->bulatkanPembelian(0.1 + 0.2 + 2.7)); // 3,0000000000000004
 
-        // Tidak perlu membeli tetap nol.
-        $this->assertSame(0.0, $prediksi->bulatkanPembelian(0, 'kg'));
+        // Tidak perlu membeli tetap nol; nilai negatif menjadi nol (bukan -0).
+        $this->assertSame(0.0, $prediksi->bulatkanPembelian(0));
+        $this->assertSame(0.0, $prediksi->bulatkanPembelian(-2));
+        $this->assertSame('0', (string) $prediksi->bulatkanPembelian(-0.0001));
     }
 
     /**

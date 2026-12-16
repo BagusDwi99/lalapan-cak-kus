@@ -175,6 +175,11 @@ Pakai istilah ini persis, jangan diganti sinonim:
   Teks di antarmuka: "30 hari penjualan terakhir (dd/mm/yyyy s.d. dd/mm/yyyy)", rentangnya dari tanggal
   penjualan pertama sampai tanggal penjualan TERAKHIR di jendela (bukan sampai tanggal akhir)
   (partial resources/views/prediksi/_jendela.blade.php).
+- Perlu dibeli = prediksi - stok sekarang (minimal 0), dibulatkan KE ATAS ke bilangan bulat untuk SEMUA satuan,
+  termasuk kg dan liter (PrediksiService::bulatkanPembelian): 10,3 kg -> 11; 0,4 kg -> 1; 3 tetap 3; 0 tetap 0.
+  Sebelum dibulatkan ke atas, angkanya dibulatkan dulu ke 3 desimal supaya sisa pecahan komputer (3,0000001)
+  tidak menaikkan angka menjadi 4. Nilai negatif menjadi 0. Dipakai di Prediksi, Dashboard (disarankan beli),
+  dan Rekomendasi belanja di Tambah Barang Masuk (tombol Pakai). Aturan lama (kg dan liter satu desimal) sudah tidak dipakai.
 - Tampilan Prediksi (tahap 5): subjudul "Perkiraan pemakaian besok/hari ini dari N hari penjualan terakhir
   (8 Okt sampai 21 Nov 2026)" (tanggal singkat, dari jendela yang sama); tabel kebutuhan semua bahan (stok sekarang,
   prediksi, metode, perlu dibeli; 0 = lencana hijau "Tidak perlu"); kartu "Rincian per bahan" dengan pilih bahan dan

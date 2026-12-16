@@ -226,8 +226,8 @@
                 <span id="urutan-ringkasan">Diurutkan dari yang perlu dibeli terbanyak.</span>
                 @include('prediksi._jendela', ['jendela' => $ringkasan, 'awalan' => 'Prediksi memakai metode dengan MAPE terkecil untuk tiap bahan, dari pemakaian'])
                 Dihitung langsung, tidak disimpan ke tabel prediksi.<br>
-                Perlu dibeli = prediksi &minus; stok sekarang (minimal 0), dibulatkan ke atas: kg dan liter satu angka desimal,
-                satuan lain bilangan bulat. Klik baris untuk melihat rincian bahan itu.
+                Perlu dibeli = prediksi &minus; stok sekarang (minimal 0), dibulatkan ke atas ke bilangan bulat untuk semua satuan.
+                Klik baris untuk melihat rincian bahan itu.
                 <div id="status-ringkasan" role="status" aria-live="polite" class="mt-1"></div>
             </div>
         </section>
@@ -319,8 +319,7 @@
                         <div class="angka-prediksi mt-2">{{ $angka($hasil['perluDibeli']) }}<span class="satuan">{{ $satuan }}</span></div>
                         <div class="small mt-1" style="color: var(--teks-muted);">
                             Prediksi {{ $angka($hasil['prediksiTerpilih']) }} &minus; stok {{ $angka($hasil['stok']) }} {{ $satuan }}
-                            = {{ $angka3($hasil['rekomendasi']) }}, dibulatkan ke atas
-                            {{ in_array($satuan, \App\Services\PrediksiService::SATUAN_DESIMAL, true) ? 'satu angka desimal' : 'ke bilangan bulat' }}.
+                            = {{ $angka3($hasil['rekomendasi']) }}, dibulatkan ke atas ke bilangan bulat.
                         </div>
                     @else
                         <div class="mt-2"><span class="badge lencana-hijau lencana-status">Tidak perlu</span></div>

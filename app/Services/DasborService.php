@@ -91,7 +91,7 @@ class DasborService
 
     /**
      * Jumlah yang disarankan dibeli untuk setiap bahan menipis, dari prediksi kebutuhan
-     * (PrediksiService::hitung, sama dengan halaman Prediksi, dibulatkan ke atas sesuai satuan).
+     * (PrediksiService::hitung, sama dengan halaman Prediksi, dibulatkan ke atas ke bilangan bulat).
      * Hasil per id bahan: ['cukup' => true, 'perluDibeli' => 17.0] atau ['cukup' => false] jika data kurang dari 4 hari.
      * Mengembalikan null jika perhitungan gagal, supaya Dashboard tetap tampil dengan pesan galat.
      */
