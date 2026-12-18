@@ -52,16 +52,16 @@ class DataAwalWarungSeeder extends Seeder
     // Kategori memakai nilai kolom menu.kategori: 'utama' atau 'tambahan'.
     // Takaran sudah dibulatkan ke bawah dengan sengaja oleh pemilik warung; jangan dibulatkan ulang.
     private const MENU = [
-        'Ayam Goreng' => ['utama', 15000, [
+        'Lalapan Ayam' => ['utama', 15000, [
             'Ayam' => 0.2, 'Minyak Goreng' => 0.04, 'Timun' => 0.028, 'Kol' => 0.025, 'Kemangi' => 0.015, 'Kacang Panjang' => 0.025,
         ]],
-        'Lele Goreng' => ['utama', 11000, [
+        'Lalapan Lele' => ['utama', 11000, [
             'Lele' => 0.166, 'Minyak Goreng' => 0.04, 'Timun' => 0.028, 'Kol' => 0.025, 'Kemangi' => 0.015, 'Kacang Panjang' => 0.025,
         ]],
-        'Ikan Laut Goreng' => ['utama', 20000, [
+        'Lalapan Ikan Laut' => ['utama', 20000, [
             'Ikan Laut' => 0.25, 'Minyak Goreng' => 0.04, 'Timun' => 0.028, 'Kol' => 0.025, 'Kemangi' => 0.015, 'Kacang Panjang' => 0.025,
         ]],
-        'Bebek Goreng' => ['utama', 30000, [
+        'Lalapan Bebek' => ['utama', 30000, [
             'Bebek' => 0.25, 'Minyak Goreng' => 0.04, 'Timun' => 0.028, 'Kol' => 0.025, 'Kemangi' => 0.015, 'Kacang Panjang' => 0.025,
         ]],
         'Nasi Goreng' => ['utama', 13000, [
