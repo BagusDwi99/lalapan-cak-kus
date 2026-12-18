@@ -46,23 +46,39 @@ class DataAwalWarungSeeder extends Seeder
         'Kacang Panjang' => ['kg', 1],
         'Sawi Hijau' => ['kg', 0.5],
         'Margarin' => ['kg', 0.3],
+        // Bahan sambal lalapan.
+        'Cabai Rawit Merah' => ['gram', 450],
+        'Cabai Merah Besar' => ['gram', 300],
+        'Tomat' => ['gram', 750],
+        'Bawang Merah' => ['gram', 300],
+        'Bawang Putih' => ['gram', 150],
+        'Terasi' => ['gram', 45],
     ];
 
     // Menu: 'Nama' => [kategori, harga jual, resep ['Nama Bahan' => jumlah per porsi]].
     // Kategori memakai nilai kolom menu.kategori: 'utama' atau 'tambahan'.
     // Takaran sudah dibulatkan ke bawah dengan sengaja oleh pemilik warung; jangan dibulatkan ulang.
+    // Takaran sambal di keempat menu lalapan dihitung dari hasil jadi 300 porsi per kali masak.
     private const MENU = [
         'Lalapan Ayam' => ['utama', 15000, [
-            'Ayam' => 0.2, 'Minyak Goreng' => 0.04, 'Timun' => 0.028, 'Kol' => 0.025, 'Kemangi' => 0.015, 'Kacang Panjang' => 0.025,
+            'Ayam' => 0.2, 'Minyak Goreng' => 0.043, 'Timun' => 0.028, 'Kol' => 0.025, 'Kemangi' => 0.015, 'Kacang Panjang' => 0.025,
+            'Cabai Rawit Merah' => 5, 'Cabai Merah Besar' => 3.333, 'Tomat' => 8.333,
+            'Bawang Merah' => 3.333, 'Bawang Putih' => 1.666, 'Terasi' => 0.5,
         ]],
         'Lalapan Lele' => ['utama', 11000, [
-            'Lele' => 0.166, 'Minyak Goreng' => 0.04, 'Timun' => 0.028, 'Kol' => 0.025, 'Kemangi' => 0.015, 'Kacang Panjang' => 0.025,
+            'Lele' => 0.166, 'Minyak Goreng' => 0.043, 'Timun' => 0.028, 'Kol' => 0.025, 'Kemangi' => 0.015, 'Kacang Panjang' => 0.025,
+            'Cabai Rawit Merah' => 5, 'Cabai Merah Besar' => 3.333, 'Tomat' => 8.333,
+            'Bawang Merah' => 3.333, 'Bawang Putih' => 1.666, 'Terasi' => 0.5,
         ]],
         'Lalapan Ikan Laut' => ['utama', 20000, [
-            'Ikan Laut' => 0.25, 'Minyak Goreng' => 0.04, 'Timun' => 0.028, 'Kol' => 0.025, 'Kemangi' => 0.015, 'Kacang Panjang' => 0.025,
+            'Ikan Laut' => 0.25, 'Minyak Goreng' => 0.043, 'Timun' => 0.028, 'Kol' => 0.025, 'Kemangi' => 0.015, 'Kacang Panjang' => 0.025,
+            'Cabai Rawit Merah' => 5, 'Cabai Merah Besar' => 3.333, 'Tomat' => 8.333,
+            'Bawang Merah' => 3.333, 'Bawang Putih' => 1.666, 'Terasi' => 0.5,
         ]],
         'Lalapan Bebek' => ['utama', 30000, [
-            'Bebek' => 0.25, 'Minyak Goreng' => 0.04, 'Timun' => 0.028, 'Kol' => 0.025, 'Kemangi' => 0.015, 'Kacang Panjang' => 0.025,
+            'Bebek' => 0.25, 'Minyak Goreng' => 0.043, 'Timun' => 0.028, 'Kol' => 0.025, 'Kemangi' => 0.015, 'Kacang Panjang' => 0.025,
+            'Cabai Rawit Merah' => 5, 'Cabai Merah Besar' => 3.333, 'Tomat' => 8.333,
+            'Bawang Merah' => 3.333, 'Bawang Putih' => 1.666, 'Terasi' => 0.5,
         ]],
         'Nasi Goreng' => ['utama', 13000, [
             'Beras' => 0.1, 'Telur' => 1, 'Kol' => 0.04, 'Sawi Hijau' => 0.035, 'Minyak Goreng' => 0.015, 'Margarin' => 0.01,
