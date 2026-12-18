@@ -72,10 +72,20 @@ class MenuController extends Controller
         // Jika tidak, tampilkan satu baris kosong.
         $komposisi = old('komposisi', [['bahan_baku_id' => null, 'jumlah' => null]]);
 
+        // Untuk "Salin resep dari menu yang sudah ada": resep semua menu, urut nama.
+        // Halaman ini khusus owner, jadi data resep boleh dikirim ke browser.
+        $resepSemua = Menu::with('bahanBaku')->orderBy('nama')->get()->map(fn ($menuAda) => [
+            'id' => $menuAda->id,
+            'nama' => $menuAda->nama,
+            'dijual' => (bool) $menuAda->dijual,
+            'resep' => $this->barisResep($menuAda->petaResep()),
+        ])->values();
+
         return view('menu.create', [
             'menu' => $menu,
             'komposisi' => $komposisi,
             'daftarBahan' => $this->daftarBahan(),
+            'resepSemua' => $resepSemua,
         ]);
     }
 
@@ -137,6 +147,18 @@ class MenuController extends Controller
         });
 
         return redirect('/menu')->with('berhasil', "Menu {$menu->nama} berhasil diubah.");
+    }
+
+    // Resep sebagai daftar baris untuk browser: [['bahan_baku_id' => 1, 'jumlah' => 0.2], ...].
+    // Daftar (bukan peta) supaya selalu menjadi array di JSON, apa pun nomor id bahannya.
+    private function barisResep(array $peta): array
+    {
+        $hasil = [];
+        foreach ($peta as $idBahan => $jumlah) {
+            $hasil[] = ['bahan_baku_id' => (int) $idBahan, 'jumlah' => (float) $jumlah];
+        }
+
+        return $hasil;
     }
 
     // Menghapus menu, kecuali jika sudah pernah terjual.

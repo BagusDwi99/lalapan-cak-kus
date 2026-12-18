@@ -2,11 +2,15 @@
     Isian formulir yang dipakai bersama oleh halaman tambah dan ubah menu.
     Variabel: $menu, $komposisi (baris-baris komposisi), $daftarBahan (bahan baku beserta harga rata-ratanya),
     $labelSimpan (tulisan tombol simpan), $ringkasanAwal (mode ubah: harga, modal, untung, persen dari server).
+    Khusus tambah: $resepSemua (resep semua menu, untuk "Salin resep dari menu yang sudah ada").
     Halaman ini khusus owner, jadi harga rata-rata bahan boleh dikirim ke browser untuk menghitung modal.
 --}}
 @php
     // Nomor untuk baris baru yang ditambahkan lewat JavaScript, dimulai setelah nomor terbesar.
     $indeksBerikutnya = empty($komposisi) ? 0 : max(array_map('intval', array_keys($komposisi))) + 1;
+
+    // Salin resep hanya ada di halaman Tambah.
+    $modeSalin = isset($resepSemua);
 
     // Harga jual awal: isian sebelumnya (teks asli, contoh "13.000") atau dari basis data dengan titik ribuan.
     $hargaAwal = old('harga_jual', $menu->exists ? number_format((float) $menu->harga_jual, 0, ',', '.') : '');
@@ -61,6 +65,9 @@
     .ringkasan-menu .angka-untung { font-size: 26px; font-weight: 800; letter-spacing: -.01em; }
     .ringkasan-menu .rugi { color: var(--danger); }
     .catatan-belum-lengkap { padding: 8px 12px; border-radius: 8px; background: #FDF6E3; color: #7A5C18; border: 1px solid #E8D9A8; }
+
+    /* Keterangan kecil di bawah judul kartu Komposisi */
+    .keterangan-kartu { font-size: 13px; font-weight: 400; color: var(--teks-muted); margin: 2px 0 0; }
 
     /* HP: setiap baris komposisi menjadi kartu bertumpuk dengan label terlihat */
     @media (max-width: 575.98px) {
@@ -140,11 +147,45 @@
         </section>
 
         <section class="card" aria-labelledby="judul-komposisi">
-            <div class="card-header"><h2 class="fs-6 mb-0" id="judul-komposisi">Komposisi per porsi</h2></div>
+            <div class="card-header">
+                <h2 class="fs-6 mb-0" id="judul-komposisi">Komposisi per porsi</h2>
+                <p class="keterangan-kartu">Bahan dan jumlahnya untuk membuat 1 porsi menu ini.</p>
+            </div>
 
             @error('komposisi')
                 <div class="card-body pb-0"><div class="alert alert-danger py-2 mb-0">{{ $message }}</div></div>
             @enderror
+
+            @if ($modeSalin)
+                {{-- Salin resep (halaman Tambah saja). Pilihan ini tidak punya name, jadi tidak ikut terkirim:
+                     yang disimpan tetap baris komposisi di tabel di bawahnya. Menu asal tidak berubah. --}}
+                <div class="card-body border-bottom">
+                    <label for="salin-resep" class="form-label">
+                        Salin resep dari menu yang sudah ada <span style="color: var(--teks-muted); font-weight: 400;">(boleh dilewati)</span>
+                    </label>
+                    <select id="salin-resep" class="form-select" aria-describedby="bantuan-salin-resep">
+                        <option value="">Pilih menu untuk disalin</option>
+                        @foreach ($resepSemua as $menuAsal)
+                            <option value="{{ $menuAsal['id'] }}">{{ $menuAsal['nama'] }}{{ $menuAsal['dijual'] ? '' : ' (tidak dijual)' }}</option>
+                        @endforeach
+                    </select>
+                    <div class="form-text" id="bantuan-salin-resep">
+                        Contoh: untuk membuat Ayam Bakar, salin dari Ayam Goreng, lalu ganti Ayam dengan bahan yang dipakai. Menu asalnya tidak ikut berubah.
+                    </div>
+
+                    {{-- Kotak biru: resep sudah disalin. Diisi JavaScript. --}}
+                    <div class="alert alert-info mt-3 mb-0" id="kotak-salin-berhasil" role="status" hidden></div>
+
+                    {{-- Kotak kuning: tabel sudah berisi bahan, minta konfirmasi sebelum diganti (tanpa confirm()). --}}
+                    <div class="alert alert-warning mt-3 mb-0" id="kotak-salin-konfirmasi" role="status" hidden>
+                        <p class="mb-2" id="teks-salin-konfirmasi"></p>
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="button" class="btn btn-outline-primary" id="tombol-salin-ganti">Ya, ganti</button>
+                            <button type="button" class="btn btn-outline-secondary" id="tombol-salin-batal">Batal</button>
+                        </div>
+                    </div>
+                </div>
+            @endif
 
             {{-- id daftar-komposisi ada di tabel: setiap baris komposisi adalah satu <tbody> (lihat _baris_komposisi) --}}
             <table class="table mb-0 tabel-komposisi" id="daftar-komposisi">
@@ -203,11 +244,9 @@
                 </div>
                 {{-- Modal tiap baris tampil dibulatkan ke rupiah, sedangkan total dijumlah dari angka sebelum dibulatkan --}}
                 <p class="small mt-3 mb-0" style="color: var(--teks-muted);">Modal per baris dibulatkan, sehingga jumlahnya bisa selisih Rp1 dari total.</p>
-                @if ($menu->exists)
-                    <p class="small mt-1 mb-0" style="color: var(--teks-muted);">
-                        Perubahan harga dan resep berlaku untuk transaksi berikutnya. Transaksi sebelumnya tidak berubah.
-                    </p>
-                @endif
+                <p class="small mt-1 mb-0" style="color: var(--teks-muted);">
+                    Modal adalah harga semua bahan untuk 1 porsi.@if ($menu->exists) Perubahan berlaku untuk penjualan berikutnya, penjualan sebelumnya tidak berubah.@endif
+                </p>
 
                 <div class="d-grid gap-2 mt-3">
                     <button type="submit" class="btn btn-primary">{{ $labelSimpan }}</button>
@@ -393,13 +432,26 @@
             if (event.target.classList.contains('pilih-bahan')) perbaruiSemua();
         });
 
-        // Tambah baris: salin cetakan, ganti __INDEX__ dengan nomor baru, tempel di akhir tabel.
-        ambil('tombol-tambah-bahan').addEventListener('click', () => {
+        // Tambah satu baris: salin cetakan, ganti __INDEX__ dengan nomor baru, tempel di akhir tabel.
+        // data (tidak wajib): isi awal baris, contoh { bahan_baku_id: 6, jumlah: '0,15' } (dipakai fitur salin).
+        // Fungsi ini TIDAK memindahkan fokus dan TIDAK menghitung ulang; pemanggil yang memanggil perbaruiSemua().
+        function tambahBaris(data) {
             const html = ambil('template-baris').innerHTML.replaceAll('__INDEX__', indeksBerikutnya);
             indeksBerikutnya++;
             daftarKomposisi.insertAdjacentHTML('beforeend', html);
+            const baris = semuaBaris().at(-1);
+            if (data) {
+                baris.querySelector('.pilih-bahan').value = String(data.bahan_baku_id);
+                baris.querySelector('.isi-jumlah').value = data.jumlah;
+            }
+            return baris;
+        }
+
+        // Tombol Tambah Bahan: satu baris kosong, lalu fokus ke pilihan bahannya.
+        ambil('tombol-tambah-bahan').addEventListener('click', () => {
+            const baris = tambahBaris();
             perbaruiSemua();
-            semuaBaris().at(-1).querySelector('.pilih-bahan').focus();
+            baris.querySelector('.pilih-bahan').focus();
         });
 
         // Hapus baris, lalu fokus pindah ke baris tetangga supaya pengguna keyboard tidak kehilangan posisi.
@@ -414,6 +466,74 @@
             perbaruiSemua();
             if (tetangga) tetangga.querySelector('.pilih-bahan').focus();
         });
+
+@if ($modeSalin)
+        // ===== Salin resep dari menu yang sudah ada (halaman Tambah) =====
+        // Hanya mengisi tabel komposisi di formulir ini. Tidak ada yang tersimpan sebelum tombol Simpan ditekan,
+        // dan menu asal tidak berubah sama sekali.
+        const resepSemua = @json($resepSemua);
+        const pilihSalin = ambil('salin-resep');
+        const kotakSalinBerhasil = ambil('kotak-salin-berhasil');
+        const kotakSalinKonfirmasi = ambil('kotak-salin-konfirmasi');
+        let pilihanSalinSebelumnya = '';   // dipakai tombol Batal untuk mengembalikan pilihan
+        let menuMenungguSalin = null;      // menu yang menunggu jawaban "Ya, ganti"
+
+        // Jumlah untuk kolom isian: koma desimal tanpa titik ribuan (0.15 -> "0,15").
+        const jumlahIsian = (nilai) => new Intl.NumberFormat('id-ID', { maximumFractionDigits: 3, useGrouping: false }).format(nilai);
+
+        // Baris yang sudah diisi: bahan sudah dipilih atau jumlah sudah diketik.
+        const barisTerisi = () => semuaBaris().filter((baris) =>
+            baris.querySelector('.pilih-bahan').value !== '' || baris.querySelector('.isi-jumlah').value.trim() !== '');
+
+        // Hapus semua baris lama, tambahkan baris dari resep menu asal, lalu hitung ulang SEKALI di akhir.
+        function salinResep(menuAsal) {
+            semuaBaris().forEach((baris) => baris.remove());
+            if (menuAsal.resep.length === 0) tambahBaris();
+            menuAsal.resep.forEach((baris) => tambahBaris({ bahan_baku_id: baris.bahan_baku_id, jumlah: jumlahIsian(baris.jumlah) }));
+            perbaruiSemua();
+
+            pilihanSalinSebelumnya = String(menuAsal.id);
+            menuMenungguSalin = null;
+            kotakSalinKonfirmasi.hidden = true;
+            kotakSalinBerhasil.textContent = `Resep ${menuAsal.nama} sudah disalin. Sekarang ganti bahan yang berbeda, hapus yang tidak dipakai, lalu periksa jumlahnya.`;
+            kotakSalinBerhasil.hidden = false;
+        }
+
+        pilihSalin.addEventListener('change', () => {
+            const menuAsal = resepSemua.find((menuAda) => String(menuAda.id) === pilihSalin.value);
+            kotakSalinBerhasil.hidden = true;
+            if (!menuAsal) {
+                // Kembali ke "Pilih menu untuk disalin": tidak ada yang diubah.
+                kotakSalinKonfirmasi.hidden = true;
+                menuMenungguSalin = null;
+                pilihanSalinSebelumnya = '';
+                return;
+            }
+
+            const jumlahTerisi = barisTerisi().length;
+            if (jumlahTerisi === 0) {
+                salinResep(menuAsal);
+                return;
+            }
+            // Tabel sudah berisi bahan: minta konfirmasi dulu supaya isian tidak hilang tanpa sengaja.
+            menuMenungguSalin = menuAsal;
+            ambil('teks-salin-konfirmasi').textContent =
+                `Tabel sudah berisi ${jumlahTerisi} bahan. Kalau diganti dengan resep ${menuAsal.nama}, isian sekarang akan hilang.`;
+            kotakSalinKonfirmasi.hidden = false;
+        });
+
+        ambil('tombol-salin-ganti').addEventListener('click', () => {
+            if (menuMenungguSalin) salinResep(menuMenungguSalin);
+            pilihSalin.focus();   // tombol ini ikut tersembunyi, jadi fokus dikembalikan ke pilihan menu
+        });
+
+        ambil('tombol-salin-batal').addEventListener('click', () => {
+            pilihSalin.value = pilihanSalinSebelumnya;
+            menuMenungguSalin = null;
+            kotakSalinKonfirmasi.hidden = true;
+            pilihSalin.focus();
+        });
+@endif
 
         // ===== Simpan =====
         // Menu yang rugi hanya diberi peringatan di kartu ringkasan, tanpa konfirmasi tambahan.
