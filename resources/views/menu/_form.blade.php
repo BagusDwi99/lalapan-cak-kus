@@ -219,7 +219,7 @@
                         @endforeach
                     </select>
                     <div class="form-text" id="bantuan-salin-resep">
-                        Contoh: untuk membuat Ayam Bakar, salin dari Ayam Goreng, lalu ganti Ayam dengan bahan yang dipakai. Menu asalnya tidak ikut berubah.
+                        Contoh: untuk membuat menu lalapan baru, salin dari menu lalapan yang sudah ada, lalu ganti bahan utamanya. Menu asalnya tidak ikut berubah.
                     </div>
 
                     {{-- Kotak biru: resep sudah disalin. Diisi JavaScript. --}}
