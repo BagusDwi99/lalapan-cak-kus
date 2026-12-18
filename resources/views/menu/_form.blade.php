@@ -3,14 +3,19 @@
     Variabel: $menu, $komposisi (baris-baris komposisi), $daftarBahan (bahan baku beserta harga rata-ratanya),
     $labelSimpan (tulisan tombol simpan), $ringkasanAwal (mode ubah: harga, modal, untung, persen dari server).
     Khusus tambah: $resepSemua (resep semua menu, untuk "Salin resep dari menu yang sudah ada").
+    Khusus ubah: $resepAsli, $versiResep, $menuLain (untuk panel "Ubah juga di menu lain?").
     Halaman ini khusus owner, jadi harga rata-rata bahan boleh dikirim ke browser untuk menghitung modal.
 --}}
 @php
     // Nomor untuk baris baru yang ditambahkan lewat JavaScript, dimulai setelah nomor terbesar.
     $indeksBerikutnya = empty($komposisi) ? 0 : max(array_map('intval', array_keys($komposisi))) + 1;
 
-    // Salin resep hanya ada di halaman Tambah.
+    // Fitur yang aktif: salin resep (halaman Tambah) dan panel ubah juga (halaman Ubah).
     $modeSalin = isset($resepSemua);
+    $modeUbahJuga = isset($menuLain);
+
+    // Menu lain yang tadi dicentang, supaya centangnya kembali setelah validasi gagal.
+    $samakanLama = array_values(array_map('intval', array_filter((array) old('samakan', []), 'is_numeric')));
 
     // Harga jual awal: isian sebelumnya (teks asli, contoh "13.000") atau dari basis data dengan titik ribuan.
     $hargaAwal = old('harga_jual', $menu->exists ? number_format((float) $menu->harga_jual, 0, ',', '.') : '');
@@ -69,6 +74,29 @@
     /* Keterangan kecil di bawah judul kartu Komposisi */
     .keterangan-kartu { font-size: 13px; font-weight: 400; color: var(--teks-muted); margin: 2px 0 0; }
 
+    /* Panel ubah juga di menu lain (halaman Ubah): garis dan kepala biru muda seperti kotak informasi */
+    .panel-ubah-juga { border-color: var(--biru-awan); }
+    .panel-ubah-juga > .card-header { background: var(--primary-tipis); border-bottom-color: var(--biru-awan); }
+    /* Satu baris = satu <label> yang membungkus kotak centang, jadi seluruh baris bisa diklik. Minimal 44px. */
+    .baris-ubah-juga { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: flex-start; min-height: 44px;
+        padding: 12px; margin-bottom: 8px; border: 1px solid var(--card-border); border-radius: 10px; cursor: pointer; }
+    .baris-ubah-juga:has(.form-check-input:checked) { border-color: var(--primary); }
+    .baris-ubah-juga .form-check-input { flex: 0 0 auto; width: 20px; height: 20px; margin: 1px 0 0; }
+    .baris-ubah-juga .isi-baris { flex: 1 1 220px; min-width: 0; }
+    .baris-ubah-juga .daftar-perubahan { margin: 2px 0 0; padding-left: 0; list-style: none; }
+    .baris-ubah-juga .teks-diganti { color: #7A5C18; }
+    .baris-ubah-juga .dampak-modal { flex: 0 0 auto; text-align: right; margin-left: auto; }
+    .baris-ubah-juga .dampak-modal span { display: block; white-space: nowrap; }
+    /* Menu yang tidak bisa ikut (akan kehilangan semua bahannya): latar redup, kotak centang nonaktif */
+    .baris-ubah-juga.nonaktif { background: var(--latar-segmen); cursor: not-allowed; }
+    .baris-ubah-juga .alasan-nonaktif { color: var(--teks); margin: 4px 0 0; }
+
+    /* Tautan biru muda di atas tombol Simpan: menggulir ke panel ubah juga di menu lain */
+    .tautan-ubah-juga { display: block; min-height: 44px; padding: 10px 12px; border-radius: 10px; background: var(--primary-tipis);
+        border: 1px solid var(--biru-awan); color: var(--primary); text-decoration: none; }
+    .tautan-ubah-juga:hover { border-color: var(--primary); color: var(--primary-gelap); }
+    .tautan-ubah-juga .lihat { font-weight: 700; text-decoration: underline; }
+
     /* HP: setiap baris komposisi menjadi kartu bertumpuk dengan label terlihat */
     @media (max-width: 575.98px) {
         .tabel-komposisi thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -90,6 +118,13 @@
     $rugiAwal = $awal && $awal['untung'] < 0;
     $tidakUntungAwal = $awal && $awal['untung'] <= 0;
 @endphp
+
+@if ($modeUbahJuga)
+    {{-- Versi resep saat halaman dibuka (Menu::versiResep()). Jika resep sudah diubah dari halaman lain,
+         versinya berbeda dan perubahan ditolak. Setelah validasi gagal tetap dipakai versi lama,
+         supaya perubahan dari halaman lain tidak tertimpa tanpa memuat ulang halaman. --}}
+    <input type="hidden" name="versi_resep" value="{{ old('versi_resep', $versiResep) }}">
+@endif
 
 <div class="tata-menu">
     {{-- ===== Kolom kiri: data menu dan komposisi ===== --}}
@@ -207,6 +242,25 @@
                 <button type="button" id="tombol-tambah-bahan" class="btn btn-outline-primary">Tambah Bahan</button>
             </div>
         </section>
+
+        @if ($modeUbahJuga)
+            {{-- Panel "Ubah juga di menu lain?" (halaman Ubah saja). Tampil jika perubahan resep di formulir
+                 juga cocok untuk menu lain. Isinya dibuat JavaScript dengan aturan yang meniru
+                 Menu::terapkanKeMenuLain(); yang benar-benar disimpan diputuskan ulang di server. --}}
+            <section class="card panel-ubah-juga mt-3" id="ubah-juga" role="status" aria-live="polite" aria-labelledby="judul-ubah-juga" hidden>
+                <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <h2 class="fs-6 mb-0" id="judul-ubah-juga">Ubah juga di menu lain?</h2>
+                    <button type="button" class="btn btn-outline-primary" id="tombol-centang-semua">Centang semua</button>
+                </div>
+                <div class="card-body">
+                    <p id="kalimat-ubah-juga"></p>
+                    <div id="daftar-ubah-juga"></div>
+                    <p class="small mb-0 mt-2" style="color: var(--teks-muted);">
+                        Menu yang tidak dicentang tidak berubah. Bahan lain di menu yang dicentang juga tidak diubah.
+                    </p>
+                </div>
+            </section>
+        @endif
     </div>
 
     {{-- ===== Kolom kanan: ringkasan per porsi dan tombol Simpan =====
@@ -248,8 +302,17 @@
                     Modal adalah harga semua bahan untuk 1 porsi.@if ($menu->exists) Perubahan berlaku untuk penjualan berikutnya, penjualan sebelumnya tidak berubah.@endif
                 </p>
 
+                @if ($modeUbahJuga)
+                    {{-- Tampil jika panel "Ubah juga" tampil tetapi belum ada yang dicentang. Diisi JavaScript. --}}
+                    <a href="#ubah-juga" class="tautan-ubah-juga small mt-3" id="tautan-ubah-juga" hidden></a>
+                @endif
+
                 <div class="d-grid gap-2 mt-3">
-                    <button type="submit" class="btn btn-primary">{{ $labelSimpan }}</button>
+                    {{-- Tulisan berubah menjadi "Simpan N menu" jika ada menu lain yang dicentang --}}
+                    <button type="submit" class="btn btn-primary" id="tombol-simpan">{{ $labelSimpan }}</button>
+                    @if ($modeUbahJuga)
+                        <p class="small mb-0" id="yang-akan-disimpan" hidden></p>
+                    @endif
                     <a href="/menu" class="btn btn-outline-secondary">Batal</a>
                 </div>
             </div>
@@ -399,6 +462,7 @@
             semuaBaris().forEach(perbaruiBaris);
             kunciPilihan();
             perbaruiRingkasan();
+            perbaruiUbahJuga();
             // Tombol Hapus dinonaktifkan jika tinggal satu baris (minimal satu bahan).
             const tunggal = semuaBaris().length === 1;
             semuaBaris().forEach((baris) => {
@@ -426,6 +490,7 @@
             event.target.value = event.target.value.replace(/[^\d.,]/g, '');
             perbaruiBaris(event.target.closest('.baris-komposisi'));
             perbaruiRingkasan();
+            perbaruiUbahJuga();
         });
 
         daftarKomposisi.addEventListener('change', (event) => {
@@ -533,6 +598,322 @@
             kotakSalinKonfirmasi.hidden = true;
             pilihSalin.focus();
         });
+@endif
+
+@if ($modeUbahJuga)
+        // ===== Panel "Ubah juga di menu lain?" (halaman Ubah) =====
+        // Aturan di bawah MENIRU Menu::perubahanResep() dan Menu::terapkanKeMenuLain(). Acuan utamanya di server:
+        // MenuController::update() menghitung ulang semuanya dan menolak menu yang tidak cocok.
+        // Jumlah dibandingkan sebagai teks 3 desimal ("0.015"), sama dengan Menu::teksJumlah().
+        const namaMenuIni = @json($menu->nama);
+        const menuLain = @json($menuLain);
+        const teks3 = (nilai) => (Math.round(Number(nilai) * 1000) / 1000).toFixed(3);
+        const kePeta = (daftar) => Object.fromEntries(daftar.map((baris) => [String(baris.bahan_baku_id), teks3(baris.jumlah)]));
+        const resepAsli = kePeta(@json($resepAsli));
+        menuLain.forEach((lain) => { lain.peta = kePeta(lain.resep); });
+
+        const panelUbahJuga = ambil('ubah-juga');
+        const daftarUbahJuga = ambil('daftar-ubah-juga');
+        const tombolCentangSemua = ambil('tombol-centang-semua');
+        const tautanUbahJuga = ambil('tautan-ubah-juga');
+        const tombolSimpan = ambil('tombol-simpan');
+        const teksYangDisimpan = ambil('yang-akan-disimpan');
+        const labelSimpanAsli = tombolSimpan.textContent;
+        const versiMenuLama = @json((object) old('versi_menu', []));
+        let centangLama = @json($samakanLama);   // centang sebelum validasi gagal, dipakai sekali saja
+        let kunciPanel = '';                        // panel hanya digambar ulang jika isinya berubah
+        let hasilUbahJuga = null;
+
+        const namaBahan = (id) => (petaBahan.get(String(id)) || { nama: 'Bahan' }).nama;
+
+        // Takaran mudah dibaca: kg ditulis gram, liter ditulis ml, satuan lain apa adanya.
+        function teksTakaran(idBahan, jumlah) {
+            const bahan = petaBahan.get(String(idBahan));
+            const nilai = Number(jumlah);
+            if (bahan && bahan.satuan === 'kg') return `${jumlahID(nilai * 1000)} gram`;
+            if (bahan && bahan.satuan === 'liter') return `${jumlahID(nilai * 1000)} ml`;
+            return bahan ? `${jumlahID(nilai)} ${bahan.satuan}` : jumlahID(nilai);
+        }
+
+        // Resep di formulir sebagai peta { id bahan: "0.015" }. Hasil null jika ada baris yang belum sah
+        // (bahan tanpa jumlah, jumlah 0, lebih dari 3 desimal, dan sebagainya): panel disembunyikan,
+        // karena formulir seperti itu memang akan ditolak saat disimpan.
+        function resepFormulir() {
+            const peta = {};
+            for (const baris of semuaBaris()) {
+                const idBahan = baris.querySelector('.pilih-bahan').value;
+                const teks = baris.querySelector('.isi-jumlah').value.trim();
+                if (idBahan === '' && teks === '') continue;   // baris kosong diabaikan
+                if (idBahan === '') return null;
+                const jumlah = bacaJumlah(teks);
+                const tigaDesimal = Math.abs(jumlah * 1000 - Math.round(jumlah * 1000)) < 1e-6;
+                if (!(jumlah > 0) || jumlah > 999999 || !tigaDesimal) return null;
+                peta[idBahan] = teks3(jumlah);
+            }
+            return Object.keys(peta).length > 0 ? peta : null;
+        }
+
+        // Sama dengan Menu::perubahanResep(): diubah, dihapus, ditambah.
+        function perubahanResep(lama, baru) {
+            const hasil = { diubah: {}, dihapus: {}, ditambah: {} };
+            for (const [id, jumlahLama] of Object.entries(lama)) {
+                if (!(id in baru)) hasil.dihapus[id] = jumlahLama;
+                else if (baru[id] !== jumlahLama) hasil.diubah[id] = { lama: jumlahLama, baru: baru[id] };
+            }
+            for (const [id, jumlahBaru] of Object.entries(baru)) {
+                if (!(id in lama)) hasil.ditambah[id] = jumlahBaru;
+            }
+            return hasil;
+        }
+
+        // Sama dengan Menu::terapkanKeMenuLain(): perubahan yang cocok untuk satu menu lain, dan resep sesudahnya.
+        function terapkanKeMenuLain(asli, perubahan, lain) {
+            const resep = { ...lain };
+            const cocok = [];
+            for (const [id, ubah] of Object.entries(perubahan.diubah)) {
+                if (lain[id] === ubah.lama) { resep[id] = ubah.baru; cocok.push({ jenis: 'diubah', bahan: id, lama: ubah.lama, baru: ubah.baru }); }
+            }
+            for (const [id, jumlahLama] of Object.entries(perubahan.dihapus)) {
+                if (lain[id] === jumlahLama) { delete resep[id]; cocok.push({ jenis: 'dihapus', bahan: id, lama: jumlahLama, baru: null }); }
+            }
+            if (Object.keys(perubahan.ditambah).length > 0) {
+                // Minimal satu baris resep asli yang TIDAK ikut berubah juga ada (bahan dan jumlah sama) di menu lain.
+                const punyaBarisSama = Object.entries(asli).some(([id, jumlah]) =>
+                    !(id in perubahan.diubah) && !(id in perubahan.dihapus) && lain[id] === jumlah);
+                if (punyaBarisSama) {
+                    for (const [id, jumlahBaru] of Object.entries(perubahan.ditambah)) {
+                        if (!(id in lain)) { resep[id] = jumlahBaru; cocok.push({ jenis: 'ditambah', bahan: id, lama: null, baru: jumlahBaru }); }
+                        else if (lain[id] !== jumlahBaru) { resep[id] = jumlahBaru; cocok.push({ jenis: 'diganti', bahan: id, lama: lain[id], baru: jumlahBaru }); }
+                    }
+                }
+            }
+            return { cocok, resep };
+        }
+
+        // Menu lain yang ditawarkan. Hasil null jika resep tidak berubah atau tidak ada menu yang cocok.
+        function hitungTawaran() {
+            const baru = resepFormulir();
+            if (!baru) return null;
+            const perubahan = perubahanResep(resepAsli, baru);
+            const jumlahPerubahan = Object.keys(perubahan.diubah).length + Object.keys(perubahan.dihapus).length + Object.keys(perubahan.ditambah).length;
+            if (jumlahPerubahan === 0) return null;
+
+            const tawaran = [];
+            menuLain.forEach((lain) => {
+                const hasil = terapkanKeMenuLain(resepAsli, perubahan, lain.peta);
+                if (hasil.cocok.length === 0) return;
+                // bisa = false: menu ini akan kehilangan semua bahannya, jadi tidak boleh dicentang.
+                tawaran.push({ menu: lain, cocok: hasil.cocok, resep: hasil.resep, bisa: Object.keys(hasil.resep).length > 0 });
+            });
+            return tawaran.length > 0 ? { perubahan, jumlahPerubahan, tawaran } : null;
+        }
+
+        // Kalimat pembuka panel.
+        function kalimatPembuka(hasil) {
+            if (hasil.jumlahPerubahan > 1) {
+                return `Anda mengubah ${hasil.jumlahPerubahan} bahan di ${namaMenuIni}. Centang menu yang ingin ikut diubah.`;
+            }
+            const [idUbah, ubah] = Object.entries(hasil.perubahan.diubah)[0] || [];
+            if (ubah) {
+                const bahan = namaBahan(idUbah), lama = teksTakaran(idUbah, ubah.lama), baru = teksTakaran(idUbah, ubah.baru);
+                return `Anda mengubah ${bahan} dari ${lama} menjadi ${baru} per porsi. Menu di bawah juga memakai ${bahan} ${lama} per porsi. Centang menu yang ingin ikut diubah menjadi ${baru}.`;
+            }
+            const [idHapus, jumlahHapus] = Object.entries(hasil.perubahan.dihapus)[0] || [];
+            if (idHapus) {
+                const bahan = namaBahan(idHapus), lama = teksTakaran(idHapus, jumlahHapus);
+                return `Anda menghapus ${bahan} (${lama} per porsi) dari ${namaMenuIni}. Menu di bawah juga memakai ${bahan} ${lama} per porsi. Centang menu yang juga ingin dihapus ${bahan}-nya.`;
+            }
+            const [idTambah, jumlahTambah] = Object.entries(hasil.perubahan.ditambah)[0];
+            const bahan = namaBahan(idTambah);
+            return `Anda menambahkan ${bahan} ${teksTakaran(idTambah, jumlahTambah)} per porsi ke ${namaMenuIni}. Menu di bawah memakai bahan lain yang sama dengan ${namaMenuIni}. Centang menu yang juga ingin ditambah ${bahan}.`;
+        }
+
+        // Satu baris daftar perubahan untuk satu menu.
+        function teksPerubahan(ubah) {
+            const bahan = namaBahan(ubah.bahan);
+            if (ubah.jenis === 'diubah') return `${bahan} ${teksTakaran(ubah.bahan, ubah.lama)} menjadi ${teksTakaran(ubah.bahan, ubah.baru)}`;
+            if (ubah.jenis === 'dihapus') return `${bahan} dihapus dari resep`;
+            if (ubah.jenis === 'ditambah') return `Ditambah ${bahan} ${teksTakaran(ubah.bahan, ubah.baru)}`;
+            return `Sudah memakai ${bahan} ${teksTakaran(ubah.bahan, ubah.lama)}. Kalau dicentang, diganti menjadi ${teksTakaran(ubah.bahan, ubah.baru)}.`;
+        }
+
+        // Modal satu resep dengan rumus yang sama seperti Menu::hitungHppPerPorsi().
+        // lengkap = false jika ada bahan yang belum punya harga (belum ada barang masuk).
+        function modalResep(peta) {
+            let modal = 0;
+            let lengkap = true;
+            for (const [id, jumlah] of Object.entries(peta)) {
+                const bahan = petaBahan.get(id);
+                const harga = bahan ? bahan.harga_rata_rata : 0;
+                if (!(harga > 0)) lengkap = false;
+                modal += Number(jumlah) * harga;
+            }
+            return { modal: bulatkan(modal, 2), lengkap };
+        }
+
+        // Dua baris di kanan: dampak ke modal per porsi.
+        function teksDampakModal(tawaran) {
+            const sebelum = modalResep(tawaran.menu.peta);
+            const sesudah = modalResep(tawaran.resep);
+            if (!sebelum.lengkap || !sesudah.lengkap) return ['Modal belum bisa dihitung', 'ada bahan yang belum punya harga'];
+            const selisih = sesudah.modal - sebelum.modal;
+            if (Math.round(Math.abs(selisih)) === 0) return ['Modal tidak berubah', `tetap ${formatRupiah(sesudah.modal)}`];
+            return [`Modal ${selisih > 0 ? 'naik' : 'turun'} ${formatRupiah(Math.abs(selisih))} per porsi`, `menjadi ${formatRupiah(sesudah.modal)}`];
+        }
+
+        // Satu baris panel: <label> yang membungkus kotak centang, nama menu, daftar perubahan, dampak modal.
+        // Teks diisi lewat textContent supaya nama menu dan bahan tidak pernah dibaca sebagai HTML.
+        function buatBarisPanel(tawaran, kunciBaris, tercentang) {
+            const label = document.createElement('label');
+            label.className = 'baris-ubah-juga' + (tawaran.bisa ? '' : ' nonaktif');
+            label.dataset.kunci = kunciBaris;
+
+            const kotak = document.createElement('input');
+            kotak.type = 'checkbox';
+            kotak.className = 'form-check-input';
+            kotak.name = 'samakan[]';
+            kotak.value = tawaran.menu.id;
+            kotak.disabled = !tawaran.bisa;
+            kotak.checked = tawaran.bisa && tercentang;
+
+            // Versi resep menu ini, ikut terkirim hanya jika dicentang.
+            const versi = document.createElement('input');
+            versi.type = 'hidden';
+            versi.name = `versi_menu[${tawaran.menu.id}]`;
+            versi.value = versiMenuLama[tawaran.menu.id] ?? tawaran.menu.versi;
+
+            const isi = document.createElement('span');
+            isi.className = 'isi-baris';
+            const nama = document.createElement('strong');
+            nama.textContent = tawaran.menu.nama;
+            const daftar = document.createElement('ul');
+            daftar.className = 'daftar-perubahan';
+            tawaran.cocok.forEach((ubah) => {
+                const butir = document.createElement('li');
+                butir.textContent = teksPerubahan(ubah);
+                if (ubah.jenis === 'diganti') butir.className = 'teks-diganti';
+                daftar.append(butir);
+            });
+            isi.append(nama, daftar);
+
+            if (!tawaran.bisa) {
+                const dihapus = tawaran.cocok.find((ubah) => ubah.jenis === 'dihapus');
+                const alasan = document.createElement('span');
+                alasan.className = 'alasan-nonaktif d-block';
+                alasan.textContent = `Tidak bisa ikut: ${namaBahan(dihapus ? dihapus.bahan : '')} satu-satunya bahan di menu ini. Setiap menu wajib punya minimal satu bahan.`;
+                isi.append(alasan);
+                label.append(kotak, versi, isi);
+            } else {
+                const dampak = document.createElement('span');
+                dampak.className = 'dampak-modal';
+                const [baris1, baris2] = teksDampakModal(tawaran);
+                const atas = document.createElement('span');
+                atas.textContent = baris1;
+                const bawah = document.createElement('span');
+                bawah.className = 'small';
+                bawah.style.color = 'var(--teks-muted)';
+                bawah.textContent = baris2;
+                dampak.append(atas, bawah);
+                label.append(kotak, versi, isi, dampak);
+            }
+            return label;
+        }
+
+        // Tombol Simpan, tautan biru, tombol Centang semua, dan versi yang terkirim, sesuai centang saat ini.
+        function perbaruiTombolSimpan() {
+            const semuaLabel = [...daftarUbahJuga.querySelectorAll('.baris-ubah-juga')];
+            const dicentang = semuaLabel.filter((label) => label.querySelector('input[type=checkbox]').checked);
+            semuaLabel.forEach((label) => {
+                label.querySelector('input[type=hidden]').disabled = !label.querySelector('input[type=checkbox]').checked;
+            });
+
+            const bisaDicentang = [...daftarUbahJuga.querySelectorAll('input[type=checkbox]:not(:disabled)')];
+            const semuaTercentang = bisaDicentang.length > 0 && bisaDicentang.every((kotak) => kotak.checked);
+            tombolCentangSemua.disabled = bisaDicentang.length === 0;
+            tombolCentangSemua.textContent = semuaTercentang ? 'Hapus semua centang' : 'Centang semua';
+
+            // Tautan "Lihat pilihannya": panel tampil tetapi belum ada yang dicentang.
+            const hasil = hasilUbahJuga;
+            if (hasil && dicentang.length === 0) {
+                const n = hasil.tawaran.length;
+                const satuUbahAtauHapus = hasil.jumlahPerubahan === 1 && Object.keys(hasil.perubahan.ditambah).length === 0;
+                const idBahan = Object.keys(hasil.perubahan.diubah)[0] || Object.keys(hasil.perubahan.dihapus)[0];
+                const lihat = document.createElement('span');
+                lihat.className = 'lihat';
+                lihat.textContent = 'Lihat pilihannya';
+                tautanUbahJuga.replaceChildren(
+                    satuUbahAtauHapus
+                        ? `${namaBahan(idBahan)} yang sama juga dipakai di ${n} menu lain. `
+                        : `Perubahan ini juga bisa diterapkan ke ${n} menu lain. `,
+                    lihat);
+                tautanUbahJuga.hidden = false;
+            } else {
+                tautanUbahJuga.hidden = true;
+            }
+
+            // "Simpan N menu" (termasuk menu ini) dan daftar nama yang akan disimpan.
+            if (dicentang.length > 0) {
+                const namaIni = ambil('nama').value.trim() || namaMenuIni;
+                const namaLain = dicentang.map((label) => label.querySelector('strong').textContent);
+                tombolSimpan.textContent = `Simpan ${dicentang.length + 1} menu`;
+                teksYangDisimpan.textContent = `Yang akan disimpan: ${[namaIni, ...namaLain].join(', ')}.`;
+                teksYangDisimpan.hidden = false;
+            } else {
+                tombolSimpan.textContent = labelSimpanAsli;
+                teksYangDisimpan.hidden = true;
+            }
+        }
+
+        // Dipanggil setiap kali formulir berubah. Panel digambar ulang hanya jika isinya berubah.
+        // Centang dipertahankan hanya untuk baris yang isinya sama persis; baris baru selalu kosong.
+        function perbaruiUbahJuga() {
+            const hasil = hitungTawaran();
+            hasilUbahJuga = hasil;
+            const kunci = hasil ? JSON.stringify([hasil.perubahan, hasil.tawaran.map((t) => [t.menu.id, t.bisa, t.cocok])]) : '';
+
+            if (kunci !== kunciPanel) {
+                kunciPanel = kunci;
+                const centangSebelumnya = new Map([...daftarUbahJuga.querySelectorAll('.baris-ubah-juga')]
+                    .map((label) => [label.dataset.kunci, label.querySelector('input[type=checkbox]').checked]));
+                daftarUbahJuga.replaceChildren();
+                panelUbahJuga.hidden = !hasil;
+
+                if (hasil) {
+                    ambil('kalimat-ubah-juga').textContent = kalimatPembuka(hasil);
+                    hasil.tawaran.forEach((tawaran) => {
+                        const kunciBaris = JSON.stringify([tawaran.menu.id, tawaran.bisa, tawaran.cocok]);
+                        const tercentang = centangLama
+                            ? centangLama.includes(tawaran.menu.id)
+                            : centangSebelumnya.get(kunciBaris) === true;
+                        daftarUbahJuga.append(buatBarisPanel(tawaran, kunciBaris, tercentang));
+                    });
+                }
+            }
+            centangLama = null;   // centang lama hanya dipulihkan saat halaman pertama kali dibuka
+            perbaruiTombolSimpan();
+        }
+
+        daftarUbahJuga.addEventListener('change', perbaruiTombolSimpan);
+        ambil('nama').addEventListener('input', perbaruiTombolSimpan);
+
+        // Centang semua / Hapus semua centang (menu yang tidak bisa ikut tetap tidak tercentang).
+        tombolCentangSemua.addEventListener('click', () => {
+            const bisaDicentang = [...daftarUbahJuga.querySelectorAll('input[type=checkbox]:not(:disabled)')];
+            const centang = !bisaDicentang.every((kotak) => kotak.checked);
+            bisaDicentang.forEach((kotak) => { kotak.checked = centang; });
+            perbaruiTombolSimpan();
+        });
+
+        // Tautan "Lihat pilihannya": gulir ke panel lalu fokus ke kotak centang pertama.
+        tautanUbahJuga.addEventListener('click', (event) => {
+            event.preventDefault();
+            panelUbahJuga.scrollIntoView({ block: 'start' });
+            const pertama = daftarUbahJuga.querySelector('input[type=checkbox]:not(:disabled)');
+            if (pertama) pertama.focus({ preventScroll: true });
+        });
+@else
+        // Halaman Tambah tidak punya panel menu lain.
+        function perbaruiUbahJuga() {}
 @endif
 
         // ===== Simpan =====

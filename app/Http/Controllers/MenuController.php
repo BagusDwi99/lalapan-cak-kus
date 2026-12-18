@@ -122,6 +122,16 @@ class MenuController extends Controller
         $modal = $menu->hitungHppPerPorsi();
         $untung = (float) $menu->harga_jual - $modal;
 
+        // Untuk panel "Ubah juga di menu lain?": resep asli menu ini saat halaman dibuka, versinya,
+        // dan resep serta versi setiap menu LAIN. Browser hanya memakai data ini untuk menampilkan panel;
+        // yang disimpan tetap diputuskan ulang di update().
+        $menuLain = Menu::with('bahanBaku')->whereKeyNot($menu->id)->orderBy('nama')->get()->map(fn ($lain) => [
+            'id' => $lain->id,
+            'nama' => $lain->nama,
+            'resep' => $this->barisResep($lain->petaResep()),
+            'versi' => $lain->versiResep(),
+        ])->values();
+
         return view('menu.edit', [
             'menu' => $menu,
             'komposisi' => $komposisi,
@@ -132,6 +142,9 @@ class MenuController extends Controller
                 'untung' => $untung,
                 'persen' => Menu::hitungPersenUntung($untung, (float) $menu->harga_jual),
             ],
+            'resepAsli' => $this->barisResep($menu->petaResep()),
+            'versiResep' => $menu->versiResep(),
+            'menuLain' => $menuLain,
         ]);
     }
 
