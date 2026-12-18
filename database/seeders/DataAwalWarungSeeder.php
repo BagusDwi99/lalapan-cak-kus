@@ -46,19 +46,25 @@ class DataAwalWarungSeeder extends Seeder
         'Kacang Panjang' => ['kg', 1],
         'Sawi Hijau' => ['kg', 0.5],
         'Margarin' => ['kg', 0.3],
-        // Bahan sambal lalapan.
-        'Cabai Rawit Merah' => ['gram', 450],
+        // Bahan sambal (lalapan, soto, dan bakso), kuah, dan bawang goreng.
+        'Cabai Rawit Merah' => ['gram', 650],
         'Cabai Merah Besar' => ['gram', 300],
         'Tomat' => ['gram', 750],
-        'Bawang Merah' => ['gram', 300],
-        'Bawang Putih' => ['gram', 150],
+        'Bawang Merah' => ['gram', 900],
+        'Bawang Putih' => ['gram', 700],
         'Terasi' => ['gram', 45],
+        // Pelengkap soto dan bakso.
+        'Seledri' => ['ikat', 3],
+        'Kerupuk Udang' => ['gram', 200],
     ];
 
     // Menu: 'Nama' => [kategori, harga jual, resep ['Nama Bahan' => jumlah per porsi]].
     // Kategori memakai nilai kolom menu.kategori: 'utama' atau 'tambahan'.
     // Takaran sudah dibulatkan ke bawah dengan sengaja oleh pemilik warung; jangan dibulatkan ulang.
     // Takaran sambal di keempat menu lalapan dihitung dari hasil jadi 300 porsi per kali masak.
+    // Takaran bawang di soto dan bakso adalah jumlah dari sambal, kuah, dan bawang goreng. Dihitung dari porsi
+    // hasil jadi: sambal soto-bakso 110 porsi, kuah 55 porsi, bawang merah goreng 55 porsi, bawang putih goreng
+    // 46 porsi, seledri 17 porsi per ikat, kerupuk 125 porsi per kg.
     private const MENU = [
         'Lalapan Ayam' => ['utama', 15000, [
             'Ayam' => 0.2, 'Minyak Goreng' => 0.043, 'Timun' => 0.028, 'Kol' => 0.025, 'Kemangi' => 0.015, 'Kacang Panjang' => 0.025,
@@ -85,9 +91,13 @@ class DataAwalWarungSeeder extends Seeder
         ]],
         'Soto Ayam' => ['utama', 13000, [
             'Ayam Soto' => 0.076, 'Bihun' => 0.083, 'Kol' => 0.033,
+            'Cabai Rawit Merah' => 3.363, 'Bawang Putih' => 16.233, 'Bawang Merah' => 2.727,
+            'Seledri' => 0.058, 'Kerupuk Udang' => 8,
         ]],
         'Bakso Sapi' => ['utama', 13000, [
             'Adonan Bakso' => 47.619, 'Bihun' => 0.083, 'Kol' => 0.033,
+            'Cabai Rawit Merah' => 3.363, 'Bawang Putih' => 5.363, 'Bawang Merah' => 18.181,
+            'Seledri' => 0.058,
         ]],
         'Nasi Putih' => ['tambahan', 5000, [
             'Beras' => 0.125,
