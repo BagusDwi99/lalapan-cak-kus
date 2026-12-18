@@ -272,6 +272,21 @@ Pakai istilah ini persis, jangan diganti sinonim:
 - Bahan Baku: kolom Status berlencana Aman (hijau), Menipis (merah), Habis (merah tua); latar baris merah tetap.
   Subjudul "N bahan baku: M perlu segera dibeli" (M = stok <= stok minimum, termasuk habis).
 
+## Salin resep dan "Ubah juga di menu lain?" (formulir menu)
+- Tambah Menu: pilihan "Salin resep dari menu yang sudah ada" (semua menu urut nama, menu tidak dijual diberi
+  " (tidak dijual)") hanya mengisi tabel komposisi di browser. Tabel berisi: kotak kuning dengan Ya, ganti / Batal
+  (tanpa confirm()). Menu asal tidak berubah, tidak ada rute baru.
+- Ubah Menu: versi resep (Menu::versiResep(), sha1 baris "id:jumlah" 3 desimal urut bahan_baku_id, dihitung dari
+  NILAI angka lewat Menu::teksJumlah) dikirim sebagai versi_resep. Versi berbeda saat simpan = resep sudah diubah
+  dari halaman lain, ditolak ("Perubahan belum disimpan. ...").
+- Aturan pembanding ACUAN UTAMA di model Menu (perubahanResep, terapkanKeMenuLain); JavaScript di _form hanya
+  menirunya untuk panel. DIUBAH/DIHAPUS bahan X cocok jika menu lain memakai X dengan jumlah lama yang sama.
+  DITAMBAH Y cocok jika menu lain punya minimal satu baris sama persis dengan baris asli yang tidak berubah
+  (sudah memakai Y jumlah sama: tidak berlaku; jumlah lain: diganti). Hasil tanpa bahan: tidak bisa ikut.
+- MenuController::update dalam SATU DB::transaction: kunci baris resep (lockForUpdate), cek versi menu ini dan
+  setiap menu samakan[] (versi_menu[id]), hitung perubahan sendiri di server, tolak menu yang tidak cocok atau
+  menjadi tanpa bahan (tidak ada yang tersimpan sebagian). Resep tidak berubah: samakan diabaikan.
+
 ## Laporan
 - Satu halaman /laporan dengan tiga tab: Penjualan, Persediaan, Laba Rugi. Tab aktif disimpan
   di alamat (?tab=penjualan|persediaan|laba-rugi). Alamat lama /laba-rugi dialihkan ke
