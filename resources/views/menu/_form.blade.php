@@ -17,6 +17,11 @@
     // Menu lain yang tadi dicentang, supaya centangnya kembali setelah validasi gagal.
     $samakanLama = array_values(array_map('intval', array_filter((array) old('samakan', []), 'is_numeric')));
 
+    // Pesan galat versi resep dan menu lain yang dicentang (tidak punya kolom sendiri, jadi tampil di atas formulir).
+    $galatResep = collect(['versi_resep', 'samakan', 'samakan.*', 'versi_menu', 'versi_menu.*'])
+        ->flatMap(fn ($kunci) => \Illuminate\Support\Arr::flatten($errors->get($kunci)))
+        ->unique()->values();
+
     // Harga jual awal: isian sebelumnya (teks asli, contoh "13.000") atau dari basis data dengan titik ribuan.
     $hargaAwal = old('harga_jual', $menu->exists ? number_format((float) $menu->harga_jual, 0, ',', '.') : '');
 
@@ -119,6 +124,15 @@
     $tidakUntungAwal = $awal && $awal['untung'] <= 0;
 @endphp
 
+@if ($galatResep->isNotEmpty())
+    {{-- tabindex="-1": kotak bisa diberi fokus oleh JavaScript saat halaman kembali, tanpa masuk urutan Tab --}}
+    <div class="alert alert-danger" role="alert" id="galat-resep" tabindex="-1" style="max-width: 1180px;">
+        @foreach ($galatResep as $pesan)
+            <p class="mb-0">{{ $pesan }}</p>
+        @endforeach
+    </div>
+@endif
+
 @if ($modeUbahJuga)
     {{-- Versi resep saat halaman dibuka (Menu::versiResep()). Jika resep sudah diubah dari halaman lain,
          versinya berbeda dan perubahan ditolak. Setelah validasi gagal tetap dipakai versi lama,
@@ -135,7 +149,7 @@
                 <div class="mb-3">
                     <label for="nama" class="form-label">Nama menu</label>
                     <input type="text" id="nama" name="nama" value="{{ old('nama', $menu->nama) }}"
-                           class="form-control @error('nama') is-invalid @enderror" autofocus>
+                           class="form-control @error('nama') is-invalid @enderror" @if ($galatResep->isEmpty()) autofocus @endif>
                     @error('nama')
                         <div class="invalid-feedback">{{ $message }}</div>
                     @enderror
@@ -933,5 +947,13 @@
         const hargaAwal = bacaHarga(kolomHarga.value);
         kolomHarga.value = isNaN(hargaAwal) ? '' : formatRibuan(hargaAwal);
         perbaruiSemua();
+
+        // Pesan bentrok versi atau menu lain (kotak merah di atas formulir): gulir ke kotaknya dan beri fokus,
+        // supaya tidak tersembunyi di atas layar dan langsung dibacakan pembaca layar.
+        const kotakGalatResep = ambil('galat-resep');
+        if (kotakGalatResep) {
+            kotakGalatResep.scrollIntoView({ block: 'start' });
+            kotakGalatResep.focus({ preventScroll: true });
+        }
     })();
 </script>

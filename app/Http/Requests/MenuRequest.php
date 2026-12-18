@@ -49,7 +49,7 @@ class MenuRequest extends FormRequest
 
     public function rules(): array
     {
-        return [
+        $aturan = [
             'nama' => ['required', 'string', 'max:255', Rule::unique('menu', 'nama')->ignore($this->route('menu'))],
             // in: hanya boleh salah satu dari dua pilihan ini.
             'kategori' => ['required', Rule::in(['utama', 'tambahan'])],
@@ -67,6 +67,21 @@ class MenuRequest extends FormRequest
             // Tanpa ini 0,1234 tersimpan 0,123 sehingga modal di formulir berbeda dengan di daftar.
             'komposisi.*.jumlah' => ['required', 'numeric', 'gt:0', 'max:999999', 'decimal:0,3'],
         ];
+
+        // Khusus Ubah Menu (ada {menu} di alamat): versi resep saat halaman dibuka, dan menu lain yang
+        // dicentang di panel "Ubah juga di menu lain?" beserta versi resepnya masing-masing.
+        // Apakah menu yang dicentang benar-benar cocok diperiksa lagi di MenuController::update().
+        $menu = $this->route('menu');
+        if ($menu) {
+            $aturan['versi_resep'] = ['required', 'string'];
+            $aturan['samakan'] = ['nullable', 'array'];
+            // not_in: menu yang sedang diubah tidak boleh ikut dicentang sebagai "menu lain".
+            $aturan['samakan.*'] = ['integer', 'distinct', 'exists:menu,id', Rule::notIn([$menu->id])];
+            $aturan['versi_menu'] = ['nullable', 'array'];
+            $aturan['versi_menu.*'] = ['string'];
+        }
+
+        return $aturan;
     }
 
     public function messages(): array
@@ -87,6 +102,15 @@ class MenuRequest extends FormRequest
             'komposisi.*.bahan_baku_id.exists' => 'Bahan baku tidak ditemukan.',
             'komposisi.*.bahan_baku_id.distinct' => 'Bahan baku ini sudah dipilih di baris lain.',
             'komposisi.*.jumlah.decimal' => 'Jumlah per porsi paling banyak 3 angka di belakang koma.',
+            'versi_resep.required' => 'Perubahan belum disimpan. Muat ulang halaman, lalu ulangi perubahan Anda.',
+            'versi_resep.string' => 'Perubahan belum disimpan. Muat ulang halaman, lalu ulangi perubahan Anda.',
+            'samakan.array' => 'Pilihan menu lain tidak valid. Muat ulang halaman lalu coba lagi.',
+            'samakan.*.integer' => 'Pilihan menu lain tidak valid. Muat ulang halaman lalu coba lagi.',
+            'samakan.*.distinct' => 'Menu lain yang sama tercentang dua kali. Muat ulang halaman lalu coba lagi.',
+            'samakan.*.exists' => 'Menu lain yang dicentang tidak ditemukan. Muat ulang halaman lalu coba lagi.',
+            'samakan.*.not_in' => 'Menu yang sedang diubah tidak bisa dicentang sebagai menu lain.',
+            'versi_menu.array' => 'Pilihan menu lain tidak valid. Muat ulang halaman lalu coba lagi.',
+            'versi_menu.*.string' => 'Pilihan menu lain tidak valid. Muat ulang halaman lalu coba lagi.',
         ];
     }
 
