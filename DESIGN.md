@@ -60,6 +60,8 @@ tanpa bayangan, merah bata hanya untuk peringatan.
 | `--danger` | `#B42318` | Peringatan stok, galat, aksi hapus |
 | `--danger-gelap` | `#8F1B12` | Hover tombol merah, teks kotak galat |
 | `--danger-tipis` | `#FDEEEC` | Latar kotak galat dan baris tabel stok menipis |
+| `--danger-garis` / `--hijau-garis` / `--kuning-garis` | `#F4C7C1` / `#BFDCC8` / `#E8D9A8` | Garis lencana dan kotak status merah, hijau, kuning |
+| `--kuning` / `--kuning-tipis` | `#7A5C18` / `#FDF6E3` | Teks dan latar lencana serta kotak status kuning |
 | `--hijau` / `--hijau-tipis` | `#1E6B3A` / `#E7F4EC` | Kotak berhasil, lencana Tunai |
 | (langsung) | `#F4C7C1` | Garis kotak galat dan tombol hapus |
 | (langsung) | `#3A6F94` | Garis tombol Keluar di sidebar |
@@ -90,6 +92,8 @@ tanpa bayangan, merah bata hanya untuk peringatan.
 | Status hijau (`.lencana-hijau`, garis `#BFDCC8`) | `#E7F4EC` | `#1E6B3A` | "Hari ini belum tutup buku" (Kasir), "Sudah tutup buku" (Transaksi Harian) |
 | Status kuning (`.lencana-kuning`, garis `#E8D9A8`) | `#FDF6E3` | `#7A5C18` | "Hari ini sudah ditutup buku" (Kasir), "Belum tutup buku" (Transaksi Harian) |
 | Tidak dijual (`.lencana-tidak-dijual`) | `#ECE8DF` | `#3E4A55` | Daftar Menu |
+| Tidak terpakai belakangan ini (`.lencana-netral`) | `#ECE8DF` | `#586470` | Kolom "Cukup untuk" di Prediksi (4,95:1) |
+| Kurang dari 1 hari (`.lencana-merah`, garis `#F4C7C1`) | `#FDEEEC` | `#8F1B12` | Kolom "Cukup untuk" di Prediksi |
 | Dijual / Aman (`.lencana-hijau`) | `#E7F4EC` | `#1E6B3A` | Kolom Status di Menu dan Bahan Baku |
 | Menipis (`.lencana-menipis`) | `#B42318` | putih | Kolom Status Bahan Baku |
 | Habis (`.lencana-habis`) | `#8F1B12` | putih | Kolom Status Bahan Baku |
@@ -139,10 +143,12 @@ Kepala kartu menulis tanggal tertinggi singkat, contoh "Tertinggi Rp57.000 (21 N
 | Laporan: tab aktif `--primary` di `--page-bg` (teks dan garis bawah 3px) / tab lain `--teks-muted` di `--page-bg` | 6,43:1 / 5,55:1 |
 | Laporan: laba bersih `--hijau` di `--hijau-tipis` / rugi `--teks` di `--page-bg` / lencana Untung (`--hijau` di `--hijau-tipis`) | 5,76:1 / 15,03:1 / 5,76:1 |
 | Prediksi: kotak MAPE terpilih `--teks` / `--teks-muted` di `--primary-tipis` / lencana Terpilih putih di `--primary` | 14,22:1 / 5,25:1 / 7,00:1 |
-| Prediksi: lencana metode `--primary` di `--primary-tipis` / lencana Tidak perlu `--hijau` di `--hijau-tipis` | 6,08:1 / 5,76:1 |
+| Prediksi: lencana metode `--primary` di `--primary-tipis` / lencana Belum perlu `--hijau` di `--hijau-tipis` | 6,08:1 / 5,76:1 |
+| Prediksi: kotak dan lencana status merah / kuning / hijau; keterangan `--teks` di ketiga latar | 7,98:1 / 5,77:1 / 5,76:1; 14,52:1 / 15,18:1 / 14,47:1 |
+| Prediksi: baris harus dibeli (`#FEF7F6`): `--teks` / tautan `--primary` / `--teks-muted` | 15,48:1 / 6,62:1 / 5,72:1 |
 | Bahan Baku: lencana Menipis (putih di `--danger`) / Habis (putih di `--danger-gelap`) / angka stok menipis `--danger` di putih | 6,57:1 / 9,00:1 / 6,57:1 |
 | Menu: untung negatif `--danger` di putih / pita di bawah modal (kotak galat) | 6,57:1 / 7,98:1 |
-| Tombol jenis biaya: terpilih `--primary` di `--primary-tipis` / lain `--teks` di `--latar-segmen` | 6,08:1 / 13,40:1 |
+| Kartu jenis biaya terpilih: `--teks` / `--teks-muted` di `--primary-tipis`; kartu lain `--teks-muted` di putih; garis putus-putus `--garis-input` | 14,22:1 / 5,25:1; 6,05:1; 3,65:1 |
 | Isian terkunci `--teks` di `--page-bg` / pembanding total biaya `--teks-muted` di `--page-bg` | 15,03:1 / 5,55:1 |
 | Cari bahan: stok `--teks-muted` di putih / di pilihan disorot `--primary-tipis` | 6,05:1 / 5,25:1 |
 | Menu, panel Ubah juga: judul `--teks` di `--primary-tipis` / baris nonaktif `--teks` di `--latar-segmen` / "Sudah memakai ... diganti" `#7A5C18` di putih / tautan Lihat pilihannya `--primary` di `--primary-tipis` | 14,22:1 / 13,40:1 / 6,23:1 / 6,08:1 |
@@ -430,3 +436,10 @@ Satu baris per keputusan tampilan baru, dengan alasannya.
 - 2026-12-17: Tambah Menu: "Salin resep dari menu yang sudah ada" berupa select biasa di atas tabel komposisi; jika tabel sudah berisi, konfirmasi memakai kotak kuning (alert-warning) dengan tombol Ya, ganti dan Batal di halaman, bukan confirm(), supaya bisa dibaca dan dipakai dengan keyboard. Hasil salin diberi kotak biru (alert-info) role=status.
 - 2026-12-17: Ubah Menu: panel "Ubah juga di menu lain?" di bawah kartu Komposisi, bergaris `--biru-awan` dan berkepala `--primary-tipis` seperti kotak informasi, karena sifatnya tawaran, bukan peringatan. Setiap menu satu <label> minimal 44px yang membungkus kotak centang (seluruh baris bisa diklik); semua kotak kosong saat panel muncul supaya tidak ada menu lain yang berubah tanpa dipilih. Menu yang tidak bisa ikut berlatar `--latar-segmen` dengan alasan tertulis, bukan warna saja. Takaran kg dan liter ditulis gram dan ml supaya mudah dibandingkan.
 - 2026-12-17: Tombol Simpan menjadi "Simpan N menu" dengan daftar "Yang akan disimpan" di bawahnya jika ada menu lain dicentang, supaya jumlah menu yang berubah terlihat sebelum menekan tombol.
+- 2026-12-19: Jenis biaya dipilih lewat empat kartu berisi radio asli dengan contoh isinya (menggantikan tiga tombol bersegmen), supaya pemilik langsung tahu belanjaannya masuk jenis mana. Tidak ada jenis terpilih di awal, supaya biaya tidak tercatat sebagai Gas karena lupa memilih; sebelum memilih tampil kotak bergaris putus-putus. Isian per jenis ditampilkan lewat CSS `:has`, jadi `noscript` tidak diperlukan.
+- 2026-12-19: Tombol simpan biaya menyebut jenisnya ("Simpan bumbu dan pelengkap") sebagai pemeriksaan terakhir sebelum menyimpan; nama bumbu yang pernah dicatat menjadi tombol garis kecil tepat di bawah kolomnya karena belanja bumbu berulang hampir setiap hari.
+- 2026-12-19: Bulan sesudah bulan berjalan tidak ada di pilihan bulan Biaya Operasional, menggantikan kalimat yang menjelaskan mengapa tidak bisa dipilih.
+- 2026-12-19: Prediksi: tiga kotak jumlah bahan (merah, kuning, hijau) di atas tabel menjawab "apa yang harus dibeli hari ini" sebelum angka rinci; setiap kotak dan lencana selalu bertulisan, jadi tidak bergantung pada warna. Latar baris yang harus dibeli memakai setengah `--danger-tipis` supaya lencana merah di atasnya tetap terlihat.
+- 2026-12-19: Tabel Prediksi diurutkan dari bahan yang paling cepat habis, bukan dari jumlah beli terbanyak, karena jumlah dengan satuan berbeda (kg dan potong) tidak bisa dibandingkan. "Tidak perlu" menjadi "Belum perlu" karena bahan itu tetap akan dibeli nanti.
+- 2026-12-19: Peringatan di tab Laba Rugi hanya melihat biaya bulanan, karena bumbu dicatat hampir setiap hari sehingga peringatan lama selalu hilang di awal bulan walaupun listrik dan gaji belum dicatat.
+- 2026-12-20: Bahan dengan prediksi 0 memakai lencana abu-abu netral dan tidak masuk kotak "Aman", karena stoknya bisa saja habis; jumlahnya ditulis sebagai baris kecil di bawah kotak.

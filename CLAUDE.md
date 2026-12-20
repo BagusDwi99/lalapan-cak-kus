@@ -47,7 +47,7 @@ Objek penelitian: Warung Lalapan Cak Kus, Ketewel, Sukawati, Gianyar.
 6. transaksi — tanggal, total, metode_pembayaran (tunai/qris, default tunai),
    uang_diterima (hanya tunai, null untuk QRIS), user_id
 7. detail_transaksi — transaksi_id, menu_id, jumlah, harga_jual, hpp, laba_kotor
-8. biaya_operasional — nama, jenis (bulanan/gas/tak_terduga, default bulanan), jumlah,
+8. biaya_operasional — nama, jenis (bulanan/gas/tak_terduga/bumbu, default bulanan), jumlah,
    jumlah_tabung (hanya gas, nullable), tanggal (tanggal bayar sebenarnya; dulu kolom periode)
 9. prediksi — bahan_baku_id, tanggal, periode_n, metode (SMA/WMA),
    nilai_prediksi, nilai_aktual, ape
@@ -181,12 +181,19 @@ Pakai istilah ini persis, jangan diganti sinonim:
   tidak menaikkan angka menjadi 4. Nilai negatif menjadi 0. Dipakai di Prediksi, Dashboard (disarankan beli),
   dan Rekomendasi belanja di Tambah Barang Masuk (tombol Pakai). Aturan lama (kg dan liter satu desimal) sudah tidak dipakai.
 - Tampilan Prediksi (tahap 5): subjudul "Perkiraan pemakaian besok/hari ini dari N hari penjualan terakhir
-  (8 Okt sampai 21 Nov 2026)" (tanggal singkat, dari jendela yang sama); tabel kebutuhan semua bahan (stok sekarang,
-  prediksi, metode, perlu dibeli; 0 = lencana hijau "Tidak perlu"); kartu "Rincian per bahan" dengan pilih bahan dan
+  (8 Okt sampai 21 Nov 2026)" (tanggal singkat, dari jendela yang sama); tiga kotak jumlah bahan (merah Harus dibeli
+  hari ini, kuning Hampir habis, hijau Aman); tabel kebutuhan semua bahan (stok sekarang, prediksi, metode, cukup untuk,
+  perlu dibeli; 0 = lencana hijau "Belum perlu"; Dashboard tetap menulis "Tidak perlu"); kartu "Rincian per bahan" dengan pilih bahan dan
   Hitung Prediksi (menyimpan ke tabel prediksi; melihat rincian tanpa menyimpan lewat ?bahan_baku_id=), tiga kartu
   kecil, grafik aktual/SMA/WMA dengan legenda di bawah, dua kotak MAPE (terpilih bergaris --primary, lencana
   "Terpilih"), satu kalimat kesimpulan berkategori Lewis, tabel perbandingan dan Rincian hitung (APE).
   Data belum cukup = kotak informasi biru.
+- Cukup untuk (PrediksiService::ketahananStok) = stok / prediksi per hari, dibulatkan ke BAWAH, dihitung dengan bilangan
+  bulat perseribuan (0,3 / 0,1 harus 3, bukan 2). Status: beli jika perlu dibeli > 0; hampir jika cukup kurang dari 2 hari;
+  aman jika 2 hari atau lebih; tidak_terpakai jika prediksi 0 (lencana abu-abu "Tidak terpakai belakangan ini", atau
+  "Stok habis, tidak terpakai belakangan ini" jika stok 0). tidak_terpakai dan data belum cukup TIDAK dihitung di tiga
+  kotak, hanya ditulis sebagai baris kecil di bawahnya. Urutan tabel: beli, hampir, aman, tidak_terpakai, data belum
+  cukup; di dalam status yang sama stok / prediksi terkecil, lalu nama. Rumus perlu dibeli tidak terpengaruh.
 
 ## Transaksi Harian dan tutup buku
 - Halaman /transaksi-harian menggabungkan riwayat transaksi dan tutup buku. Alamat lama
@@ -221,12 +228,17 @@ Pakai istilah ini persis, jangan diganti sinonim:
 
 ## Biaya operasional
 - Satu baris = satu kali bayar, dicatat pada TANGGAL BAYAR sebenarnya (migration 2026_11_22_000020).
-  Tiga jenis (BiayaOperasional::JENIS):
+  Empat jenis. BiayaOperasional::JENIS adalah SATU-SATUNYA daftar jenis: urutannya (gas, bumbu, bulanan, tak_terduga)
+  = urutan kartu formulir, kelompok daftar biaya, dan rincian Laba Rugi. Jangan menulis ulang daftar jenis di tempat lain.
   - bulanan: sewa, listrik, air, gaji. Satu nama hanya SEKALI dalam satu bulan (bulan dari tanggal bayar,
     tidak peka huruf besar/kecil). Dijaga BiayaOperasionalRequest saja; tidak ada indeks unik di basis data
-    (indeks unik nama + periode dari migration 000019 sudah dilepas). Ditolak dengan pesan berisi tanggal dan
+    (indeks unik nama + periode dari migration 000019 sudah dilepas). Pengingat dan peringatan "belum dicatat"
+    hanya untuk jenis ini. Ditolak dengan pesan berisi tanggal dan
     jumlah yang sudah tercatat, plus tautan ubah.
   - gas: nama otomatis "Gas LPG", jumlah_tabung wajib 1 sampai 20. Boleh berkali-kali, juga di hari yang sama.
+  - bumbu ("Bumbu dan pelengkap", migration 2026_12_19_000021): bumbu, rempah, kaldu, gula, saos yang TIDAK dicatat
+    sebagai bahan baku. Nama ("Yang dibeli") wajib, boleh berkali-kali dengan nama yang sama. Bahan yang ada di
+    Bahan Baku (cabai, bawang, tomat) dicatat di Barang Masuk, bukan di sini, supaya tidak terhitung dua kali.
   - tak_terduga: nama barang/keperluan wajib (Sapu, Perbaikan kompor). Boleh berkali-kali.
 - Semua jenis: tanggal wajib dan tidak boleh melewati hari ini (tanggal lampau boleh); jumlah > 0.
 - Nama di data lama: Sewa Tempat, Listrik, Gas LPG, Air, Gaji Karyawan. Data "Gaji Karyawan" di basis data
@@ -237,18 +249,20 @@ Pakai istilah ini persis, jangan diganti sinonim:
   dicatat"; semua tercatat "N tabung". Tidak pernah "0 tabung". Dipakai di halaman Tambah, daftar, dan Laba Rugi.
 - SATU halaman /biaya-operasional dengan SATU formulir (halaman Tambah lama sudah dihapus;
   /biaya-operasional/create dialihkan ke /biaya-operasional?bulan=&tahun= yang sama):
-  - Pemilih bulan dan tahun, selalu satu bulan (tanpa "Semua bulan"), bawaan dan paling lambat bulan berjalan.
-  - Kotak "Tambah Biaya": pilih jenis lewat tiga tombol besar 48px dengan aria-pressed (Gas | Bulanan | Tak terduga,
-    bawaan Gas; nilai dikirim lewat isian tersembunyi "jenis"; tanpa JavaScript tiga radio di dalam noscript),
-    isian berganti sesuai jenis, satu tombol Simpan. Isian bernama gas[...], bulanan[...], tak_terduga[...]
-    supaya bisa dikirim tanpa JavaScript (ketiga kelompok tampil); BiayaOperasionalRequest::prepareForValidation()
-    hanya memakai kelompok jenis yang dipilih. Bulanan: pilihan nama berisi biaya bulanan bulan sumber (bulan
+  - Pemilih bulan dan tahun, selalu satu bulan (tanpa "Semua bulan"), bawaan dan paling lambat bulan berjalan
+    (partials/pilih_periode dengan sampaiBulanIni: bulan dan tahun sesudahnya tidak ada di pilihan).
+  - Kotak "Tambah Biaya": pilih jenis lewat empat kartu berisi radio asli di dalam label. Saat dibuka TIDAK ada jenis
+    terpilih (kotak putus-putus "Pilih jenis biaya dulu. ..."), kecuali sesudah validasi gagal (old) atau dari tautan
+    pengingat (?jenis=bulanan&nama=...). Isian per jenis ditampilkan CSS (:has), jadi tanpa JavaScript tetap bekerja.
+    Tulisan tombol simpan mengikuti jenis. Tanpa jenis: "Pilih jenis biaya dulu." (satu pesan saja).
+    Isian bernama gas[...], bumbu[...], bulanan[...], tak_terduga[...]; BiayaOperasionalRequest::prepareForValidation()
+    hanya memakai kelompok jenis yang dipilih. Bumbu: tombol "Pernah dicatat:" berisi 6 nama berbeda terbaru. Bulanan: pilihan nama berisi biaya bulanan bulan sumber (bulan
     sebelumnya, atau bulan terakhir yang punya) yang BELUM dicatat, jumlah terisi dari bulan sumber, plus
     "Biaya bulanan baru..." (BiayaOperasionalRequest::NAMA_BARU) yang memakai kolom nama baru.
   - Galat: jenis yang dipilih tetap terbuka, isian lama tetap, pesan di bawah kolomnya. Berhasil: kembali ke bulan
-    yang sama, jenis terakhir tetap terpilih (session jenisTerakhir), isian kosong.
+    yang sama, formulir kosong tanpa jenis terpilih.
   - Di bawahnya daftar biaya bulan itu: pengingat "Belum dicatat: ..." (nama berupa tombol garis kecil, memilih Bulanan
-    dengan nama itu; tanpa JavaScript lewat ?jenis=bulanan&nama=...), tiga kelompok berjudul dengan subtotal di kanan
+    dengan nama itu; tanpa JavaScript lewat ?jenis=bulanan&nama=...), satu kelompok per jenis dengan subtotal di kanan
     (gas ditambah total tabung), baris berisi nama, tanggal (gas: jumlah tabung), jumlah tebal, tombol kecil Ubah dan
     Hapus, lalu kotak total bulan berlatar --page-bg dengan "naik/turun Rp... dari [bulan]".
   - Fitur "Salin dari bulan lalu" dan "nama sama digabung" sudah dihapus.
@@ -303,10 +317,10 @@ Pakai istilah ini persis, jangan diganti sinonim:
   lalu laporan bertingkat (lebar maksimal 680px): Penjualan, HPP (minus), Laba kotor, biaya per kelompok menjorok,
   Total biaya operasional (minus), kotak Laba bersih (hijau jika untung; rugi: warna teks biasa dengan minus dan
   lencana kuning "Rugi", bukan merah; "Rugi Bersih" tanpa minus sudah tidak dipakai sejak tahap 5); keterangan bulan
-  berjalan; peringatan jika bulan itu belum punya biaya operasional; kolom pembanding bulan
+  berjalan; peringatan jika bulan itu belum punya biaya jenis BULANAN (gas atau bumbu saja tidak menghilangkannya); kolom pembanding bulan
   sebelumnya (tidak tampil jika bulan sebelumnya tanpa transaksi dan tanpa biaya).
   Biaya bulan itu = semua biaya dengan tanggal bayar di dalam bulan tersebut, ditampilkan per kelompok:
-  bulanan per nama, gas satu baris "Gas LPG (N tabung)" atau "Gas LPG (N tabung + M pembelian belum dicatat)"
+  urutan BiayaOperasional::JENIS, bulanan dan bumbu per nama, gas satu baris "Gas LPG (N tabung)" atau "Gas LPG (N tabung + M pembelian belum dicatat)"
   ("Gas LPG" saja jika semua gas bulan itu tanpa jumlah tabung),
   tak terduga per nama.
 
