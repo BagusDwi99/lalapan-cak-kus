@@ -139,7 +139,44 @@ class LaporanTest extends TestCase
         $this->jual('2026-11-10', 1, 1);
 
         $this->actingAs($this->owner)->get('/laporan?tab=laba-rugi&bulan=11&tahun=2026')->assertOk()
-            ->assertSee('Biaya operasional November 2026 belum dicatat, sehingga laba bersih belum mencerminkan keadaan sebenarnya.')
+            ->assertSee('Biaya bulanan November 2026 belum dicatat, sehingga laba bersih belum mencerminkan keadaan sebenarnya.')
             ->assertSee('/biaya-operasional?bulan=11&amp;tahun=2026', false);
+    }
+
+    // Peringatan hanya melihat jenis bulanan: biaya bumbu saja belum cukup, satu biaya bulanan menghilangkannya.
+    public function test_peringatan_biaya_bulanan_muncul_jika_hanya_ada_bumbu(): void
+    {
+        $peringatan = 'Biaya bulanan November 2026 belum dicatat, sehingga laba bersih belum mencerminkan keadaan sebenarnya.';
+        BiayaOperasional::create(['nama' => 'Bumbu rawon', 'jumlah' => 35000, 'jenis' => 'bumbu', 'tanggal' => '2026-11-10']);
+        $this->actingAs($this->owner)->get('/laporan?tab=laba-rugi&bulan=11&tahun=2026')->assertOk()->assertSee($peringatan);
+
+        BiayaOperasional::create(['nama' => 'Listrik', 'jumlah' => 450000, 'jenis' => 'bulanan', 'tanggal' => '2026-11-12']);
+        $this->get('/laporan?tab=laba-rugi&bulan=11&tahun=2026')->assertOk()->assertDontSee($peringatan);
+    }
+
+    // Semua jenis di BiayaOperasional::JENIS harus muncul di rincian. Daftar jenisnya diambil dari JENIS,
+    // jadi tes ini gagal jika kelak ada jenis baru yang tidak ikut dirinci.
+    public function test_jumlah_rincian_per_jenis_sama_dengan_total_biaya(): void
+    {
+        $no = 0;
+        foreach (array_keys(BiayaOperasional::JENIS) as $jenis) {
+            foreach (['2026-11-03', '2026-11-04', '2026-10-05'] as $tanggal) {
+                BiayaOperasional::create(['nama' => $jenis === 'gas' ? 'Gas LPG' : "Biaya {$jenis}", 'jumlah' => 1000 * 2 ** $no++,
+                    'jumlah_tabung' => $jenis === 'gas' ? 1 : null, 'jenis' => $jenis, 'tanggal' => $tanggal]);
+            }
+        }
+
+        $labaRugi = $this->actingAs($this->owner)->get('/laporan?tab=laba-rugi&bulan=11&tahun=2026')->assertOk()
+            ->assertSeeInOrder(['Gas LPG (2 tabung)', 'Bumbu dan pelengkap', 'Biaya bumbu', 'Biaya bulanan', 'Biaya tak_terduga', 'Total biaya operasional'])
+            ->viewData('labaRugi');
+
+        $this->assertSame(array_values(BiayaOperasional::JENIS), array_column($labaRugi['barisBiaya'], 'judul'));
+        $baris = collect($labaRugi['barisBiaya'])->flatMap(fn ($kelompok) => $kelompok['baris']);
+        foreach (['terpilih' => '2026-11', 'pembanding' => '2026-10'] as $kolom => $bulan) {
+            $total = (float) BiayaOperasional::dalamBulan(Carbon::parse($bulan . '-01'))->sum('jumlah');
+            $this->assertGreaterThan(0, $total);
+            $this->assertEquals($total, $baris->sum($kolom));
+            $this->assertEquals($total, $labaRugi[$kolom]['totalBiaya']);
+        }
     }
 }

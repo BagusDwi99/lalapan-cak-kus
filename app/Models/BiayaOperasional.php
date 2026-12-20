@@ -8,19 +8,22 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 // Model untuk tabel biaya_operasional. Satu baris = satu kali bayar (tanggal bayar sebenarnya).
-// Tiga jenis biaya:
-// - bulanan     : sewa, listrik, air, gaji. Satu nama hanya dicatat sekali dalam sebulan.
+// Empat jenis biaya:
 // - gas         : pembelian Gas LPG, boleh berkali-kali, dengan jumlah tabung.
+// - bumbu       : bumbu dan pelengkap (rempah, kaldu, gula, saos), boleh berkali-kali, juga dengan nama yang sama.
+// - bulanan     : sewa, listrik, air, gaji. Satu nama hanya dicatat sekali dalam sebulan.
 // - tak_terduga : keperluan yang tidak rutin (sapu, perbaikan kompor), boleh berkali-kali.
 // Tidak punya relasi karena tabel ini tidak merujuk dan tidak dirujuk tabel lain.
 class BiayaOperasional extends Model
 {
     protected $table = 'biaya_operasional';
 
-    // Daftar jenis biaya: nilai di basis data => tulisan di layar.
+    // Daftar jenis biaya: nilai di basis data => tulisan di layar. Urutannya = urutan tampil di formulir,
+    // daftar biaya, dan rincian Laporan Laba Rugi. Semua bagian itu memakai daftar ini.
     public const JENIS = [
-        'bulanan' => 'Bulanan',
         'gas' => 'Gas',
+        'bumbu' => 'Bumbu dan pelengkap',
+        'bulanan' => 'Bulanan',
         'tak_terduga' => 'Tak terduga',
     ];
 

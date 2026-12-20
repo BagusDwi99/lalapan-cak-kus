@@ -9,7 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 // Menguji tampilan halaman data tahap 4 tampilan "Biru Laut Lamongan": kolom Status Bahan Baku,
-// pita menu di bawah modal, untung negatif di daftar dan formulir menu, serta tombol jenis Biaya Operasional.
+// pita menu di bawah modal, untung negatif di daftar dan formulir menu, serta kartu jenis Biaya Operasional.
 // Berjalan di SQLite memori (phpunit.xml), bukan di basis data lalapan_cak_kus.
 class HalamanDataTest extends TestCase
 {
@@ -120,11 +120,19 @@ class HalamanDataTest extends TestCase
             ->assertSee('alert alert-danger mt-3 mb-0 d-none', false);
     }
 
-    public function test_tombol_jenis_biaya_memakai_aria_pressed(): void
+    // Empat kartu berisi radio asli di dalam label (bisa dipakai tanpa JavaScript), tanpa jenis terpilih di awal.
+    public function test_jenis_biaya_memakai_empat_kartu_radio(): void
     {
-        $html = preg_replace('/\s+/', ' ', $this->actingAs($this->owner)->get('/biaya-operasional')->assertOk()->getContent());
-        $this->assertStringContainsString('data-jenis="gas" id="tombol-jenis-gas" aria-pressed="true">Gas</button>', $html);
-        $this->assertStringContainsString('data-jenis="bulanan" id="tombol-jenis-bulanan" aria-pressed="false">Bulanan</button>', $html);
-        $this->assertStringContainsString('<input type="hidden" name="jenis" id="isian-jenis" value="gas" disabled>', $html);
+        $halaman = $this->actingAs($this->owner)->get('/biaya-operasional')->assertOk()
+            ->assertSeeInOrder(['Jenis biaya', '(pilih satu)', 'Setiap beli tabung gas.', 'Boleh dicatat setiap hari.',
+                'Sekali sebulan.', 'misalnya perbaikan kompor.', 'Pilih jenis biaya dulu. Isian yang perlu diisi akan muncul di sini.'])
+            ->assertDontSee('Bulan depan belum bisa dipilih');
+        preg_match_all('/<label class="kartu-jenis">\s*<input type="radio"[^>]*name="jenis"[^>]*value="([a-z_]+)"([^>]*)>/s', $halaman->getContent(), $kartu);
+
+        $this->assertSame(['gas', 'bumbu', 'bulanan', 'tak_terduga'], $kartu[1]);
+        foreach ($kartu[2] as $atribut) {
+            $this->assertStringNotContainsString('checked', $atribut);
+        }
+        $this->assertStringContainsString('id="tombol-simpan">Simpan</button>', $halaman->getContent());
     }
 }

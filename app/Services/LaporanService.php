@@ -122,7 +122,7 @@ class LaporanService
             ->sum(DB::raw('hpp * jumlah'));
 
         // 3. Biaya operasional bulan ini: semua biaya yang TANGGAL BAYARNYA di antara tanggal 1 dan akhir bulan
-        //    (bulanan, gas, dan tak terduga). Lihat BiayaOperasional::scopeDalamBulan().
+        //    (semua jenis di BiayaOperasional::JENIS). Lihat BiayaOperasional::scopeDalamBulan().
         $daftarBiaya = BiayaOperasional::dalamBulan($awalBulan)->orderBy('tanggal')->orderBy('id')->get();
 
         // 4. Pembulatan ke rupiah dilakukan SEKALI di akhir, pada angka total yang ditampilkan,

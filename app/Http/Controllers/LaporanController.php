@@ -57,7 +57,7 @@ class LaporanController extends Controller
         // Kolom pembanding hanya tampil jika bulan sebelumnya punya transaksi atau biaya operasional.
         $adaPembanding = $pembanding['transaksiTerakhir'] !== null || $pembanding['daftarBiaya']->isNotEmpty();
 
-        // Baris biaya per kelompok: bulanan per nama, gas satu baris, tak terduga per nama.
+        // Baris biaya per jenis (BiayaOperasional::JENIS): gas satu baris, jenis lain satu baris per nama.
         $barisBiaya = $this->barisBiaya($terpilih['daftarBiaya'], $adaPembanding ? $pembanding['daftarBiaya'] : collect());
 
         return [
@@ -65,6 +65,9 @@ class LaporanController extends Controller
             'pembanding' => $pembanding,
             'adaPembanding' => $adaPembanding,
             'barisBiaya' => $barisBiaya,
+            // Peringatan "Biaya bulanan ... belum dicatat": hanya melihat jenis bulanan (listrik, gaji, sewa),
+            // karena gas atau bumbu yang sudah dicatat belum berarti biaya bulan itu lengkap.
+            'bulananBelumDicatat' => $terpilih['daftarBiaya']->where('jenis', 'bulanan')->isEmpty(),
             'namaBulan' => $awalBulan->locale('id')->translatedFormat('F Y'),
             'namaBulanLalu' => $bulanLalu->locale('id')->translatedFormat('F Y'),
             // Bulan berjalan: penjualan dan biaya bulan ini masih bisa bertambah.
@@ -74,11 +77,11 @@ class LaporanController extends Controller
         ];
     }
 
-    // Menyusun baris biaya tab Laba Rugi, dikelompokkan:
-    // - Bulanan     : satu baris per nama (urut abjad).
-    // - Gas         : satu baris "Gas LPG (N tabung)", atau "Gas LPG (N tabung + M pembelian belum dicatat)" jika
-    //                 sebagian pembelian tanpa jumlah tabung. Jika semuanya tanpa jumlah tabung, "Gas LPG" saja.
-    // - Tak terduga : satu baris per nama (urut abjad).
+    // Menyusun baris biaya tab Laba Rugi: satu kelompok per jenis, isi dan urutannya dari BiayaOperasional::JENIS
+    // (bukan ditulis ulang di sini), supaya jenis baru tidak terlewat dan jumlah rincian = total biaya.
+    // - Gas        : satu baris "Gas LPG (N tabung)", atau "Gas LPG (N tabung + M pembelian belum dicatat)" jika
+    //                sebagian pembelian tanpa jumlah tabung. Jika semuanya tanpa jumlah tabung, "Gas LPG" saja.
+    // - Jenis lain : satu baris per nama (urut abjad).
     // Nama yang sama dijumlahkan dan tidak peka huruf besar/kecil. Nilai null jika tidak dicatat di bulan itu (tampil "-").
     // Hasil: [['judul' => 'Bulanan', 'baris' => [['nama' => ..., 'terpilih' => ..., 'pembanding' => ...], ...]], ...]
     // Kelompok tanpa baris tidak ikut.
@@ -86,38 +89,35 @@ class LaporanController extends Controller
     {
         $kelompok = [];
 
-        foreach (['bulanan' => 'Bulanan', 'tak_terduga' => 'Tak terduga'] as $jenis => $judul) {
-            $terpilih = $biayaTerpilih->where('jenis', $jenis)->groupBy(fn ($b) => mb_strtolower($b->nama));
-            $pembanding = $biayaPembanding->where('jenis', $jenis)->groupBy(fn ($b) => mb_strtolower($b->nama));
+        foreach (BiayaOperasional::JENIS as $jenis => $judul) {
+            // Kunci kelompok baris: nama huruf kecil. Gas selalu satu baris, apa pun tulisan namanya.
+            $kunciBaris = fn ($b) => $jenis === 'gas' ? 'gas' : mb_strtolower($b->nama);
+            $terpilih = $biayaTerpilih->where('jenis', $jenis)->groupBy($kunciBaris);
+            $pembanding = $biayaPembanding->where('jenis', $jenis)->groupBy($kunciBaris);
             $baris = $terpilih->keys()->merge($pembanding->keys())->unique()->sort()->values()
                 ->map(fn ($kunci) => [
-                    'nama' => ($terpilih[$kunci] ?? $pembanding[$kunci])->first()->nama,
+                    'nama' => $jenis === 'gas'
+                        ? $this->namaGas($terpilih[$kunci] ?? collect())
+                        : ($terpilih[$kunci] ?? $pembanding[$kunci])->first()->nama,
                     'terpilih' => isset($terpilih[$kunci]) ? (float) $terpilih[$kunci]->sum('jumlah') : null,
                     'pembanding' => isset($pembanding[$kunci]) ? (float) $pembanding[$kunci]->sum('jumlah') : null,
                 ])->all();
-            $kelompok[$jenis] = ['judul' => $judul, 'baris' => $baris];
+            if ($baris !== []) {
+                $kelompok[] = ['judul' => $judul, 'baris' => $baris];
+            }
         }
 
-        $gasTerpilih = $biayaTerpilih->where('jenis', 'gas');
-        $gasPembanding = $biayaPembanding->where('jenis', 'gas');
-        $barisGas = [];
-        if ($gasTerpilih->isNotEmpty() || $gasPembanding->isNotEmpty()) {
-            // Keterangan tabung bulan terpilih: "(4 tabung)" atau "(4 tabung + 1 pembelian belum dicatat)".
-            // Jika semua pembelian bulan itu tanpa jumlah tabung (atau bulan itu tidak ada gas), ditulis "Gas LPG" saja.
-            $teksTabung = $gasTerpilih->isNotEmpty() ? BiayaOperasional::teksTabung($gasTerpilih) : 'belum dicatat';
-            $barisGas[] = [
-                'nama' => BiayaOperasional::NAMA_GAS . ($teksTabung !== 'belum dicatat' ? " ({$teksTabung})" : ''),
-                'terpilih' => $gasTerpilih->isNotEmpty() ? (float) $gasTerpilih->sum('jumlah') : null,
-                'pembanding' => $gasPembanding->isNotEmpty() ? (float) $gasPembanding->sum('jumlah') : null,
-            ];
-        }
+        return $kelompok;
+    }
 
-        // Urutan tampil: bulanan, gas, tak terduga. Kelompok kosong dibuang.
-        return array_values(array_filter([
-            $kelompok['bulanan'],
-            ['judul' => 'Gas', 'baris' => $barisGas],
-            $kelompok['tak_terduga'],
-        ], fn ($k) => ! empty($k['baris'])));
+    // Nama baris gas dengan keterangan tabung bulan terpilih: "Gas LPG (4 tabung)" atau
+    // "Gas LPG (4 tabung + 1 pembelian belum dicatat)". Jika semua pembelian bulan itu tanpa jumlah tabung
+    // (atau bulan itu tidak ada gas), ditulis "Gas LPG" saja.
+    private function namaGas(\Illuminate\Support\Collection $pembelianGas): string
+    {
+        $teksTabung = BiayaOperasional::teksTabung($pembelianGas);
+
+        return BiayaOperasional::NAMA_GAS . ($teksTabung !== 'belum dicatat' ? " ({$teksTabung})" : '');
     }
 
     // Membaca rentang tanggal dari penyaring.

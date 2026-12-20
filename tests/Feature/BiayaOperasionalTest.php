@@ -10,7 +10,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
-// Menguji aturan pencatatan biaya operasional per jenis (bulanan, gas, tak terduga),
+// Menguji aturan pencatatan biaya operasional per jenis (gas, bumbu, bulanan, tak terduga),
 // penjumlahan biaya per bulan di laba rugi, dan fitur Salin yang sudah dihapus.
 // Berjalan di SQLite memori (phpunit.xml), bukan di basis data lalapan_cak_kus.
 class BiayaOperasionalTest extends TestCase
@@ -118,10 +118,10 @@ class BiayaOperasionalTest extends TestCase
         $this->assertEquals(2569000, $lr['totalBiaya']);
         $this->assertSame(-2569000.0, (float) $lr['labaBersih']); // tanpa penjualan: rugi sebesar total biaya
 
-        // Tab Laba Rugi: biaya per kelompok, gas satu baris dengan jumlah tabung.
+        // Tab Laba Rugi: biaya per kelompok dengan urutan BiayaOperasional::JENIS, gas satu baris dengan jumlah tabung.
         $this->actingAs($this->owner)->get('/laporan?tab=laba-rugi&bulan=11&tahun=2026')
             ->assertOk()
-            ->assertSeeInOrder(['Bulanan', 'Gaji Karyawan 1', 'Gas', 'Gas LPG (2 tabung)', 'Tak terduga', 'Sapu', 'Total biaya operasional']);
+            ->assertSeeInOrder(['Gas LPG (2 tabung)', 'Bulanan', 'Gaji Karyawan 1', 'Tak terduga', 'Sapu', 'Total biaya operasional']);
     }
 
     // (6) Fitur Salin sudah dihapus: alamatnya tidak ada lagi.
@@ -228,7 +228,7 @@ class BiayaOperasionalTest extends TestCase
         $this->actingAs($this->owner)->get('/biaya-operasional/create?bulan=12&tahun=2026')->assertRedirect('/biaya-operasional?bulan=11&tahun=2026');
     }
 
-    // Halaman utama: formulir Tambah Biaya (bawaan Gas) dan daftar biaya bulan berjalan saja.
+    // Halaman utama: formulir Tambah Biaya (tanpa jenis terpilih) dan daftar biaya bulan berjalan saja.
     public function test_halaman_utama_menampilkan_formulir_dan_daftar_bulan_berjalan(): void
     {
         BiayaOperasional::create(['jenis' => 'tak_terduga', 'nama' => 'Sapu November', 'jumlah' => 25000, 'tanggal' => '2026-11-12']);
@@ -242,7 +242,7 @@ class BiayaOperasionalTest extends TestCase
             ->assertDontSee('Ember Oktober')
             ->assertDontSee('Semua bulan')
             ->assertDontSee('/biaya-operasional/create', false); // tombol halaman Tambah lama sudah tidak ada
-        $this->assertSame('gas', $this->jenisTerpilih($this->actingAs($this->owner)->get('/biaya-operasional')->getContent())); // bawaan Gas
+        $this->assertNull($this->jenisTerpilih($this->actingAs($this->owner)->get('/biaya-operasional')->getContent()));
     }
 
     // Pilihan nama bulanan hanya berisi nama dari bulan sumber yang BELUM dicatat bulan ini,
@@ -313,9 +313,9 @@ class BiayaOperasionalTest extends TestCase
         $this->assertSame(0, BiayaOperasional::count());
     }
 
-    // Berhasil menyimpan gas lewat formulir: jenis Gas tetap terpilih, isian dikosongkan, pesan berhasil.
+    // Berhasil menyimpan gas lewat formulir: tidak ada jenis yang terpilih lagi, isian dikosongkan, pesan berhasil.
     // Kelompok isian jenis lain yang ikut terkirim (seperti saat JavaScript mati) diabaikan.
-    public function test_simpan_lewat_formulir_jenis_tetap_terpilih_dan_kelompok_lain_diabaikan(): void
+    public function test_simpan_lewat_formulir_jenis_kembali_kosong_dan_kelompok_lain_diabaikan(): void
     {
         $this->actingAs($this->owner)->post('/biaya-operasional', [
             'jenis' => 'tak_terduga', 'halaman' => '2026-11',
@@ -328,11 +328,165 @@ class BiayaOperasionalTest extends TestCase
             'gas' => ['tanggal' => '2026-11-17', 'jumlah_tabung' => '2', 'jumlah' => '44.000'],
         ]);
 
-        $this->assertSame('gas', $this->jenisTerpilih($halaman->getContent()));
+        $this->assertNull($this->jenisTerpilih($halaman->getContent()));
         $halaman->assertOk()
             ->assertSee('Gas LPG 2 tabung tanggal 17/11/2026 (Rp44.000) berhasil dicatat.')
             ->assertDontSee('value="44.000"', false); // isian dikosongkan
         $this->assertSame(['Sapu', 'Gas LPG'], BiayaOperasional::orderBy('id')->pluck('nama')->all());
         $this->assertSame(2, BiayaOperasional::where('jenis', 'gas')->value('jumlah_tabung')); // bukan 9 dari kelompok lain
+    }
+
+    // Bumbu: nama yang sama boleh dicatat berkali-kali dalam sebulan. Aturan bulanan (sekali sebulan) tetap.
+    public function test_bumbu_nama_sama_boleh_berkali_kali_bulanan_tetap_ditolak(): void
+    {
+        foreach (['2026-11-17', '2026-11-17', '2026-11-18'] as $tanggal) {
+            $this->catat(['jenis' => 'bumbu', 'halaman' => '2026-11',
+                'bumbu' => ['nama' => 'Bumbu sambal lalapan', 'jumlah' => '35.000', 'tanggal' => $tanggal]])
+                ->assertSessionHasNoErrors()->assertRedirect('/biaya-operasional?bulan=11&tahun=2026');
+        }
+        $this->assertSame(3, BiayaOperasional::where('jenis', 'bumbu')->where('nama', 'Bumbu sambal lalapan')->count());
+
+        $listrik = ['jenis' => 'bulanan', 'nama' => 'Listrik', 'jumlah' => '450.000', 'tanggal' => '2026-11-02'];
+        $this->catat($listrik)->assertSessionHasNoErrors();
+        $this->catat($listrik)->assertSessionHasErrors('nama');
+        $this->assertSame(1, BiayaOperasional::where('jenis', 'bulanan')->count());
+    }
+
+    // Nama wajib dan tanggal tidak boleh melewati hari ini, dengan label yang sama seperti di formulir.
+    public function test_bumbu_tanpa_nama_atau_tanggal_besok_ditolak(): void
+    {
+        $this->catat(['jenis' => 'bumbu', 'bumbu' => ['nama' => ' ', 'jumlah' => '', 'tanggal' => '2026-11-19']])
+            ->assertSessionHasErrors([
+                'nama' => 'Yang dibeli wajib diisi.',
+                'jumlah' => 'Jumlah uang wajib diisi.',
+                'tanggal' => 'Tanggal tidak boleh melewati hari ini.',
+            ]);
+        $this->assertSame(0, BiayaOperasional::count());
+    }
+
+    // Tanpa jenis: satu pesan saja (isian lain belum dinilai), tampil di bawah kartu jenis. Jenis tidak dikenal ditolak.
+    public function test_tanpa_jenis_atau_jenis_tidak_valid_ditolak(): void
+    {
+        $this->catat(['halaman' => '2026-11', 'bumbu' => ['nama' => 'Kaldu']])
+            ->assertSessionHasErrors(['jenis' => 'Pilih jenis biaya dulu.'])
+            ->assertSessionDoesntHaveErrors(['nama', 'jumlah', 'tanggal']);
+        $this->catat(['jenis' => 'pajak', 'nama' => 'Pajak', 'jumlah' => '1.000', 'tanggal' => '2026-11-17'])
+            ->assertSessionHasErrors(['jenis' => 'Jenis biaya tidak valid.']);
+        $this->catat(['jenis' => ['bumbu'], 'nama' => 'Kaldu', 'jumlah' => '1.000', 'tanggal' => '2026-11-17'])
+            ->assertSessionHasErrors('jenis');
+        $this->assertSame(0, BiayaOperasional::count());
+
+        $halaman = $this->actingAs($this->owner)->from('/biaya-operasional')->followingRedirects()->post('/biaya-operasional', ['halaman' => '2026-11']);
+        $halaman->assertOk()->assertSee('<div class="invalid-feedback d-block" id="galat-jenis">Pilih jenis biaya dulu.</div>', false);
+        $this->assertNull($this->jenisTerpilih($halaman->getContent()));
+    }
+
+    // Daftar bulan itu: kelompok mengikuti urutan JENIS, subtotal per jenis dan total bulan ikut menghitung bumbu.
+    public function test_subtotal_dan_total_bulan_dengan_bumbu(): void
+    {
+        foreach ([['gas', 'Gas LPG', 44000, 2], ['bumbu', 'Bumbu rawon', 35000, null], ['bumbu', 'Bumbu rawon', 40000, null],
+            ['bulanan', 'Listrik', 450000, null], ['tak_terduga', 'Sapu', 25000, null]] as [$jenis, $nama, $jumlah, $tabung]) {
+            BiayaOperasional::create(['jenis' => $jenis, 'nama' => $nama, 'jumlah' => $jumlah, 'jumlah_tabung' => $tabung, 'tanggal' => '2026-11-10']);
+        }
+        BiayaOperasional::create(['jenis' => 'bumbu', 'nama' => 'Kaldu Oktober', 'jumlah' => 99000, 'tanggal' => '2026-10-10']);
+
+        $html = $this->actingAs($this->owner)->get('/biaya-operasional?bulan=11&tahun=2026')->assertOk()->getContent();
+        $daftar = preg_replace('/\s+/', ' ', strip_tags(substr($html, strpos($html, 'id="judul-daftar"'), strpos($html, 'id="modal-hapus"') - strpos($html, 'id="judul-daftar"'))));
+        $posisi = -1;
+        foreach (['Subtotal gas Rp44.000', 'Subtotal bumbu dan pelengkap Rp75.000', 'Subtotal bulanan Rp450.000',
+            'Subtotal tak terduga Rp25.000', 'Total November 2026 Rp594.000'] as $teks) {
+            $ketemu = strpos($daftar, $teks);
+            $this->assertNotFalse($ketemu, "Tidak ada: {$teks}");
+            $this->assertGreaterThan($posisi, $ketemu, "Urutan salah: {$teks}");
+            $posisi = $ketemu;
+        }
+        $this->assertStringNotContainsString('Kaldu Oktober', $daftar);
+    }
+
+    // "Pernah dicatat": paling banyak 6 nama berbeda dari biaya bumbu saja, yang paling baru lebih dulu.
+    public function test_saran_nama_bumbu(): void
+    {
+        $saran = function (): array {
+            $html = $this->actingAs($this->owner)->get('/biaya-operasional')->assertOk()->getContent();
+            preg_match_all('/<button type="button" class="btn btn-sm btn-outline-primary" data-nama="([^"]*)"/', $html, $tombol);
+
+            return [str_contains($html, 'Pernah dicatat:'), $tombol[1]];
+        };
+        BiayaOperasional::create(['jenis' => 'tak_terduga', 'nama' => 'Sapu', 'jumlah' => 25000, 'tanggal' => '2026-11-18']);
+        $this->assertSame([false, []], $saran()); // belum ada riwayat bumbu: baris saran tidak tampil
+
+        foreach (['A', 'B', 'C', 'D', 'E', 'F', 'G', 'b'] as $i => $nama) {
+            BiayaOperasional::create(['jenis' => 'bumbu', 'nama' => $nama, 'jumlah' => 1000, 'tanggal' => '2026-11-0' . ($i + 1)]);
+        }
+        $this->assertSame([true, ['b', 'G', 'F', 'E', 'D', 'C']], $saran());
+    }
+
+    // Tautan pengingat memilih Bulanan. Jenis lain di alamat diabaikan.
+    public function test_hanya_tautan_pengingat_bulanan_yang_memilih_jenis(): void
+    {
+        $terpilih = fn ($alamat) => $this->jenisTerpilih($this->actingAs($this->owner)->get($alamat)->assertOk()->getContent());
+
+        $this->assertSame('bulanan', $terpilih('/biaya-operasional?jenis=bulanan&nama=Listrik'));
+        $this->assertNull($terpilih('/biaya-operasional?jenis=gas'));
+    }
+
+    // Formulir ubah untuk bumbu: label "Yang dibeli", tanpa saran nama bulanan, jenis tidak berubah.
+    public function test_ubah_bumbu(): void
+    {
+        $biaya = BiayaOperasional::create(['jenis' => 'bumbu', 'nama' => 'Kaldu', 'jumlah' => 10000, 'tanggal' => '2026-11-10']);
+
+        $this->actingAs($this->owner)->get("/biaya-operasional/{$biaya->id}/edit")->assertOk()
+            ->assertSee('Bumbu dan pelengkap')->assertSee('Yang dibeli')->assertDontSee('daftar-nama-bulanan', false);
+        $this->put("/biaya-operasional/{$biaya->id}", ['nama' => 'Kaldu ayam', 'jumlah' => '12.000', 'tanggal' => '2026-11-11'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame(['bumbu', 'Kaldu ayam', '12000.00'], array_values($biaya->fresh()->only(['jenis', 'nama', 'jumlah'])));
+    }
+
+    // Pilihan bulan berhenti di bulan berjalan (November 2026), tahun lalu tetap lengkap 12 bulan.
+    public function test_bulan_depan_tidak_tersedia_di_pilihan(): void
+    {
+        $pilihan = function (string $alamat): array {
+            $html = $this->actingAs($this->owner)->get($alamat)->assertOk()->getContent();
+            preg_match('/<select id="bulan".*?<\/select>/s', $html, $bulan);
+            preg_match('/<select id="tahun".*?<\/select>/s', $html, $tahun);
+
+            return [substr_count($bulan[0], '<option'), str_contains($tahun[0], 'value="2027"')];
+        };
+
+        $this->assertSame([11, false], $pilihan('/biaya-operasional'));
+        $this->assertSame([12, false], $pilihan('/biaya-operasional?bulan=12&tahun=2025'));
+        $this->assertSame([12, true], $pilihan('/barang-masuk')); // halaman lain tidak berubah
+    }
+
+    // Rollback migration jenis bumbu ditolak selama masih ada biaya bumbu, dan tidak mengubah apa pun.
+    public function test_rollback_migration_bumbu_ditolak_jika_masih_ada_bumbu(): void
+    {
+        $migration = require database_path('migrations/2026_12_19_000021_tambah_jenis_bumbu_ke_tabel_biaya_operasional.php');
+        $biaya = BiayaOperasional::create(['jenis' => 'bumbu', 'nama' => 'Kaldu', 'jumlah' => 10000, 'tanggal' => '2026-11-10']);
+        try {
+            $migration->down();
+            $this->fail('down() seharusnya menolak.');
+        } catch (\RuntimeException $galat) {
+            $this->assertStringContainsString('Ada 1 biaya berjenis bumbu.', $galat->getMessage());
+        }
+        $this->assertSame('bumbu', $biaya->fresh()->jenis);
+
+        $biaya->delete();
+        $migration->down();
+        $this->assertFalse($this->bisaDisimpan('bumbu'));
+        $this->assertTrue($this->bisaDisimpan('gas'));
+        $migration->up();
+        $this->assertTrue($this->bisaDisimpan('bumbu'));
+    }
+
+    private function bisaDisimpan(string $jenis): bool
+    {
+        try {
+            BiayaOperasional::create(['jenis' => $jenis, 'nama' => 'Uji', 'jumlah' => 1, 'tanggal' => '2026-11-10']);
+
+            return true;
+        } catch (\Illuminate\Database\QueryException) {
+            return false;
+        }
     }
 }

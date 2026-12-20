@@ -28,30 +28,48 @@
         $jumlahLaluTerpilih = $belumDicatat->firstWhere('nama', $pilihanBulanan)['jumlahLalu'] ?? null;
         $jumlahBulanan = $lama('bulanan', 'jumlah', $ribuan($jumlahLaluTerpilih));
 
-        $kelompokJenis = [
-            'bulanan' => ['judul' => 'Bulanan', 'kosong' => 'Belum ada biaya bulanan.'],
-            'gas' => ['judul' => 'Gas', 'kosong' => 'Belum ada pembelian gas.'],
-            'tak_terduga' => ['judul' => 'Tak terduga', 'kosong' => 'Belum ada biaya tak terduga.'],
+        // Pesan di bawah kartu jenis ("Pilih jenis biaya dulu." atau jenis tidak valid).
+        $galatJenis = $errors->first('jenis');
+
+        // Teks per jenis: contoh di kartu, tulisan tombol simpan, dan keterangan daftar kosong.
+        // Judul dan urutannya dari BiayaOperasional::JENIS.
+        $infoJenis = [
+            'gas' => ['contoh' => 'Setiap beli tabung gas.', 'simpan' => 'Simpan gas', 'kosong' => 'Belum ada pembelian gas.'],
+            'bumbu' => ['contoh' => 'Bumbu, rempah, kaldu, gula, saos. Boleh dicatat setiap hari.', 'simpan' => 'Simpan bumbu dan pelengkap', 'kosong' => 'Belum ada biaya bumbu dan pelengkap.'],
+            'bulanan' => ['contoh' => 'Listrik, air, gaji, sewa. Sekali sebulan.', 'simpan' => 'Simpan biaya bulanan', 'kosong' => 'Belum ada biaya bulanan.'],
+            'tak_terduga' => ['contoh' => 'Jarang terjadi, misalnya perbaikan kompor.', 'simpan' => 'Simpan biaya tak terduga', 'kosong' => 'Belum ada biaya tak terduga.'],
         ];
     @endphp
 
     <style>
-        /* Pilihan jenis: tiga tombol besar 48px dalam bingkai bersegmen (tombol asli dengan aria-pressed).
-           Terpilih: latar --primary-tipis dan garis --primary di dalam. Tanpa JavaScript yang tampil radio biasa (noscript). */
-        .pilih-jenis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; background: var(--latar-segmen); border-radius: 12px; }
-        .tombol-jenis {
-            min-height: 48px; padding: 8px 12px; border: 0; border-radius: 10px; background: transparent;
-            color: var(--teks); font-size: 16px; font-weight: 700;
+        /* Pilihan jenis: empat kartu berisi radio asli. Terpilih: garis --primary, latar --primary-tipis, lingkaran terisi. */
+        .pilih-jenis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; border: 0; }
+        .pilih-jenis > legend { float: none; margin-bottom: 8px; font-size: inherit; }
+        .kartu-jenis {
+            display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 12px 14px; cursor: pointer;
+            background: #fff; border: 1px solid var(--garis-isian); border-radius: 10px;
         }
-        .tombol-jenis:hover { color: var(--primary); }
-        .tombol-jenis:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-        .tombol-jenis[aria-pressed="true"] { color: var(--primary); background: var(--primary-tipis); box-shadow: inset 0 0 0 2px var(--primary); }
-        .pilih-jenis-radio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; border: 0; }
-        .pilih-jenis-radio > legend { font-size: inherit; float: none; }
-        /* Kelompok isian per jenis. Tanpa JavaScript ketiganya tampil dengan judul kecil; dengan JavaScript hanya satu. */
-        .kelompok-isian { margin-top: 16px; }
-        .judul-kelompok { font-size: 12px; font-weight: 700; text-transform: none; letter-spacing: 0; color: var(--teks-muted); margin-bottom: 8px; }
-        .form-catat.js-aktif .judul-kelompok { display: none; }
+        .kartu-jenis:hover { border-color: var(--primary); }
+        .kartu-jenis:has(:checked) { background: var(--primary-tipis); border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+        .kartu-jenis:has(:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+        .kartu-jenis.is-invalid { border-color: var(--danger); }
+        .kartu-jenis .form-check-input { flex: none; width: 18px; height: 18px; margin: 1px 0 0; box-shadow: none; }
+        .judul-jenis { display: block; font-weight: 700; }
+        .contoh-jenis { display: block; font-size: 13px; color: var(--teks-muted); }
+
+        /* Isian per jenis: hanya kelompok jenis terpilih yang tampil. Belum memilih: kotak bergaris putus-putus. */
+        .kelompok-isian { display: none; margin-top: 16px; }
+        .form-catat:has(#jenis-gas:checked) .kelompok-isian[data-jenis="gas"],
+        .form-catat:has(#jenis-bumbu:checked) .kelompok-isian[data-jenis="bumbu"],
+        .form-catat:has(#jenis-bulanan:checked) .kelompok-isian[data-jenis="bulanan"],
+        .form-catat:has(#jenis-tak_terduga:checked) .kelompok-isian[data-jenis="tak_terduga"] { display: block; }
+        .belum-pilih-jenis { margin: 16px 0 0; padding: 14px 16px; border: 1px dashed var(--garis-input); border-radius: 10px; color: var(--teks-muted); }
+        .form-catat:has(.kartu-jenis :checked) .belum-pilih-jenis { display: none; }
+
+        /* Saran nama bumbu: tombol garis kecil di bawah kolom "Yang dibeli" */
+        .saran-bumbu { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: var(--teks-muted); }
+        .saran-bumbu[hidden] { display: none; }
+        .saran-bumbu .btn { max-width: 100%; overflow-wrap: anywhere; }
 
         /* Pengingat "Belum dicatat": nama-nama sebagai tombol garis kecil */
         .pengingat-bulanan .alert { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -60,7 +78,7 @@
         /* Daftar biaya per kelompok: judul + subtotal di kanan, lalu baris biaya */
         .kelompok-biaya { padding: 16px 20px 4px; border-top: 1px solid var(--garis-pemisah); }
         .kelompok-biaya:first-of-type { border-top: 0; }
-        .kepala-kelompok-biaya { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+        .kepala-kelompok-biaya { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; }
         .kepala-kelompok-biaya h3 { font-size: 15px; font-weight: 700; margin: 0; }
         .kepala-kelompok-biaya .subtotal { font-weight: 700; white-space: nowrap; }
         .kepala-kelompok-biaya .subtotal .label { font-size: 13px; font-weight: 400; color: var(--teks-muted); margin-right: 6px; }
@@ -81,12 +99,9 @@
         .kotak-total .angka { font-size: 22px; font-weight: 800; text-align: right; }
         .kotak-total .perbandingan { display: block; font-size: 13px; font-weight: 400; color: var(--teks-muted); text-align: right; }
 
-        /* Layar lebar: tombol Simpan sejajar dengan isian yang berlabel */
-        @media (min-width: 768px) { .tombol-sejajar { margin-top: 32px; } }
-
-        /* Layar sempit: tombol jenis bertumpuk, baris biaya bertumpuk dengan tombol 44px */
+        /* Layar sempit: kartu jenis bertumpuk, baris biaya bertumpuk dengan tombol 44px */
         @media (max-width: 575.98px) {
-            .pilih-jenis, .pilih-jenis-radio { grid-template-columns: minmax(0, 1fr); }
+            .pilih-jenis { grid-template-columns: minmax(0, 1fr); }
             .form-catat .btn-simpan { width: 100%; min-height: 44px; }
             .kelompok-biaya { padding: 14px 16px 4px; }
             .daftar-biaya li { flex-wrap: wrap; }
@@ -100,13 +115,10 @@
 
     {{-- 1a. Pilihan bulan: langsung berpindah saat diubah. Selalu satu bulan, paling lambat bulan berjalan. --}}
     <form method="GET" action="/biaya-operasional" class="row g-2 align-items-end jarak-bagian" id="form-bulan" aria-label="Pilih bulan biaya">
-        @include('partials.pilih_periode', ['bulanTerpilih' => $bulanTerpilih->month, 'tahunTerpilih' => $bulanTerpilih->year])
+        @include('partials.pilih_periode', ['bulanTerpilih' => $bulanTerpilih->month, 'tahunTerpilih' => $bulanTerpilih->year, 'sampaiBulanIni' => true])
         <div class="col-auto">
             {{-- Untuk peramban tanpa JavaScript (pilihan bulan tidak terkirim otomatis) --}}
             <noscript><button type="submit" class="btn btn-saring">Tampilkan</button></noscript>
-        </div>
-        <div class="col-12 small" style="color: var(--teks-muted);">
-            Bulan depan belum bisa dipilih karena tanggal bayar tidak boleh melewati hari ini.
         </div>
     </form>
 
@@ -124,32 +136,30 @@
                 @csrf
                 <input type="hidden" name="halaman" value="{{ $halaman }}">
 
-                {{-- Langkah pertama: jenis biaya. Tiga tombol asli (Tab untuk pindah, Enter/Spasi untuk memilih)
-                     dengan aria-pressed. Tombolnya disembunyikan sampai JavaScript aktif; nilai terpilih dikirim lewat
-                     isian tersembunyi "jenis". Tanpa JavaScript yang dipakai tiga radio di dalam noscript. --}}
-                <span class="form-label d-block mb-2" id="label-jenis">Jenis biaya</span>
-                <div class="pilih-jenis" role="group" aria-labelledby="label-jenis" aria-describedby="bantuan-jenis" id="tombol-jenis" hidden>
-                    @foreach (['gas' => 'Gas', 'bulanan' => 'Bulanan', 'tak_terduga' => 'Tak terduga'] as $nilai => $label)
-                        <button type="button" class="tombol-jenis" data-jenis="{{ $nilai }}" id="tombol-jenis-{{ $nilai }}"
-                                aria-pressed="{{ $jenisTerpilih === $nilai ? 'true' : 'false' }}">{{ $label }}</button>
+                {{-- Langkah pertama: jenis biaya. Empat kartu berisi radio asli: panah atau Spasi untuk memilih.
+                     Isian di bawahnya mengikuti radio yang terpilih lewat CSS (:has), jadi tetap bekerja tanpa JavaScript. --}}
+                <fieldset class="pilih-jenis" @if ($galatJenis) aria-describedby="galat-jenis" @endif>
+                    <legend class="form-label">Jenis biaya <span class="fw-normal" style="color: var(--teks-muted);">(pilih satu)</span></legend>
+                    @foreach (BiayaOperasional::JENIS as $nilai => $judul)
+                        <label @class(['kartu-jenis', 'is-invalid' => $galatJenis])>
+                            <input type="radio" class="form-check-input" name="jenis" id="jenis-{{ $nilai }}" value="{{ $nilai }}" autocomplete="off"
+                                   data-teks-simpan="{{ $infoJenis[$nilai]['simpan'] }}" @checked($jenisTerpilih === $nilai)>
+                            <span>
+                                <span class="judul-jenis">{{ $judul }}</span>
+                                <span class="contoh-jenis">{{ $infoJenis[$nilai]['contoh'] }}</span>
+                            </span>
+                        </label>
                     @endforeach
-                </div>
-                <input type="hidden" name="jenis" id="isian-jenis" value="{{ $jenisTerpilih }}" disabled>
-                <noscript>
-                    <fieldset class="pilih-jenis-radio">
-                        <legend class="visually-hidden">Jenis biaya</legend>
-                        @foreach (['gas' => 'Gas', 'bulanan' => 'Bulanan', 'tak_terduga' => 'Tak terduga'] as $nilai => $label)
-                            <input type="radio" class="btn-check" name="jenis" id="jenis-{{ $nilai }}" value="{{ $nilai }}" autocomplete="off"
-                                   @checked($jenisTerpilih === $nilai)>
-                            <label class="btn btn-outline-primary" for="jenis-{{ $nilai }}">{{ $label }}</label>
-                        @endforeach
-                    </fieldset>
-                </noscript>
-                <div class="form-text" id="bantuan-jenis">Gas: setiap pembelian gas. Bulanan: sewa, listrik, air, gaji. Tak terduga: keperluan yang tidak rutin.</div>
+                </fieldset>
+                @if ($galatJenis)
+                    <div class="invalid-feedback d-block" id="galat-jenis">{{ $galatJenis }}</div>
+                @endif
+
+                {{-- Belum ada jenis terpilih --}}
+                <p class="belum-pilih-jenis">Pilih jenis biaya dulu. Isian yang perlu diisi akan muncul di sini.</p>
 
                 {{-- ===== Gas ===== --}}
                 <div class="kelompok-isian" data-jenis="gas">
-                    <div class="judul-kelompok">Diisi jika memilih Gas</div>
                     <div class="row g-2 align-items-start">
                         <div class="col-md-4">
                             <label for="gas-tanggal-tombol" class="form-label">Tanggal beli</label>
@@ -169,12 +179,12 @@
                             @endif
                         </div>
                         <div class="col-md-5">
-                            <label for="gas-jumlah" class="form-label">Total harga</label>
+                            <label for="gas-jumlah" class="form-label">Total harga semua tabung</label>
                             <div class="input-group has-validation">
                                 <span class="input-group-text">Rp</span>
                                 <input type="text" id="gas-jumlah" name="gas[jumlah]" inputmode="numeric" autocomplete="off"
                                        class="form-control isian-rupiah @if ($galat('gas', 'jumlah')) is-invalid @endif"
-                                       value="{{ $lama('gas', 'jumlah', '') }}" placeholder="total harga semua tabung">
+                                       value="{{ $lama('gas', 'jumlah', '') }}" placeholder="contoh: 44.000">
                                 @if ($galat('gas', 'jumlah'))
                                     <div class="invalid-feedback">{{ $galat('gas', 'jumlah') }}</div>
                                 @endif
@@ -183,9 +193,57 @@
                     </div>
                 </div>
 
+                {{-- ===== Bumbu dan pelengkap ===== --}}
+                <div class="kelompok-isian" data-jenis="bumbu">
+                    <div class="row g-2 align-items-start">
+                        <div class="col-md-6">
+                            <label for="bumbu-nama" class="form-label">Yang dibeli</label>
+                            <input type="text" id="bumbu-nama" name="bumbu[nama]" autocomplete="off" aria-describedby="bantuan-bumbu"
+                                   class="form-control @if ($galat('bumbu', 'nama')) is-invalid @endif"
+                                   value="{{ $lama('bumbu', 'nama', '') }}" placeholder="contoh: Bumbu sambal lalapan">
+                            @if ($galat('bumbu', 'nama'))
+                                <div class="invalid-feedback">{{ $galat('bumbu', 'nama') }}</div>
+                            @endif
+                            {{-- Nama bumbu yang pernah dicatat: klik untuk mengisi kolom "Yang dibeli".
+                                 Hanya bekerja dengan JavaScript, jadi tersembunyi (hidden) sampai JavaScript aktif. --}}
+                            @if ($saranBumbu->isNotEmpty())
+                                <div class="saran-bumbu" id="saran-bumbu" role="group" aria-labelledby="label-saran" hidden>
+                                    <span id="label-saran">Pernah dicatat:</span>
+                                    @foreach ($saranBumbu as $nama)
+                                        <button type="button" class="btn btn-sm btn-outline-primary" data-nama="{{ $nama }}">{{ $nama }}</button>
+                                    @endforeach
+                                </div>
+                            @endif
+                        </div>
+                        <div class="col-md-3">
+                            <label for="bumbu-tanggal-tombol" class="form-label">Tanggal beli</label>
+                            <x-input-tanggal name="bumbu[tanggal]" id="bumbu-tanggal" label="Tanggal beli bumbu dan pelengkap"
+                                             :value="$lama('bumbu', 'tanggal', $tanggalAwal)" :max="$hariIni" :invalid="(bool) $galat('bumbu', 'tanggal')" />
+                            @if ($galat('bumbu', 'tanggal'))
+                                <div class="invalid-feedback d-block">{{ $galat('bumbu', 'tanggal') }}</div>
+                            @endif
+                        </div>
+                        <div class="col-md-3">
+                            <label for="bumbu-jumlah" class="form-label">Jumlah uang</label>
+                            <div class="input-group has-validation">
+                                <span class="input-group-text">Rp</span>
+                                <input type="text" id="bumbu-jumlah" name="bumbu[jumlah]" inputmode="numeric" autocomplete="off"
+                                       class="form-control isian-rupiah @if ($galat('bumbu', 'jumlah')) is-invalid @endif"
+                                       value="{{ $lama('bumbu', 'jumlah', '') }}" placeholder="contoh: 35.000">
+                                @if ($galat('bumbu', 'jumlah'))
+                                    <div class="invalid-feedback">{{ $galat('bumbu', 'jumlah') }}</div>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-text" id="bantuan-bumbu">
+                        Boleh dicatat setiap kali belanja, walaupun namanya sama. Bahan yang ada di halaman Bahan Baku
+                        (cabai, bawang, tomat) dicatat di Barang Masuk, bukan di sini.
+                    </div>
+                </div>
+
                 {{-- ===== Bulanan ===== --}}
                 <div class="kelompok-isian" data-jenis="bulanan">
-                    <div class="judul-kelompok">Diisi jika memilih Bulanan</div>
                     @if ($bulanSumber && $belumDicatat->isEmpty())
                         <p class="mb-2" style="color: var(--teks-muted);">Semua biaya bulanan {{ $namaBulan }} sudah dicatat.</p>
                     @endif
@@ -242,6 +300,7 @@
                             @endif
                         </div>
                     </div>
+                    <div class="form-text">Setiap nama hanya dicatat sekali dalam sebulan.</div>
                     @if ($galat('bulanan', 'nama'))
                         <div class="invalid-feedback d-block">
                             {{ $galat('bulanan', 'nama') }}
@@ -255,7 +314,6 @@
 
                 {{-- ===== Tak terduga ===== --}}
                 <div class="kelompok-isian" data-jenis="tak_terduga">
-                    <div class="judul-kelompok">Diisi jika memilih Tak terduga</div>
                     <div class="row g-2 align-items-start">
                         <div class="col-md-4">
                             <label for="tt-nama" class="form-label">Nama barang/keperluan</label>
@@ -290,7 +348,7 @@
                 </div>
 
                 <div class="mt-3">
-                    <button type="submit" class="btn btn-primary btn-simpan" id="tombol-simpan">Simpan</button>
+                    <button type="submit" class="btn btn-primary btn-simpan" id="tombol-simpan">{{ $infoJenis[$jenisTerpilih ?? '']['simpan'] ?? 'Simpan' }}</button>
                 </div>
             </form>
         </div>
@@ -324,13 +382,13 @@
             </div>
         @else
             <div class="mt-3">
-                @foreach ($kelompokJenis as $jenis => $info)
+                @foreach (BiayaOperasional::JENIS as $jenis => $judul)
                     @php $daftar = $kelompok[$jenis]; @endphp
                     <section class="kelompok-biaya" aria-labelledby="judul-kelompok-{{ $jenis }}">
                         <div class="kepala-kelompok-biaya">
-                            <h3 id="judul-kelompok-{{ $jenis }}">{{ $info['judul'] }}</h3>
+                            <h3 id="judul-kelompok-{{ $jenis }}">{{ $judul }}</h3>
                             @if ($daftar->isNotEmpty())
-                                <span class="subtotal"><span class="label">Subtotal {{ strtolower($info['judul']) }}</span> {{ rupiah($daftar->sum('jumlah')) }}</span>
+                                <span class="subtotal"><span class="label">Subtotal {{ strtolower($judul) }}</span> {{ rupiah($daftar->sum('jumlah')) }}</span>
                             @endif
                         </div>
                         @if ($jenis === 'gas' && $daftar->isNotEmpty())
@@ -339,7 +397,7 @@
                         @endif
 
                         @if ($daftar->isEmpty())
-                            <div class="kelompok-kosong">{{ $info['kosong'] }}</div>
+                            <div class="kelompok-kosong">{{ $infoJenis[$jenis]['kosong'] }}</div>
                         @else
                             <ul class="daftar-biaya">
                                 @foreach ($daftar as $biaya)
@@ -423,24 +481,32 @@
             ambil('form-bulan').addEventListener('change', (event) => event.currentTarget.submit());
 
             // ===== Formulir Tambah Biaya =====
-            // Dengan JavaScript hanya kelompok isian jenis terpilih yang tampil. Tanpa JavaScript ketiganya tampil,
-            // dan server hanya memakai kelompok jenis yang dipilih (lihat BiayaOperasionalRequest).
+            // Kelompok isian tampil mengikuti kartu jenis yang terpilih lewat CSS. JavaScript hanya menambah:
+            // tulisan tombol simpan, dan isian jenis lain dinonaktifkan supaya tidak ikut diperiksa dan dikirim.
             const form = ambil('form-catat');
-            form.classList.add('js-aktif');
             document.querySelectorAll('.tanpa-js').forEach((e) => e.classList.add('d-none'));
 
-            // Tombol jenis tampil dan isian tersembunyi "jenis" ikut terkirim (radio noscript tidak dipakai).
-            ambil('tombol-jenis').hidden = false;
-            ambil('isian-jenis').disabled = false;
-            function pilihJenis(jenis) {
-                ambil('isian-jenis').value = jenis;
-                form.querySelectorAll('.tombol-jenis').forEach((tombol) => {
-                    tombol.setAttribute('aria-pressed', tombol.dataset.jenis === jenis ? 'true' : 'false');
+            const radioJenis = form.querySelectorAll('input[name="jenis"]');
+            function terapkanJenis() {
+                const terpilih = form.querySelector('input[name="jenis"]:checked');
+                ambil('tombol-simpan').textContent = terpilih ? terpilih.dataset.teksSimpan : 'Simpan';
+                form.querySelectorAll('.kelompok-isian').forEach((kelompok) => {
+                    const aktif = terpilih !== null && kelompok.dataset.jenis === terpilih.value;
+                    kelompok.querySelectorAll('input, select, button').forEach((isian) => { isian.disabled = !aktif; });
                 });
-                form.querySelectorAll('.kelompok-isian').forEach((kelompok) => { kelompok.hidden = kelompok.dataset.jenis !== jenis; });
             }
-            form.querySelectorAll('.tombol-jenis').forEach((tombol) => tombol.addEventListener('click', () => pilihJenis(tombol.dataset.jenis)));
-            pilihJenis(ambil('isian-jenis').value);
+            radioJenis.forEach((radio) => radio.addEventListener('change', terapkanJenis));
+            terapkanJenis();
+
+            // Bumbu: klik nama yang pernah dicatat mengisi kolom "Yang dibeli", lalu lanjut ke Jumlah uang.
+            const saran = ambil('saran-bumbu');
+            if (saran) {
+                saran.hidden = false;
+                saran.querySelectorAll('button').forEach((tombol) => tombol.addEventListener('click', () => {
+                    ambil('bumbu-nama').value = tombol.dataset.nama;
+                    ambil('bumbu-jumlah').focus();
+                }));
+            }
 
             // Bulanan: kolom nama baru hanya tampil jika memilih "Biaya bulanan baru...".
             // Memilih nama dari daftar langsung mengisi Jumlah dengan jumlah bulan sumber (tetap bisa diganti).
@@ -464,7 +530,8 @@
                 tautan.addEventListener('click', (event) => {
                     if (!pilihan) return;
                     event.preventDefault();
-                    pilihJenis('bulanan');
+                    ambil('jenis-bulanan').checked = true;
+                    terapkanJenis();
                     pilihan.value = tautan.dataset.nama;
                     pilihan.dispatchEvent(new Event('change'));
                     ambil('catat-biaya').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -493,8 +560,8 @@
             // Kembali lewat tombol Back browser (halaman dari cache): muat ulang supaya formulir bisa dipakai lagi.
             window.addEventListener('pageshow', (event) => { if (event.persisted) window.location.reload(); });
 
-            // Setelah simpan gagal, fokus ke isian pertama yang ditandai merah (di kelompok yang terbuka).
-            const pertama = form.querySelector('.kelompok-isian:not([hidden]) .is-invalid');
+            // Setelah simpan gagal, fokus ke isian pertama yang ditandai merah, atau ke kartu jenis jika belum dipilih.
+            const pertama = form.querySelector('.kartu-jenis.is-invalid input, .kelompok-isian .is-invalid:not(:disabled)');
             if (pertama) pertama.focus();
 
             // ===== Modal hapus =====
