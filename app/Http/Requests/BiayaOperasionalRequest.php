@@ -14,6 +14,7 @@ use Illuminate\Validation\Validator;
 //               yang lupa dicatat); jumlah wajib dan lebih dari nol.
 // bulanan     : nama wajib; satu nama hanya sekali dalam satu bulan (tidak peka huruf besar/kecil).
 // gas         : nama otomatis "Gas LPG"; jumlah tabung wajib, bilangan bulat 1 sampai 20; boleh berkali-kali.
+// bumbu       : nama yang dibeli wajib; boleh berkali-kali, juga dengan nama yang sama.
 // tak_terduga : nama barang/keperluan wajib; boleh berkali-kali.
 //
 // Saat MENGUBAH, jenis diambil dari biaya yang diubah (jenis tidak bisa diganti).
@@ -35,9 +36,8 @@ class BiayaOperasionalRequest extends FormRequest
 
     // Dijalankan sebelum validasi:
     // - Jenis: dari biaya yang diubah, atau dari pilihan jenis di formulir Tambah Biaya.
-    // - Formulir Tambah Biaya punya tiga kelompok isian bernama gas[...], bulanan[...], tak_terduga[...]
-    //   (supaya tetap bisa dikirim tanpa JavaScript, saat ketiga kelompok tampil sekaligus).
-    //   Hanya kelompok jenis yang dipilih yang dipakai: isiannya dipindah ke nama, tanggal, jumlah, jumlah_tabung.
+    // - Formulir Tambah Biaya punya satu kelompok isian per jenis: gas[...], bumbu[...], bulanan[...],
+    //   tak_terduga[...]. Tanpa JavaScript semua kelompok ikut terkirim. Hanya kelompok jenis yang dipilih yang dipakai: isiannya dipindah ke nama, tanggal, jumlah, jumlah_tabung.
     //   Bulanan: nama dari pilihan daftar, atau dari kolom "Biaya bulanan baru" jika itu yang dipilih.
     //   Formulir ubah mengirim nama, tanggal, jumlah, jumlah_tabung langsung (tanpa kelompok).
     // - Nama gas selalu "Gas LPG". Nama lain dirapikan: spasi di awal/akhir dibuang, spasi ganda menjadi satu.
@@ -77,8 +77,15 @@ class BiayaOperasionalRequest extends FormRequest
 
     public function rules(): array
     {
+        $aturanJenis = ['required', 'string', Rule::in(array_keys(BiayaOperasional::JENIS))];
+
+        // Jenis belum dipilih atau tidak dikenal: isian lain belum bisa dinilai, jadi pesannya satu saja.
+        if (! is_string($this->input('jenis')) || ! isset(BiayaOperasional::JENIS[$this->input('jenis')])) {
+            return ['jenis' => $aturanJenis];
+        }
+
         return [
-            'jenis' => ['required', Rule::in(array_keys(BiayaOperasional::JENIS))],
+            'jenis' => $aturanJenis,
             'nama' => ['required', 'string', 'max:255'],
             'jumlah' => ['required', 'numeric', 'gt:0', 'max:999999999999'],
             // before_or_equal:today = tidak boleh melewati hari ini (zona waktu aplikasi).
@@ -129,6 +136,8 @@ class BiayaOperasionalRequest extends FormRequest
             'gt' => ':attribute harus lebih dari nol.',
             'max.numeric' => ':attribute terlalu besar.',
             'max.string' => ':attribute maksimal :max karakter.',
+            'jenis.required' => 'Pilih jenis biaya dulu.',
+            'jenis.string' => 'Jenis biaya tidak valid.',
             'jenis.in' => 'Jenis biaya tidak valid.',
             'tanggal.date_format' => 'Tanggal tidak valid.',
             'tanggal.before_or_equal' => 'Tanggal tidak boleh melewati hari ini.',
@@ -139,10 +148,15 @@ class BiayaOperasionalRequest extends FormRequest
 
     public function attributes(): array
     {
+        // Nama kolom di pesan galat sama dengan label di formulir.
         return [
             'jenis' => 'Jenis biaya',
-            'nama' => $this->input('jenis') === 'tak_terduga' ? 'Nama barang/keperluan' : 'Nama biaya',
-            'jumlah' => 'Jumlah',
+            'nama' => match ($this->input('jenis')) {
+                'bumbu' => 'Yang dibeli',
+                'tak_terduga' => 'Nama barang/keperluan',
+                default => 'Nama biaya',
+            },
+            'jumlah' => $this->input('jenis') === 'bumbu' ? 'Jumlah uang' : 'Jumlah',
             'tanggal' => 'Tanggal',
             'jumlah_tabung' => 'Jumlah tabung',
         ];

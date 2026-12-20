@@ -1,12 +1,19 @@
 {{--
     Isian formulir UBAH biaya operasional. Isian menyesuaikan jenis biaya (jenis tidak bisa diganti):
-    - bulanan     : nama, jumlah, tanggal
     - gas         : nama tetap "Gas LPG" (hanya ditampilkan), jumlah tabung, jumlah, tanggal
+    - bumbu       : yang dibeli, jumlah, tanggal
+    - bulanan     : nama (dengan saran nama yang pernah dicatat), jumlah, tanggal
     - tak_terduga : nama barang/keperluan, jumlah, tanggal
     Variabel: $biaya, $daftarNamaBulanan (saran nama biaya bulanan), $periodeLalu (tanggal di bulan yang sudah lewat).
 --}}
 @php
     $jenis = $biaya->jenis;
+    // Label dan contoh kolom nama, sama dengan formulir Tambah Biaya.
+    [$labelNama, $contohNama] = match ($jenis) {
+        'bumbu' => ['Yang dibeli', 'contoh: Bumbu sambal lalapan'],
+        'tak_terduga' => ['Nama barang/keperluan', 'contoh: Sapu, Perbaikan kompor'],
+        default => ['Nama biaya', 'contoh: Listrik, Gaji Karyawan 1'],
+    };
     // Jumlah awal: isian sebelumnya (teks asli, contoh "2.500.000") atau dari basis data dengan titik ribuan.
     $jumlahAwal = old('jumlah', number_format((float) $biaya->jumlah, 0, ',', '.'));
 @endphp
@@ -45,11 +52,11 @@
     </div>
 @else
     <div class="mb-3">
-        <label for="nama" class="form-label">{{ $jenis === 'tak_terduga' ? 'Nama barang/keperluan' : 'Nama biaya' }}</label>
+        <label for="nama" class="form-label">{{ $labelNama }}</label>
         <input type="text" id="nama" name="nama" value="{{ old('nama', $biaya->nama) }}" autocomplete="off"
                @if ($jenis === 'bulanan') list="daftar-nama-bulanan" @endif
                class="form-control @error('nama') is-invalid @enderror"
-               placeholder="{{ $jenis === 'tak_terduga' ? 'contoh: Sapu, Perbaikan kompor' : 'contoh: Listrik, Gaji Karyawan 1' }}" autofocus>
+               placeholder="{{ $contohNama }}" autofocus>
         @if ($jenis === 'bulanan')
             {{-- Saran nama biaya bulanan yang pernah dicatat, tetap bisa mengetik nama baru --}}
             <datalist id="daftar-nama-bulanan">

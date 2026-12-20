@@ -43,7 +43,7 @@
         /* Laporan laba rugi bertingkat, lebar maksimal sekitar 680px supaya mudah dibaca */
         .laporan-laba-rugi { max-width: 680px; }
         .tabel-laba-rugi .sel-rincian { padding-left: 36px !important; }
-        /* Judul kelompok biaya (Bulanan, Gas, Tak terduga): kecil dan redup; rinciannya menjorok lebih dalam */
+        /* Judul kelompok biaya per jenis: kecil dan redup; rinciannya menjorok lebih dalam */
         .tabel-laba-rugi .judul-kelompok-biaya { font-size: 13px; font-weight: 700; color: var(--teks-muted); padding-top: 6px; padding-bottom: 4px; }
         .tabel-laba-rugi .sel-rincian-2 { padding-left: 52px !important; }
         .tabel-laba-rugi td.text-end, .tabel-laba-rugi th.text-end { white-space: nowrap; }
@@ -367,10 +367,10 @@
                 <div class="alert alert-secondary">Belum ada penjualan tercatat pada {{ $labaRugi['namaBulan'] }}. Pilih bulan lain untuk melihat laba rugi.</div>
             @endif
 
-            {{-- Peringatan: tanpa biaya operasional, laba bersih terlihat lebih besar dari kenyataan --}}
-            @if ($lr['daftarBiaya']->isEmpty())
+            {{-- Peringatan: tanpa biaya bulanan (listrik, gaji, sewa), laba bersih terlihat lebih besar dari kenyataan --}}
+            @if ($labaRugi['bulananBelumDicatat'])
                 <div class="alert alert-warning">
-                    Biaya operasional {{ $labaRugi['namaBulan'] }} belum dicatat, sehingga laba bersih belum mencerminkan keadaan sebenarnya.
+                    Biaya bulanan {{ $labaRugi['namaBulan'] }} belum dicatat, sehingga laba bersih belum mencerminkan keadaan sebenarnya.
                     <a href="{{ $labaRugi['tautanBiaya'] }}" class="alert-link">Buka Biaya Operasional</a>
                 </div>
             @endif

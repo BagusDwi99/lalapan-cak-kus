@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
 // Mengatur biaya operasional warung (khusus owner). Satu baris = satu kali bayar, dengan tanggal bayar sebenarnya.
-// Jenis biaya: bulanan (sewa, listrik, air, gaji), gas (dibeli berkali-kali), dan tak terduga.
+// Jenis biaya (BiayaOperasional::JENIS): gas, bumbu dan pelengkap, bulanan (sewa, listrik, air, gaji), tak terduga.
 // Berbeda dengan barang masuk, biaya operasional boleh diubah dan dihapus, karena hanya catatan beban
 // dan tidak memengaruhi stok maupun modal per satuan bahan.
 //
@@ -24,13 +24,12 @@ class BiayaOperasionalController extends Controller
         $bulanTerpilih = $this->bulanDariAlamat($request);
         $bulanLalu = $bulanTerpilih->copy()->subMonth();
 
-        // Biaya bulan terpilih, urut tanggal bayar, dikelompokkan per jenis.
+        // Biaya bulan terpilih, urut tanggal bayar, dikelompokkan per jenis (urutan BiayaOperasional::JENIS).
         $biayaBulanIni = BiayaOperasional::dalamBulan($bulanTerpilih)->orderBy('tanggal')->orderBy('id')->get();
-        $kelompok = [
-            'bulanan' => $biayaBulanIni->where('jenis', 'bulanan')->values(),
-            'gas' => $biayaBulanIni->where('jenis', 'gas')->values(),
-            'tak_terduga' => $biayaBulanIni->where('jenis', 'tak_terduga')->values(),
-        ];
+        $kelompok = [];
+        foreach (array_keys(BiayaOperasional::JENIS) as $jenis) {
+            $kelompok[$jenis] = $biayaBulanIni->where('jenis', $jenis)->values();
+        }
         $totalBulanIni = (float) $biayaBulanIni->sum('jumlah');
 
         // Perbandingan total dengan bulan sebelumnya (hanya jika bulan sebelumnya punya biaya).
@@ -53,12 +52,12 @@ class BiayaOperasionalController extends Controller
             ->map(fn ($b) => ['nama' => $b->nama, 'jumlahLalu' => (float) $b->jumlah])
             ->values();
 
-        // Jenis yang terpilih di formulir: jenis yang gagal divalidasi (old), jenis terakhir yang berhasil
-        // disimpan (supaya mencatat gas dua kali tidak perlu memilih ulang), dari tautan pengingat
-        // (?jenis=bulanan&nama=Sampah), atau bawaan Gas.
-        $jenisTerpilih = old('jenis') ?? session('jenisTerakhir') ?? $request->query('jenis');
-        if (! array_key_exists((string) $jenisTerpilih, BiayaOperasional::JENIS)) {
-            $jenisTerpilih = 'gas';
+        // Jenis yang terpilih di formulir. Saat halaman dibuka tidak ada yang terpilih (null), kecuali:
+        // - simpan tadi gagal divalidasi: jenis yang tadi dikirim (old);
+        // - dibuka dari tautan pengingat "Belum dicatat" (?jenis=bulanan&nama=Sampah): Bulanan.
+        $jenisTerpilih = old('jenis') ?? ($request->query('jenis') === 'bulanan' ? 'bulanan' : null);
+        if (! is_string($jenisTerpilih) || ! isset(BiayaOperasional::JENIS[$jenisTerpilih])) {
+            $jenisTerpilih = null;
         }
 
         return view('biaya_operasional.index', [
@@ -75,6 +74,9 @@ class BiayaOperasionalController extends Controller
             'tanggalBawaan' => $bulanTerpilih->isSameMonth(now()) ? today() : $bulanTerpilih->copy(),
             // Saran nama untuk kolom "Biaya bulanan baru" (nama biaya bulanan yang pernah dicatat).
             'daftarNamaBulanan' => BiayaOperasional::where('jenis', 'bulanan')->distinct()->orderBy('nama')->pluck('nama'),
+            // Saran "Pernah dicatat" untuk bumbu: 6 nama berbeda yang paling baru (tidak peka huruf besar/kecil).
+            'saranBumbu' => BiayaOperasional::where('jenis', 'bumbu')->orderByDesc('tanggal')->orderByDesc('id')->pluck('nama')
+                ->unique(fn ($nama) => mb_strtolower($nama))->take(6)->values(),
         ]);
     }
 
@@ -87,7 +89,7 @@ class BiayaOperasionalController extends Controller
     }
 
     // Menyimpan satu biaya dari formulir Tambah Biaya, lalu kembali ke halaman utama pada bulan yang sama.
-    // Jenis yang baru disimpan tetap terpilih (session jenisTerakhir); isian dikosongkan.
+    // Formulir kembali kosong tanpa jenis terpilih, supaya biaya berikutnya tidak tercatat di jenis yang salah.
     public function store(BiayaOperasionalRequest $request)
     {
         $biaya = BiayaOperasional::create($request->dataBiaya());
@@ -96,8 +98,7 @@ class BiayaOperasionalController extends Controller
         $halaman = $this->bulanDariTeks($request->input('halaman')) ?? $biaya->tanggal->copy()->startOfMonth();
 
         return redirect($this->alamatDaftar($halaman))
-            ->with('berhasil', $this->keterangan($biaya) . ' berhasil dicatat.')
-            ->with('jenisTerakhir', $biaya->jenis);
+            ->with('berhasil', $this->keterangan($biaya) . ' berhasil dicatat.');
     }
 
     public function edit(BiayaOperasional $biayaOperasional)

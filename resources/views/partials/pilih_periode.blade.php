@@ -6,13 +6,17 @@
     $bulanTerpilih  = angka bulan yang terpilih (1-12) atau null
     $tahunTerpilih  = tahun yang terpilih atau null
     $pilihanSemua   = true jika ada pilihan "Semua" (untuk penyaring)
+    $sampaiBulanIni = true jika bulan sesudah bulan berjalan tidak boleh dipilih (Biaya Operasional):
+                      tahun berhenti di tahun berjalan, dan untuk tahun berjalan bulannya berhenti di bulan berjalan
 --}}
 @php
     $pilihanSemua = $pilihanSemua ?? false;
+    $sampaiBulanIni = $sampaiBulanIni ?? false;
+    $bulanTerakhir = $sampaiBulanIni && (int) $tahunTerpilih === now()->year ? now()->month : 12;
 
-    // Tahun yang bisa dipilih: 3 tahun ke belakang sampai tahun depan.
+    // Tahun yang bisa dipilih: 3 tahun ke belakang sampai tahun depan (atau tahun berjalan).
     // Tahun yang sedang terpilih selalu ikut, walaupun di luar rentang itu.
-    $daftarTahun = range(now()->year - 3, now()->year + 1);
+    $daftarTahun = range(now()->year - 3, now()->year + ($sampaiBulanIni ? 0 : 1));
     if ($tahunTerpilih && ! in_array((int) $tahunTerpilih, $daftarTahun)) {
         $daftarTahun[] = (int) $tahunTerpilih;
         sort($daftarTahun);
@@ -25,7 +29,7 @@
         @if ($pilihanSemua)
             <option value="">Semua bulan</option>
         @endif
-        @for ($b = 1; $b <= 12; $b++)
+        @for ($b = 1; $b <= $bulanTerakhir; $b++)
             {{-- Nama bulan dalam bahasa Indonesia, contoh: Januari, Februari --}}
             <option value="{{ $b }}" @selected((int) $bulanTerpilih === $b)>
                 {{ \Illuminate\Support\Carbon::create(2000, $b, 1)->locale('id')->translatedFormat('F') }}
