@@ -87,6 +87,22 @@
            Ditulis sesudah aturan HP di atas supaya berlaku di semua lebar layar. */
         .table-responsive.pembungkus-ringkasan { overflow-x: auto; overflow-y: hidden; }
 
+        /* Tiga kotak ringkasan di atas tabel: merah (beli), kuning (hampir habis), hijau (aman) */
+        .kotak-status { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+        .kotak-status li { padding: 14px 16px; border: 1px solid; border-radius: 14px; }
+        .kotak-status .jumlah { display: block; font-size: 24px; font-weight: 800; line-height: 1.2; }
+        .kotak-status .judul { display: block; font-weight: 700; }
+        .kotak-status .keterangan { display: block; font-size: 13px; color: var(--teks); }
+        .status-beli   { color: var(--danger-gelap); background: var(--danger-tipis); border-color: var(--danger-garis) !important; }
+        .status-hampir { color: var(--kuning); background: var(--kuning-tipis); border-color: var(--kuning-garis) !important; }
+        .status-aman   { color: var(--hijau); background: var(--hijau-tipis); border-color: var(--hijau-garis) !important; }
+        @media (max-width: 767.98px) { .kotak-status { grid-template-columns: minmax(0, 1fr); gap: 8px; } }
+
+        /* Baris yang harus dibeli: latar merah sangat muda (setengah --danger-tipis) */
+        .tabel-ringkasan .baris-beli { --bs-table-bg: color-mix(in srgb, var(--danger-tipis) 50%, #fff); background: var(--bs-table-bg); }
+        /* Lencana "Cukup untuk" boleh pindah baris di layar sempit */
+        .tabel-ringkasan .badge { white-space: normal; }
+
         /* Angka besar kartu kecil rincian, satuannya ukuran biasa */
         .angka-prediksi { font-size: 30px; font-weight: 800; line-height: 1.15; letter-spacing: -.02em; }
         .angka-prediksi .satuan { font-size: 14px; font-weight: 400; color: var(--teks-muted); margin-left: 4px; letter-spacing: 0; }
@@ -166,6 +182,36 @@
             Tambahkan bahan baku di halaman <a href="/bahan-baku">Bahan Baku</a>, lalu catat penjualan di Kasir.
         </div>
     @else
+        {{-- 2a. Tiga kotak jumlah bahan per status (PrediksiService::ringkasan). Bahan yang tidak terpakai
+             belakangan ini dan yang datanya belum cukup tidak masuk kotak, ditulis terpisah di bawahnya. --}}
+        @php $jumlahStatus = $ringkasan['jumlahStatus']; @endphp
+        <section class="jarak-bagian" aria-label="Ringkasan stok semua bahan">
+            <ul class="kotak-status">
+                <li class="status-beli">
+                    <span class="jumlah">{{ $jumlahStatus['beli'] }} bahan</span>
+                    <span class="judul">Harus dibeli hari ini</span>
+                    <span class="keterangan">Stok tidak cukup untuk {{ $namaHariRingkasan }}.</span>
+                </li>
+                <li class="status-hampir">
+                    <span class="jumlah">{{ $jumlahStatus['hampir'] }} bahan</span>
+                    <span class="judul">Hampir habis</span>
+                    <span class="keterangan">Cukup untuk {{ $namaHariRingkasan }}, tapi tidak lebih dari 2 hari.</span>
+                </li>
+                <li class="status-aman">
+                    <span class="jumlah">{{ $jumlahStatus['aman'] }} bahan</span>
+                    <span class="judul">Aman</span>
+                    <span class="keterangan">Cukup untuk 2 hari atau lebih.</span>
+                </li>
+            </ul>
+            @if ($jumlahStatus['tidak_terpakai'] > 0)
+                <p class="small mt-2 mb-0" style="color: var(--teks-muted);">{{ $jumlahStatus['tidak_terpakai'] }} bahan tidak terpakai belakangan ini.</p>
+            @endif
+            @if ($jumlahStatus['belumCukup'] > 0)
+                <p class="small mt-2 mb-0" style="color: var(--teks-muted);">{{ $jumlahStatus['belumCukup'] }} bahan belum punya cukup data.</p>
+            @endif
+        </section>
+
+        {{-- 2b. Tabel semua bahan --}}
         <section class="card jarak-bagian" aria-labelledby="judul-ringkasan">
             <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <h2 class="fs-6 mb-0" id="judul-ringkasan">Kebutuhan semua bahan untuk {{ $namaHariRingkasan }}</h2>
@@ -182,6 +228,7 @@
                             <th scope="col" class="text-end">Stok sekarang</th>
                             <th scope="col" class="text-end">Prediksi {{ $namaHariRingkasan }}</th>
                             <th scope="col">Metode</th>
+                            <th scope="col">Cukup untuk</th>
                             <th scope="col" class="text-end">Perlu dibeli</th>
                         </tr>
                     </thead>
@@ -191,7 +238,7 @@
                                 $bahan = $baris['bahan'];
                                 $dilihat = $bahanTerpilih?->id === $bahan->id;
                             @endphp
-                            <tr @class(['baris-klik', 'table-active' => $dilihat])>
+                            <tr @class(['baris-klik', 'table-active' => $dilihat, 'baris-beli' => ($baris['status'] ?? null) === 'beli'])>
                                 <td>
                                     {{-- Tautan untuk keyboard; klik di bagian baris mana pun juga membuka tautan ini --}}
                                     <a href="/prediksi?bahan_baku_id={{ $bahan->id }}#rincian" class="tautan-baris"
@@ -204,16 +251,25 @@
                                     <td class="text-end" data-label="Stok sekarang">{{ $angka($baris['stok']) }} {{ $bahan->satuan }}</td>
                                     <td class="text-end" data-label="Prediksi {{ $namaHariRingkasan }}">{{ $angka($baris['prediksi']) }} {{ $bahan->satuan }}</td>
                                     <td data-label="Metode">{{ $baris['metode'] }}</td>
+                                    <td data-label="Cukup untuk">
+                                        @if ($baris['status'] === 'beli')
+                                            <span class="badge lencana-merah">Kurang dari 1 hari</span>
+                                        @elseif ($baris['status'] === 'tidak_terpakai')
+                                            <span class="badge lencana-netral">{{ $baris['stok'] > 0 ? 'Tidak terpakai belakangan ini' : 'Stok habis, tidak terpakai belakangan ini' }}</span>
+                                        @else
+                                            <span @class(['badge', 'lencana-kuning' => $baris['status'] === 'hampir', 'lencana-hijau' => $baris['status'] === 'aman'])>±{{ $angka($baris['cukupHari']) }} hari</span>
+                                        @endif
+                                    </td>
                                     <td class="text-end" data-label="Perlu dibeli">
                                         @if ($baris['perluDibeli'] > 0)
                                             <strong>{{ $angka($baris['perluDibeli']) }} {{ $bahan->satuan }}</strong>
                                         @else
-                                            <span class="badge lencana-hijau">Tidak perlu</span>
+                                            <span class="badge lencana-hijau">Belum perlu</span>
                                         @endif
                                     </td>
                                 @else
                                     {{-- Tanpa angka sama sekali --}}
-                                    <td colspan="4" class="sel-lebar" style="color: var(--teks-muted);">
+                                    <td colspan="5" class="sel-lebar" style="color: var(--teks-muted);">
                                         Data belum cukup (baru {{ $baris['jumlahHari'] }} hari, minimal {{ $ringkasan['minimalHari'] }} hari)
                                     </td>
                                 @endif
@@ -223,10 +279,12 @@
                 </table>
             </div>
             <div class="card-footer small" style="color: var(--teks-muted);">
-                <span id="urutan-ringkasan">Diurutkan dari yang perlu dibeli terbanyak.</span>
+                <span id="urutan-ringkasan">Diurutkan dari bahan yang paling cepat habis.</span>
+                Cukup untuk = stok sekarang dibagi prediksi pemakaian per hari, dibulatkan ke bawah.<br>
                 @include('prediksi._jendela', ['jendela' => $ringkasan, 'awalan' => 'Prediksi memakai metode dengan MAPE terkecil untuk tiap bahan, dari pemakaian'])
                 Dihitung langsung, tidak disimpan ke tabel prediksi.<br>
                 Perlu dibeli = prediksi &minus; stok sekarang (minimal 0), dibulatkan ke atas ke bilangan bulat untuk semua satuan.
+                Ini kebutuhan minimal, bukan jumlah belanja untuk beberapa hari.<br>
                 Klik baris untuk melihat rincian bahan itu.
                 <div id="status-ringkasan" role="status" aria-live="polite" class="mt-1"></div>
             </div>
@@ -322,7 +380,7 @@
                             = {{ $angka3($hasil['rekomendasi']) }}, dibulatkan ke atas ke bilangan bulat.
                         </div>
                     @else
-                        <div class="mt-2"><span class="badge lencana-hijau lencana-status">Tidak perlu</span></div>
+                        <div class="mt-2"><span class="badge lencana-hijau lencana-status">Belum perlu</span></div>
                         <div class="small mt-2" style="color: var(--teks-muted);">Stok masih mencukupi prediksi {{ $namaTarget }}.</div>
                     @endif
                 </div>

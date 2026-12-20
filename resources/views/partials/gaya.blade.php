@@ -44,6 +44,11 @@
             --primary-tipis: #E3F1FA;
             --danger-gelap: #8F1B12;
             --danger-tipis: #FDEEEC;
+            --danger-garis: #F4C7C1;     /* garis kotak dan lencana merah muda */
+            --hijau-garis: #BFDCC8;      /* garis lencana dan kotak hijau */
+            --kuning: #7A5C18;           /* teks lencana dan kotak kuning */
+            --kuning-tipis: #FDF6E3;
+            --kuning-garis: #E8D9A8;
 
             /* Variabel Bootstrap diarahkan ke palet di atas, sehingga berlaku di seluruh halaman */
             --bs-body-font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -346,8 +351,12 @@
         .lencana-tunai    { background: var(--hijau-tipis); color: var(--hijau); font-weight: 600; }
         .lencana-qris     { background: var(--primary-tipis); color: var(--primary); font-weight: 600; }
         /* Lencana status tutup buku (Kasir, Transaksi Harian): hijau = aman/sudah, kuning = perlu perhatian */
-        .lencana-hijau    { background: var(--hijau-tipis); color: var(--hijau); border: 1px solid #BFDCC8; }
-        .lencana-kuning   { background: #FDF6E3; color: #7A5C18; border: 1px solid #E8D9A8; }
+        .lencana-hijau    { background: var(--hijau-tipis); color: var(--hijau); border: 1px solid var(--hijau-garis); }
+        .lencana-kuning   { background: var(--kuning-tipis); color: var(--kuning); border: 1px solid var(--kuning-garis); }
+        /* Merah muda: stok tidak cukup untuk satu hari (kolom "Cukup untuk" di Prediksi) */
+        .lencana-merah    { background: var(--danger-tipis); color: var(--danger-gelap); border: 1px solid var(--danger-garis); }
+        /* Abu-abu netral: keterangan, bukan status baik atau buruk (bahan dengan prediksi 0) */
+        .lencana-netral   { background: var(--latar-segmen); color: var(--teks-muted); }
         .lencana-status   { --bs-badge-font-size: 13px; --bs-badge-padding-y: .5em; --bs-badge-padding-x: .9em; }
         /* Lencana stok bahan baku (Bahan Baku, Laporan Persediaan): Menipis merah, Habis merah tua */
         .lencana-menipis  { background: var(--danger); color: #fff; }

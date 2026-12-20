@@ -229,8 +229,9 @@ class PrediksiService
      * Ringkasan kebutuhan SEMUA bahan baku untuk tabel di atas halaman Prediksi.
      * Setiap bahan dihitung dengan hitung() yang sama, tidak ada yang disimpan ke tabel prediksi.
      *
-     * Urutan: bahan yang perlu dibeli terbanyak di atas; jika sama, urut nama.
-     * Bahan yang datanya belum cukup ditaruh paling bawah.
+     * Setiap bahan yang datanya cukup diberi status dan "cukup untuk berapa hari" (lihat ketahananStok()).
+     * Urutan: harus dibeli, hampir habis, aman, lalu tidak terpakai. Di dalam status yang sama, bahan yang paling cepat habis
+     * (stok dibagi prediksi terkecil) di atas; jika sama, urut nama. Data belum cukup ditaruh paling bawah.
      */
     public function ringkasan(): array
     {
@@ -241,8 +242,8 @@ class PrediksiService
             $hasil = $this->hitung($bahan);
             $contoh ??= $hasil;
 
-            $baris[] = $hasil['cukup']
-                ? [
+            if ($hasil['cukup']) {
+                $baris[] = [
                     'bahan' => $bahan,
                     'cukup' => true,
                     'prediksi' => $hasil['prediksiTerpilih'],
@@ -251,15 +252,27 @@ class PrediksiService
                     'metode' => $hasil['metodeDipakai'],
                     'mape' => $hasil['mapeTerpilih'],
                     'kategori' => $hasil['kategori'],
-                ]
-                : ['bahan' => $bahan, 'cukup' => false, 'jumlahHari' => $hasil['jumlahHari']];
+                ] + $this->ketahananStok($hasil['stok'], $hasil['prediksiTerpilih'], $hasil['perluDibeli']);
+            } else {
+                $baris[] = ['bahan' => $bahan, 'cukup' => false, 'jumlahHari' => $hasil['jumlahHari']];
+            }
         }
 
         // usort tetap mempertahankan urutan nama untuk baris yang nilainya sama.
-        usort($baris, fn ($a, $b) => [! $a['cukup'], -($a['perluDibeli'] ?? 0)] <=> [! $b['cukup'], -($b['perluDibeli'] ?? 0)]);
+        $urutan = ['beli' => 0, 'hampir' => 1, 'aman' => 2, 'tidak_terpakai' => 3];
+        $kunci = fn ($b) => $b['cukup'] ? [$urutan[$b['status']], $b['rasio']] : [4, 0.0];
+        usort($baris, fn ($a, $b) => $kunci($a) <=> $kunci($b));
+
+        // Jumlah bahan per status. Tiga yang pertama untuk kotak di atas tabel; yang tidak terpakai dan yang
+        // datanya belum cukup tidak masuk kotak, hanya ditulis sebagai keterangan kecil di bawahnya.
+        $jumlahStatus = ['beli' => 0, 'hampir' => 0, 'aman' => 0, 'tidak_terpakai' => 0, 'belumCukup' => 0];
+        foreach ($baris as $b) {
+            $jumlahStatus[$b['cukup'] ? $b['status'] : 'belumCukup']++;
+        }
 
         return [
             'baris' => $baris,
+            'jumlahStatus' => $jumlahStatus,
             'tanggalAwal' => $contoh['tanggalAwal'] ?? null,
             'tanggalAkhir' => $contoh['tanggalAkhir'] ?? null,
             'jumlahHariPenjualan' => $contoh['jumlahHariPenjualan'] ?? 0,
@@ -268,6 +281,42 @@ class PrediksiService
             'targetBesok' => $contoh['targetBesok'] ?? false,
             'minimalHari' => self::PERIODE_N + 1,
         ];
+    }
+
+    /**
+     * Stok satu bahan cukup untuk berapa hari, dan statusnya. Hanya keterangan untuk tabel ringkasan:
+     * prediksi dan perlu dibeli tidak berubah.
+     *
+     * cukupHari = stok dibagi prediksi pemakaian per hari, dibulatkan KE BAWAH. Kedua angka dibulatkan ke
+     * 3 desimal lalu dijadikan bilangan bulat perseribuan, karena pembagian pecahan di komputer tidak tepat:
+     * 0,3 / 0,1 = 2,9999... (terbaca 2 hari), sedangkan 300 dibagi 100 tepat 3.
+     *
+     * Status:
+     * - beli           : perlu dibeli lebih dari 0 (stok tidak cukup untuk satu hari)
+     * - hampir         : belum perlu dibeli, tetapi cukup untuk kurang dari 2 hari
+     * - aman           : cukup untuk 2 hari atau lebih
+     * - tidak_terpakai : prediksinya 0, jadi "cukup untuk berapa hari" tidak bisa dihitung (cukupHari null)
+     *
+     * rasio = stok / prediksi tanpa dibulatkan, hanya untuk mengurutkan dari yang paling cepat habis.
+     */
+    public function ketahananStok(float $stok, float $prediksi, float $perluDibeli): array
+    {
+        $stokPerseribu = (int) round($stok * 1000);
+        $prediksiPerseribu = (int) round($prediksi * 1000);
+
+        if ($prediksiPerseribu === 0) {
+            return ['status' => 'tidak_terpakai', 'cukupHari' => null, 'rasio' => INF];
+        }
+
+        $rasio = $stokPerseribu / $prediksiPerseribu;
+        if ($perluDibeli > 0) {
+            return ['status' => 'beli', 'cukupHari' => 0, 'rasio' => $rasio];
+        }
+
+        // Tidak perlu dibeli berarti stok cukup untuk minimal satu hari (max menjaga beda pembulatan di angka ke-4).
+        $cukupHari = max(1, intdiv($stokPerseribu, $prediksiPerseribu));
+
+        return ['status' => $cukupHari < 2 ? 'hampir' : 'aman', 'cukupHari' => $cukupHari, 'rasio' => $rasio];
     }
 
     /**
