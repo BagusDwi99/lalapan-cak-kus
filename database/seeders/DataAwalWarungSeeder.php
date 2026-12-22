@@ -50,12 +50,17 @@ class DataAwalWarungSeeder extends Seeder
         'Cabai Rawit Merah' => ['gram', 650],
         'Cabai Merah Besar' => ['gram', 300],
         'Tomat' => ['gram', 750],
-        'Bawang Merah' => ['gram', 900],
-        'Bawang Putih' => ['gram', 700],
+        'Bawang Merah' => ['gram', 1000],
+        'Bawang Putih' => ['gram', 800],
         'Terasi' => ['gram', 45],
         // Pelengkap soto dan bakso.
         'Seledri' => ['ikat', 3],
         'Kerupuk Udang' => ['gram', 200],
+        // Saus nasi goreng.
+        'Saus Tiram' => ['gram', 130],
+        'Saus Raja Rasa' => ['ml', 150],
+        'Angciu' => ['ml', 150],
+        'Saus Cabai' => ['gram', 200],
     ];
 
     // Menu: 'Nama' => [kategori, harga jual, resep ['Nama Bahan' => jumlah per porsi]].
@@ -65,6 +70,9 @@ class DataAwalWarungSeeder extends Seeder
     // Takaran bawang di soto dan bakso adalah jumlah dari sambal, kuah, dan bawang goreng. Dihitung dari porsi
     // hasil jadi: sambal soto-bakso 110 porsi, kuah 55 porsi, bawang merah goreng 55 porsi, bawang putih goreng
     // 46 porsi, seledri 17 porsi per ikat, kerupuk 125 porsi per kg.
+    // Kuah soto memakai bawang merah 200 g dan bawang putih 200 g per 55 porsi.
+    // Saus nasi goreng (saus tiram, saus raja rasa, angciu, saus cabai) memakai takaran per porsi dari pemilik warung.
+    // Takaran ini masih perkiraan dan dikoreksi setelah sistem berjalan.
     private const MENU = [
         'Lalapan Ayam' => ['utama', 15000, [
             'Ayam' => 0.2, 'Minyak Goreng' => 0.043, 'Timun' => 0.028, 'Kol' => 0.025, 'Kemangi' => 0.015, 'Kacang Panjang' => 0.025,
@@ -88,10 +96,12 @@ class DataAwalWarungSeeder extends Seeder
         ]],
         'Nasi Goreng' => ['utama', 13000, [
             'Beras' => 0.1, 'Telur' => 1, 'Kol' => 0.04, 'Sawi Hijau' => 0.035, 'Minyak Goreng' => 0.015, 'Margarin' => 0.01,
+            'Bawang Merah' => 10, 'Bawang Putih' => 5,
+            'Saus Tiram' => 8, 'Saus Raja Rasa' => 5, 'Angciu' => 5, 'Saus Cabai' => 15,
         ]],
         'Soto Ayam' => ['utama', 13000, [
             'Ayam Soto' => 0.076, 'Bihun' => 0.083, 'Kol' => 0.033,
-            'Cabai Rawit Merah' => 3.363, 'Bawang Putih' => 16.233, 'Bawang Merah' => 2.727,
+            'Cabai Rawit Merah' => 3.363, 'Bawang Putih' => 15.323, 'Bawang Merah' => 3.636,
             'Seledri' => 0.058, 'Kerupuk Udang' => 8,
         ]],
         'Bakso Sapi' => ['utama', 13000, [
