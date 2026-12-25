@@ -169,7 +169,7 @@ Pakai istilah ini persis, jangan diganti sinonim:
 - Alasan n dikunci sama: perbandingan SMA dan WMA hanya sah kalau
   jumlah periodenya identik. Yang boleh berbeda hanya cara pembobotan.
 - Jendela data = 30 hari BERTRANSAKSI terakhir, bukan 30 hari kalender (PrediksiService::jendela()).
-  Tanggal akhir: hari ini jika sudah tutup buku, jika belum kemarin. Tanggal awal: tanggal paling lama
+  Tanggal akhir: hari ini (hari usaha, hariUsaha()) jika sudah tutup buku, jika belum kemarin. Tanggal awal: tanggal paling lama
   di antara 30 tanggal terakhir (sampai tanggal akhir) yang punya transaksi. Jeda tanpa transaksi
   tidak menyusutkan data. Tanggal target prediksi = hari setelah tanggal akhir.
   Teks di antarmuka: "30 hari penjualan terakhir (dd/mm/yyyy s.d. dd/mm/yyyy)", rentangnya dari tanggal
@@ -202,7 +202,7 @@ Pakai istilah ini persis, jangan diganti sinonim:
 - Tampilan (tahap 3): navigasi tanggal, penyaring cara bayar bersegmen, cari total; tabel Waktu, Pesanan (porsi),
   Metode, Total, Rincian dengan baris total semua transaksi yang cocok dengan filter. Panel Tutup Buku khusus owner
   di samping tabel (di atas tabel pada layar sempit); kasir hanya melihat lencana status. "Transaksi Baru" tombol garis.
-- Tanggal yang boleh ditutup (dicek di TutupBukuController): hari ini atau sebelumnya,
+- Tanggal yang boleh ditutup (dicek di TutupBukuController): hari ini (hari usaha) atau sebelumnya,
   belum pernah ditutup, dan punya minimal satu transaksi. Tombol hanya untuk owner dan HANYA tampil
   pada tanggal yang dapat ditutup, lewat modal konfirmasi (fokus awal Kembali). Setelah berhasil, pop up stok minimum tampil.
 - Tanggal yang sudah ditutup menampilkan angka yang dibekukan dari tabel tutup_buku.
@@ -211,6 +211,31 @@ Pakai istilah ini persis, jangan diganti sinonim:
 - TransaksiService menolak transaksi untuk tanggal yang sudah tutup buku:
   "Hari ini sudah tutup buku. Transaksi tidak bisa ditambahkan." (TransaksiRequest juga
   memeriksa hal yang sama untuk formulir Kasir).
+
+## Hari usaha (jam ganti hari)
+- Warung tutup sekitar pukul 01.00 sampai 02.00 dini hari. Kegiatan sebelum JAM GANTI HARI dihitung sebagai hari
+  sebelumnya. Jam ganti hari = config('warung.jam_ganti_hari') di config/warung.php, bawaan 3, bisa diganti lewat env
+  JAM_GANTI_HARI (dipaksa ke 0 sampai 23; 0 = sama dengan tanggal kalender).
+- Satu fungsi pusat: hariUsaha() di app/helpers.php = now() dikurangi jam ganti hari, diambil awal harinya (WITA).
+  Dengan jam 3: 18.00 tgl 10 -> 10; 00.30 tgl 11 -> 10; 02.59 tgl 11 -> 10; 03.00 tgl 11 -> 11;
+  00.30 tgl 1 Januari -> 31 Desember tahun sebelumnya.
+- DILARANG memakai today(), now(), isToday(), isFuture(), isTomorrow(), atau before_or_equal:today langsung untuk urusan
+  hari usaha. Pakai hariUsaha(), isSameDay(hariUsaha()), gt(hariUsaha()), dan 'before_or_equal:' . hariUsaha()->toDateString().
+  Urusan hari usaha: tanggal transaksi kasir, cek tutup buku, "hari ini" di Kasir, Transaksi Harian, Tutup Buku,
+  Prediksi (tanggal akhir jendela dan teks besok/hari ini), Dashboard, bulan berjalan di Laporan, Barang Masuk,
+  Biaya Operasional, dan pilihan bulan (partials/pilih_periode), serta tanggal bawaan dan batas "tidak boleh masa depan".
+- JAM ASLI tetap now(): created_at, jam tutup buku, waktu cetak laporan, batas percobaan login, sesi.
+- Tutup buku sebelum jam ganti hari menutup hari usaha yang sedang berjalan (tanggal kemarin menurut kalender).
+  Tanggal kalender hari ini baru bisa dibuka atau ditutup setelah jam ganti hari.
+- Tampilan: Kasir dan Transaksi Harian menulis tanggal hari usaha (format panjang "Selasa, 22 Desember 2026").
+  Setelah tengah malam dan sebelum jam ganti hari ada catatan kecil keteranganHariUsaha():
+  "Hari usaha masih Kamis, 10 Desember 2026 sampai pukul 03.00." (prop catatan di x-kepala-halaman).
+- Jam pencatatan transaksi (daftar dan rincian) dan jam tutup buku (Transaksi Harian, Dashboard): jika tanggal kalender
+  created_at berbeda dari tanggal hari usahanya, tanggal kalendernya ikut ditulis ("11/12 00:30", "Sudah tutup buku
+  11/12 01:00"); jika sama, cukup jamnya ("pukul 23:00"). Formatnya hanya di teksWaktuCatat() (app/helpers.php),
+  dipanggil lewat Transaksi::teksWaktu() dan TutupBuku::teksWaktu(). Jangan menulis format jam baru.
+- Tes yang memakai today() mengunci jam dengan Carbon::setTestNow() pukul 10.00 supaya hasilnya sama kapan pun
+  dijalankan. Perilaku dini hari diuji di tests/Feature/HariUsahaTest.php.
 
 ## Pencatatan yang bersifat final
 - barang_masuk dan transaksi TIDAK BISA diubah atau dihapus, seperti jurnal.
