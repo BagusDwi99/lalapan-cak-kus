@@ -83,7 +83,10 @@
     </style>
 
     <div class="halaman-riwayat">
-        <x-kepala-halaman judul="Transaksi Harian" keterangan="Transaksi dan tutup buku per hari. Transaksi tidak dapat diubah atau dihapus.">
+        {{-- Hari ini = hari usaha yang sedang berjalan (sebelum pukul 03.00 masih tanggal kemarin), plus catatan kecil pada jam itu --}}
+        <x-kepala-halaman judul="Transaksi Harian"
+                          :keterangan="'Hari ini ' . hariUsaha()->locale('id')->translatedFormat('l, j F Y') . '. Transaksi tidak dapat diubah atau dihapus.'"
+                          :catatan="keteranganHariUsaha()">
             {{-- Transaksi baru dicatat di halaman Kasir. Tombol garis: tombol utama halaman ini hanya Tutup Buku. --}}
             <a href="/kasir" class="btn btn-outline-primary">Transaksi Baru</a>
         </x-kepala-halaman>
@@ -125,7 +128,7 @@
                          data-tampil   = tanggal yang sedang dibuka,
                          data-url-dasar = alamat riwayat dengan filter lain, tanpa tanggal. --}}
                     <x-input-tanggal name="tanggal" label="Pilih tanggal transaksi" id="tanggal"
-                                     :value="$tanggal->toDateString()" :min="$tanggalPalingAwal" :max="today()->toDateString()"
+                                     :value="$tanggal->toDateString()" :min="$tanggalPalingAwal" :max="hariUsaha()->toDateString()"
                                      :data-tampil="$tanggal->toDateString()" :data-url-dasar="$urlHariIni" />
                     {{-- Nonaktif jika yang dibuka hari ini (tidak ada hari berikutnya) --}}
                     @if ($urlBerikutnya)
@@ -133,7 +136,7 @@
                     @else
                         <span class="btn btn-saring disabled" aria-disabled="true" aria-label="Hari berikutnya">Berikutnya &rsaquo;</span>
                     @endif
-                    @unless ($tanggal->isToday())
+                    @unless ($tanggal->isSameDay(hariUsaha()))
                         <a href="{{ $urlHariIni }}" class="btn btn-saring">Hari ini</a>
                     @endunless
                 </div>
@@ -172,11 +175,11 @@
         {{-- Ringkasan hari terpilih, mengikuti filter cara bayar. Laba kotor hanya untuk owner (diperiksa di server). --}}
         <section class="jarak-bagian" aria-labelledby="judul-ringkasan">
             <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-                <h2 class="h6 mb-0" id="judul-ringkasan">{{ $namaTanggal }}{{ $tanggal->isToday() ? ' (hari ini)' : '' }}</h2>
+                <h2 class="h6 mb-0" id="judul-ringkasan">{{ $namaTanggal }}{{ $tanggal->isSameDay(hariUsaha()) ? ' (hari ini)' : '' }}</h2>
                 {{-- Kasir: status tutup buku cukup lencana (owner melihatnya di panel Tutup Buku) --}}
                 @unless ($adalahOwner)
                     @if ($tutupBuku)
-                        <span class="badge lencana-hijau" id="status-tutup-buku">Sudah tutup buku pukul {{ $tutupBuku->created_at->format('H:i') }}</span>
+                        <span class="badge lencana-hijau" id="status-tutup-buku">Sudah tutup buku {{ $tutupBuku->teksWaktu(true) }}</span>
                     @elseif ($ringkasanHariItu['jumlah'] > 0)
                         <span class="badge lencana-kuning" id="status-tutup-buku">Belum tutup buku</span>
                     @endif
@@ -234,7 +237,7 @@
                             @if ($adaTransaksiHariItu)
                                 <p>Tidak ada transaksi yang cocok dengan filter ini.</p>
                                 <a href="{{ $urlHapusFilter }}" class="btn btn-outline-secondary">Hapus filter</a>
-                            @elseif ($tanggal->isToday())
+                            @elseif ($tanggal->isSameDay(hariUsaha()))
                                 <p>Belum ada transaksi hari ini. Transaksi yang disimpan di halaman Kasir akan muncul di sini.</p>
                                 <a href="/kasir" class="btn btn-saring">Buka halaman Kasir</a>
                             @else
@@ -258,8 +261,8 @@
                             <tbody>
                                 @foreach ($daftarTransaksi as $transaksi)
                                     <tr>
-                                        {{-- Jam pencatatan (WITA). Tanggal tidak perlu, sudah ada di navigasi. --}}
-                                        <td class="sel-waktu">{{ $transaksi->created_at->format('H:i') }}</td>
+                                        {{-- Jam pencatatan (WITA). Tanggal kalender hanya ditulis jika dicatat lewat tengah malam (Transaksi::teksWaktu). --}}
+                                        <td class="sel-waktu">{{ $transaksi->teksWaktu() }}</td>
                                         <td class="sel-pesanan">
                                             <div class="fw-semibold">{{ $transaksi->detailTransaksi->sum('jumlah') }} porsi</div>
                                             <div class="ringkasan-pesanan">{{ $transaksi->ringkasanPesanan() }}</div>
@@ -276,7 +279,7 @@
                                             {{-- Tanggal, filter, dan halaman ikut dibawa supaya tombol Kembali di rincian kembali ke sini --}}
                                             <a href="/transaksi/{{ $transaksi->id }}{{ $queryKembali ? '?' . $queryKembali : '' }}"
                                                class="btn btn-sm btn-outline-primary"
-                                               aria-label="Rincian transaksi #{{ $transaksi->id }} pukul {{ $transaksi->created_at->format('H:i') }}">Rincian</a>
+                                               aria-label="Rincian transaksi #{{ $transaksi->id }} {{ $transaksi->teksWaktu('H:i', true) }}">Rincian</a>
                                         </td>
                                     </tr>
                                 @endforeach
@@ -315,7 +318,7 @@
                         <div class="card-body">
                             @if ($tutupBuku || $ringkasanHariItu['jumlah'] > 0)
                                 @if ($tutupBuku)
-                                    <p class="small mb-2" style="color: var(--teks-muted);">Ditutup pukul {{ $tutupBuku->created_at->format('H:i') }}. Angka di bawah dibekukan.</p>
+                                    <p class="small mb-2" style="color: var(--teks-muted);">Ditutup {{ $tutupBuku->teksWaktu(true) }}. Angka di bawah dibekukan.</p>
                                 @endif
                                 {{-- Seluruh transaksi hari itu, tanpa filter cara bayar --}}
                                 <dl class="angka-tutup">

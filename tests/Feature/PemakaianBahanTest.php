@@ -8,6 +8,7 @@ use App\Models\PemakaianBahan;
 use App\Models\User;
 use App\Services\TransaksiService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 // Menguji tabel pemakaian_bahan: pemakaian disimpan saat transaksi terjadi,
@@ -26,6 +27,9 @@ class PemakaianBahanTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // Jam dikunci pukul 10.00 supaya "hari ini" sama kapan pun tes dijalankan
+        // (pukul 00.00 sampai 03.00 hari usaha masih kemarin; itu diuji di HariUsahaTest).
+        Carbon::setTestNow('2026-11-18 10:00:00');
 
         $this->owner = User::create(['name' => 'Owner Uji', 'email' => 'owner@uji.test', 'peran' => 'owner', 'password' => 'rahasia123']);
         $this->beras = BahanBaku::create(['nama' => 'Beras', 'satuan' => 'kg', 'stok' => 10, 'stok_minimum' => 1, 'harga_rata_rata' => 13000]);
@@ -36,6 +40,12 @@ class PemakaianBahanTest extends TestCase
         $this->nasiGoreng->bahanBaku()->sync([$this->beras->id => ['jumlah' => 0.2], $this->minyak->id => ['jumlah' => 0.03]]);
         $this->nasiPutih = Menu::create(['nama' => 'Nasi Putih', 'kategori' => 'tambahan', 'harga_jual' => 5000]);
         $this->nasiPutih->bahanBaku()->sync([$this->beras->id => ['jumlah' => 0.15]]);
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
     }
 
     // Uji b: transaksi tersimpan, lalu resep diubah. Pemakaian tanggal transaksi itu tidak berubah.

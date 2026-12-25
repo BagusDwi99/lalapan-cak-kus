@@ -88,8 +88,8 @@ class BiayaOperasionalRequest extends FormRequest
             'jenis' => $aturanJenis,
             'nama' => ['required', 'string', 'max:255'],
             'jumlah' => ['required', 'numeric', 'gt:0', 'max:999999999999'],
-            // before_or_equal:today = tidak boleh melewati hari ini (zona waktu aplikasi).
-            'tanggal' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            // before_or_equal hari usaha = tidak boleh melewati hari ini (hariUsaha(), bukan tanggal kalender).
+            'tanggal' => ['required', 'date_format:Y-m-d', 'before_or_equal:' . hariUsaha()->toDateString()],
             // Hanya untuk gas: wajib, bilangan bulat 1 sampai 20. Jenis lain tidak memakainya.
             'jumlah_tabung' => [
                 Rule::requiredIf($this->input('jenis') === 'gas'),

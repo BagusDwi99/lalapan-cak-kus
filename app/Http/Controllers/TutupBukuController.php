@@ -21,7 +21,7 @@ class TutupBukuController extends Controller
     public function store(Request $request)
     {
         $tanggal = $this->bacaTanggal($request->input('tanggal'));
-        $alamatKembali = '/transaksi-harian' . ($tanggal && ! $tanggal->isToday() ? '?tanggal=' . $tanggal->toDateString() : '');
+        $alamatKembali = '/transaksi-harian' . ($tanggal && ! $tanggal->isSameDay(hariUsaha()) ? '?tanggal=' . $tanggal->toDateString() : '');
 
         // 1. Tanggal harus sah dan tidak di masa depan.
         if (! $tanggal) {
@@ -77,6 +77,6 @@ class TutupBukuController extends Controller
         }
         $tanggal = Carbon::instance($hasil)->startOfDay();
 
-        return $tanggal->isFuture() ? null : $tanggal;
+        return $tanggal->gt(hariUsaha()) ? null : $tanggal;
     }
 }

@@ -7,6 +7,7 @@ use App\Models\Menu;
 use App\Models\TutupBuku;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 // Menguji tampilan halaman Kasir (tahap 3 tampilan "Biru Laut Lamongan"): sisa porsi di kartu menu,
@@ -21,6 +22,9 @@ class KasirTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // Jam dikunci pukul 10.00 supaya "hari ini" sama kapan pun tes dijalankan
+        // (pukul 00.00 sampai 03.00 hari usaha masih kemarin; itu diuji di HariUsahaTest).
+        Carbon::setTestNow('2026-11-18 10:00:00');
         $this->kasir = User::create(['name' => 'Kasir Uji', 'email' => 'kasir@uji.test', 'peran' => 'kasir', 'password' => 'rahasia123']);
 
         // Ayam 12 potong -> Ayam Goreng sisa 12 porsi. Bebek 3 potong -> Bebek Goreng sisa 3 porsi.
@@ -30,6 +34,12 @@ class KasirTest extends TestCase
             $menu = Menu::create(['nama' => $namaMenu, 'kategori' => 'utama', 'harga_jual' => 20000]);
             $menu->bahanBaku()->sync([$bahan->id => ['jumlah' => 1]]);
         }
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
     }
 
     // Potongan HTML satu kartu menu (tombol .kartu-menu) berdasarkan nama menunya.

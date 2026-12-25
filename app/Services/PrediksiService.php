@@ -56,7 +56,7 @@ class PrediksiService
             // Minimal 4 hari: 3 hari untuk jendela + 1 hari pembanding untuk MAPE.
             'minimalHari' => self::PERIODE_N + 1,
             'tanggalTarget' => $tanggalTarget,
-            'targetBesok' => $tanggalTarget->isTomorrow(),
+            'targetBesok' => $tanggalTarget->isSameDay(hariUsaha()->addDay()),
         ];
 
         $hasil['cukup'] = $hasil['jumlahHari'] >= $hasil['minimalHari'];
@@ -153,7 +153,7 @@ class PrediksiService
      */
     private function jendela(): array
     {
-        $akhir = TutupBuku::whereDate('tanggal', today())->exists() ? today() : today()->subDay();
+        $akhir = TutupBuku::whereDate('tanggal', hariUsaha())->exists() ? hariUsaha() : hariUsaha()->subDay();
 
         // 30 tanggal bertransaksi terakhir, dari yang terbaru. DATE(...): hanya bagian tanggalnya
         // (di SQLite untuk feature test, tanggal tersimpan beserta jamnya).

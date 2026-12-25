@@ -7,7 +7,7 @@
     @php
         // Format tampilan gaya Indonesia (bukan rumus).
         $angka = fn ($nilai) => Number::format($nilai, maxPrecision: 2, locale: 'id');
-        $namaBulan = today()->locale('id')->translatedFormat('F Y');
+        $namaBulan = hariUsaha()->locale('id')->translatedFormat('F Y');
         $tertinggi = $grafik['tertinggi'];
     @endphp
 
@@ -65,14 +65,14 @@
         <h1 class="h3 mb-1">Dashboard</h1>
         <div class="text-body-secondary">
             Selamat datang, {{ auth()->user()->name }}.
-            Hari ini {{ today()->locale('id')->translatedFormat('l, j F Y') }}.
+            Hari ini {{ hariUsaha()->locale('id')->translatedFormat('l, j F Y') }}.
         </div>
     </div>
 
     {{-- Pita status tutup buku hari ini (dipertahankan), dengan tombol garis ke Transaksi Harian (tempat tutup buku). --}}
     @if ($tutupBukuHariIni)
         <div class="alert alert-success d-flex flex-wrap align-items-center justify-content-between gap-2">
-            <span><strong>Sudah tutup buku.</strong> Hari ini ditutup pada pukul {{ $tutupBukuHariIni->created_at->format('H:i') }}.</span>
+            <span><strong>Sudah tutup buku.</strong> Hari ini ditutup pada {{ $tutupBukuHariIni->teksWaktu(true) }}.</span>
             <a href="/transaksi-harian" class="btn btn-sm btn-outline-primary">Lihat Transaksi Harian</a>
         </div>
     @else

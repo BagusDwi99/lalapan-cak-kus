@@ -94,7 +94,7 @@
 <div class="mb-4" style="max-width: 260px;">
     <label for="tanggal-tombol" class="form-label">Tanggal bayar</label>
     <x-input-tanggal name="tanggal" label="Tanggal bayar" :value="old('tanggal', $biaya->tanggal->toDateString())"
-                     :max="today()->toDateString()" :invalid="$errors->has('tanggal')" />
+                     :max="hariUsaha()->toDateString()" :invalid="$errors->has('tanggal')" />
     <div class="invalid-feedback d-block">{{ $errors->first('tanggal') }}</div>
 </div>
 

@@ -52,6 +52,19 @@ class Transaksi extends Model
     }
 
     /**
+     * Jam pencatatan untuk tampilan (jam asli dari created_at, WITA).
+     * Jika tanggal kalender created_at berbeda dari tanggal transaksi (hari usaha), tanggal kalendernya
+     * ikut ditulis, supaya jelas transaksi itu dicatat lewat tengah malam.
+     * Contoh transaksi tanggal 10: dicatat 23.45 tanggal 10 -> "23:45"; dicatat 00.30 tanggal 11 -> "11/12 00:30".
+     * $formatJam: 'H:i' untuk daftar, 'H:i:s' untuk halaman rincian. $pakaiPukul: "pukul 23:45" untuk kalimat.
+     * Formatnya ada di teksWaktuCatat() (app/helpers.php), sama dengan jam tutup buku.
+     */
+    public function teksWaktu(string $formatJam = 'H:i', bool $pakaiPukul = false): string
+    {
+        return teksWaktuCatat($this->created_at, $this->tanggal, $formatJam, $pakaiPukul);
+    }
+
+    /**
      * Kembalian untuk pembayaran tunai: uang diterima - total.
      * Tidak disimpan di basis data karena selalu bisa dihitung dari dua kolom ini.
      *

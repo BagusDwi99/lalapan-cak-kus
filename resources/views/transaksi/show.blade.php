@@ -41,7 +41,7 @@
         <div class="card-body border-bottom">
             <dl class="info-transaksi">
                 <div><dt>Tanggal</dt><dd>{{ $transaksi->tanggal->locale('id')->translatedFormat('l, j F Y') }}</dd></div>
-                <div><dt>Waktu</dt><dd>{{ $transaksi->created_at->format('H:i:s') }} WITA</dd></div>
+                <div><dt>Waktu</dt><dd>{{ $transaksi->teksWaktu('H:i:s') }} WITA</dd></div>
                 <div>
                     <dt>Metode</dt>
                     <dd>

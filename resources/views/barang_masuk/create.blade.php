@@ -105,7 +105,7 @@
                         <label for="tanggal-tombol" class="form-label">Tanggal belanja</label>
                         {{-- Tampil dd/mm/yyyy, dikirim yyyy-mm-dd. Bawaan hari ini, paling lambat hari ini. --}}
                         <x-input-tanggal name="tanggal" label="Tanggal belanja" :value="$tanggalAwal"
-                                         :max="today()->toDateString()" :invalid="$errors->has('tanggal')" />
+                                         :max="hariUsaha()->toDateString()" :invalid="$errors->has('tanggal')" />
                         <div class="invalid-feedback d-block" id="galat-tanggal">{{ $errors->first('tanggal') }}</div>
                     </div>
                     {{-- Muncul jika tanggal belanja sebelum hari ini (diatur JavaScript di bawah). Tidak memblokir. --}}
@@ -356,7 +356,7 @@
             const batas = @json($batasHarga);
             const galatServer = @json($errors->getMessages());
             // Tanggal hari ini menurut server (zona waktu aplikasi), bukan jam komputer pengguna.
-            const hariIni = @json(today()->toDateString());
+            const hariIni = @json(hariUsaha()->toDateString());
 
             const ambil = (id) => document.getElementById(id);
             const form = ambil('form-belanja');

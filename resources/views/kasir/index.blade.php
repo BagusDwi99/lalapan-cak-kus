@@ -167,7 +167,8 @@
         .modal-body { padding: 20px; }
     </style>
 
-    <x-kepala-halaman judul="Kasir" :keterangan="today()->locale('id')->translatedFormat('l, j F Y')">
+    {{-- Tanggal hari usaha (sebelum pukul 03.00 masih tanggal kemarin), plus catatan kecil pada jam itu --}}
+    <x-kepala-halaman judul="Kasir" :keterangan="hariUsaha()->locale('id')->translatedFormat('l, j F Y')" :catatan="keteranganHariUsaha()">
         {{-- Status tutup buku hari ini --}}
         @if ($sudahTutupBuku)
             <span class="badge lencana-kuning lencana-status" id="status-hari-ini">Hari ini sudah ditutup buku</span>

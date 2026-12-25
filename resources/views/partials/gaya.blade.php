@@ -312,6 +312,8 @@
 
         /* Keterangan singkat di bawah judul halaman */
         .subjudul { font-size: 14px; color: var(--teks-muted); }
+        /* Catatan kecil di bawah keterangan (contoh: hari usaha masih kemarin sampai pukul 03.00). Warna sama dengan .subjudul. */
+        .catatan-kepala { font-size: 13px; color: var(--teks-muted); margin-top: 2px; }
 
         /* Formulir tidak melebar ke seluruh layar */
         .kartu-form { max-width: 640px; }

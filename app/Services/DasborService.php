@@ -27,25 +27,25 @@ class DasborService
      */
     public function dataOwner(): array
     {
-        $penjualanHariIni = (float) Transaksi::whereDate('tanggal', today())->sum('total');
-        $penjualanKemarin = (float) Transaksi::whereDate('tanggal', today()->subDay())->sum('total');
+        $penjualanHariIni = (float) Transaksi::whereDate('tanggal', hariUsaha())->sum('total');
+        $penjualanKemarin = (float) Transaksi::whereDate('tanggal', hariUsaha()->subDay())->sum('total');
         $bahanMenipis = BahanBaku::stokMenipis()->orderBy('nama')->get();
 
         return [
             'penjualanHariIni' => $penjualanHariIni,
             'pembandingKemarin' => $this->pembanding($penjualanHariIni, $penjualanKemarin),
-            'jumlahTransaksiHariIni' => Transaksi::whereDate('tanggal', today())->count(),
+            'jumlahTransaksiHariIni' => Transaksi::whereDate('tanggal', hariUsaha())->count(),
             // Porsi terjual hari ini = jumlah semua item di detail transaksi hari ini (menu utama dan tambahan).
-            'porsiHariIni' => (int) DetailTransaksi::whereHas('transaksi', fn ($query) => $query->whereDate('tanggal', today()))
+            'porsiHariIni' => (int) DetailTransaksi::whereHas('transaksi', fn ($query) => $query->whereDate('tanggal', hariUsaha()))
                 ->sum('jumlah'),
             'bahanMenipis' => $bahanMenipis,
             'jumlahMenipis' => $bahanMenipis->count(),
             'persenSisa' => $this->persenSisa($bahanMenipis),
             'saranBeli' => $this->saranBeli($bahanMenipis),
             // Baris tutup buku hari ini, atau null jika belum tutup buku.
-            'tutupBukuHariIni' => TutupBuku::whereDate('tanggal', today())->first(),
+            'tutupBukuHariIni' => TutupBuku::whereDate('tanggal', hariUsaha())->first(),
             // Penjualan, HPP, laba kotor, biaya operasional, dan laba bersih bulan ini.
-            'bulanIni' => $this->laporan->labaRugi(today()),
+            'bulanIni' => $this->laporan->labaRugi(hariUsaha()),
             'grafik' => $this->penjualanHarian(14),
             'menuTerlaris' => $this->menuTerlaris(5),
         ];
@@ -122,8 +122,8 @@ class DasborService
      */
     private function penjualanHarian(int $jumlahHari): array
     {
-        $akhir = today();
-        $awal = today()->subDays($jumlahHari - 1);
+        $akhir = hariUsaha();
+        $awal = hariUsaha()->subDays($jumlahHari - 1);
 
         // Satu query: total penjualan per tanggal.
         $perTanggal = DB::table('transaksi')
@@ -168,8 +168,8 @@ class DasborService
     private function menuTerlaris(int $jumlah): array
     {
         $penjualan = $this->laporan->penjualan(
-            today()->startOfMonth()->toDateString(),
-            today()->endOfMonth()->toDateString()
+            hariUsaha()->startOfMonth()->toDateString(),
+            hariUsaha()->endOfMonth()->toDateString()
         );
 
         // Nama menu utama. Nama menu unik (divalidasi di MenuRequest), jadi aman dipakai sebagai penanda.
