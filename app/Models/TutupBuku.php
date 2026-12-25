@@ -25,4 +25,15 @@ class TutupBuku extends Model
         'total_qris' => 'decimal:2',
         'total_laba' => 'decimal:2',
     ];
+
+    /**
+     * Jam tutup buku untuk tampilan (jam asli dari created_at), aturannya sama dengan jam transaksi:
+     * tutup buku tanggal 10 yang ditekan pukul 01.00 tanggal 11 ditulis "11/12 01:00",
+     * yang ditekan pukul 23.00 tanggal 10 ditulis "23:00" (dengan $pakaiPukul: "pukul 23:00").
+     * Formatnya ada di teksWaktuCatat() (app/helpers.php).
+     */
+    public function teksWaktu(bool $pakaiPukul = false): string
+    {
+        return teksWaktuCatat($this->created_at, $this->tanggal, 'H:i', $pakaiPukul);
+    }
 }

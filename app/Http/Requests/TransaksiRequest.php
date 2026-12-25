@@ -16,7 +16,7 @@ use Illuminate\Validation\Validator;
 // ditambah cara bayar:
 //   metode_pembayaran = tunai / qris, uang_diterima = 50000 (hanya untuk tunai)
 //
-// Tanggal TIDAK diambil dari formulir: transaksi selalu dicatat pada hari ini (today() di server),
+// Tanggal TIDAK diambil dari formulir: transaksi selalu dicatat pada hari ini (hariUsaha() di server),
 // sehingga tanggal tidak bisa diakali lewat permintaan langsung.
 class TransaksiRequest extends FormRequest
 {
@@ -72,7 +72,7 @@ class TransaksiRequest extends FormRequest
     {
         return [
             function (Validator $validator) {
-                if (TutupBuku::whereDate('tanggal', today())->exists()) {
+                if (TutupBuku::whereDate('tanggal', hariUsaha())->exists()) {
                     $validator->errors()->add('tanggal', 'Hari ini sudah tutup buku. Transaksi tidak bisa ditambahkan.');
                 }
             },

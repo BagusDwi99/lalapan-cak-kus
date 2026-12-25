@@ -52,10 +52,10 @@ class BarangMasukRequest extends FormRequest
     public function rules(): array
     {
         return [
-            // before_or_equal:today = tidak di masa depan.
+            // before_or_equal hari usaha = tidak di masa depan (sebelum jam ganti hari, hari usaha masih tanggal kemarin).
             // Tanggal yang sudah tutup buku TETAP boleh: tutup buku hanya membekukan angka penjualan
             // (total penjualan, tunai, QRIS, laba kotor), dan barang masuk tidak mengubah angka itu.
-            'tanggal' => ['required', 'date', 'before_or_equal:today'],
+            'tanggal' => ['required', 'date', 'before_or_equal:' . hariUsaha()->toDateString()],
             'item' => ['required', 'array', 'min:1'],
             // distinct: bahan yang sama tidak boleh ada di dua baris.
             'item.*.bahan_baku_id' => ['required', 'integer', 'exists:bahan_baku,id', 'distinct'],

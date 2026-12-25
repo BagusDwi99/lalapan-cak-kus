@@ -23,7 +23,7 @@ class TransaksiController extends Controller
     {
         // 1. Baca filter. Tanggal yang tidak valid atau di masa depan dikembalikan ke hari ini.
         $tanggalDiminta = $request->query('tanggal');
-        $tanggal = $this->bacaTanggal($tanggalDiminta) ?? today();
+        $tanggal = $this->bacaTanggal($tanggalDiminta) ?? hariUsaha();
         // true jika pengguna meminta tanggal tertentu tetapi tidak bisa dipakai (untuk pesan pemberitahuan).
         $tanggalTidakSah = filled($tanggalDiminta) && $this->bacaTanggal($tanggalDiminta) === null;
 
@@ -35,7 +35,7 @@ class TransaksiController extends Controller
 
         // Filter yang sedang aktif, dipakai untuk membuat tautan supaya filter tetap terbawa.
         $filter = array_filter([
-            'tanggal' => $tanggal->isToday() ? null : $tanggal->toDateString(),
+            'tanggal' => $tanggal->isSameDay(hariUsaha()) ? null : $tanggal->toDateString(),
             'metode' => $metode,
             'total' => $total,
         ], fn ($nilai) => $nilai !== null);
@@ -109,7 +109,7 @@ class TransaksiController extends Controller
         $belumDitutup = collect();
         if ($request->user()->peran === 'owner') {
             $sudahDitutup = TutupBuku::pluck('tanggal')->map(fn ($t) => Carbon::parse($t)->toDateString())->all();
-            $belumDitutup = Transaksi::whereDate('tanggal', '<', today())->pluck('tanggal')
+            $belumDitutup = Transaksi::whereDate('tanggal', '<', hariUsaha())->pluck('tanggal')
                 ->map(fn ($t) => Carbon::parse($t)->toDateString())->unique()
                 ->reject(fn ($t) => in_array($t, $sudahDitutup, true))
                 ->sortDesc()->values();
@@ -135,12 +135,12 @@ class TransaksiController extends Controller
             'filterAktif' => $metode !== null || $total !== null,
             'tanggalTidakSah' => $tanggalTidakSah,
             // Batas bawah pemilih tanggal: tanggal transaksi paling awal (hari ini jika belum ada transaksi).
-            'tanggalPalingAwal' => Carbon::parse(Transaksi::min('tanggal') ?? today())->toDateString(),
+            'tanggalPalingAwal' => Carbon::parse(Transaksi::min('tanggal') ?? hariUsaha())->toDateString(),
             // Untuk memilih pesan keadaan kosong: hari itu memang kosong, atau filternya yang tidak cocok.
             'adaTransaksiHariItu' => Transaksi::whereDate('tanggal', $tanggal)->exists(),
             // Tautan navigasi. Filter metode dan total tetap terbawa saat pindah tanggal.
             'urlSebelumnya' => $this->tautan($filter, ['tanggal' => $tanggal->copy()->subDay()->toDateString()]),
-            'urlBerikutnya' => $tanggal->isToday() ? null : $this->tautan($filter, ['tanggal' => $tanggal->copy()->addDay()->isToday() ? null : $tanggal->copy()->addDay()->toDateString()]),
+            'urlBerikutnya' => $tanggal->isSameDay(hariUsaha()) ? null : $this->tautan($filter, ['tanggal' => $tanggal->copy()->addDay()->isSameDay(hariUsaha()) ? null : $tanggal->copy()->addDay()->toDateString()]),
             'urlHariIni' => $this->tautan($filter, ['tanggal' => null]),
             'urlHapusFilter' => $this->tautan($filter, ['metode' => null, 'total' => null]),
             'urlMetode' => [
@@ -193,6 +193,6 @@ class TransaksiController extends Controller
 
         $tanggal = Carbon::instance($hasil)->startOfDay();
 
-        return $tanggal->isFuture() ? null : $tanggal;
+        return $tanggal->gt(hariUsaha()) ? null : $tanggal;
     }
 }

@@ -58,7 +58,7 @@ class KasirController extends Controller
             'daftarMenu' => $daftarMenu,
             'daftarBahan' => $daftarBahan,
             // Jika hari ini sudah ditutup buku, tombol Bayar dinonaktifkan sejak awal.
-            'sudahTutupBuku' => TutupBuku::whereDate('tanggal', today())->exists(),
+            'sudahTutupBuku' => TutupBuku::whereDate('tanggal', hariUsaha())->exists(),
             // Jika penyimpanan gagal (misalnya stok tidak cukup), isi keranjang dikembalikan
             // dari data formulir sebelumnya, supaya kasir tidak perlu memilih ulang.
             'keranjangAwal' => array_values(old('item', [])),
@@ -69,8 +69,9 @@ class KasirController extends Controller
     public function store(TransaksiRequest $request, TransaksiService $transaksiService)
     {
         $transaksi = $transaksiService->simpan(
-            // Tanggal selalu hari ini menurut server (WITA). Tanggal yang dikirim dari formulir diabaikan.
-            today()->toDateString(),
+            // Tanggal selalu hari usaha menurut server (hariUsaha(): sebelum jam ganti hari masih tanggal kemarin).
+            // Tanggal yang dikirim dari formulir diabaikan.
+            hariUsaha()->toDateString(),
             $request->validated('item'),
             $request->user()->id,
             $request->validated('metode_pembayaran'),

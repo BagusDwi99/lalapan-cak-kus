@@ -24,11 +24,11 @@ class LaporanController extends Controller
         [$stokDari, $stokSampai] = $this->rentang($request->query('stok_dari'), $request->query('stok_sampai'));
 
         // Laba Rugi: bulan dan tahun. Jika kosong atau tidak valid, pakai bulan ini.
-        $bulan = (int) $request->query('bulan', now()->month);
-        $tahun = (int) $request->query('tahun', now()->year);
+        $bulan = (int) $request->query('bulan', hariUsaha()->month);
+        $tahun = (int) $request->query('tahun', hariUsaha()->year);
         if ($bulan < 1 || $bulan > 12 || $tahun < 2000 || $tahun > 2100) {
-            $bulan = now()->month;
-            $tahun = now()->year;
+            $bulan = hariUsaha()->month;
+            $tahun = hariUsaha()->year;
         }
 
         return view('laporan.index', [
@@ -71,7 +71,7 @@ class LaporanController extends Controller
             'namaBulan' => $awalBulan->locale('id')->translatedFormat('F Y'),
             'namaBulanLalu' => $bulanLalu->locale('id')->translatedFormat('F Y'),
             // Bulan berjalan: penjualan dan biaya bulan ini masih bisa bertambah.
-            'bulanBerjalan' => $awalBulan->isSameMonth(now()),
+            'bulanBerjalan' => $awalBulan->isSameMonth(hariUsaha()),
             // Tautan ke daftar Biaya Operasional bulan itu, untuk peringatan biaya belum dicatat.
             'tautanBiaya' => '/biaya-operasional?bulan=' . $awalBulan->month . '&tahun=' . $awalBulan->year,
         ];
@@ -124,8 +124,8 @@ class LaporanController extends Controller
     // Kosong atau tidak valid -> bulan berjalan. Jika terbalik (awal setelah akhir), ditukar.
     private function rentang(?string $dari, ?string $sampai): array
     {
-        $awal = $this->bacaTanggal($dari) ?? now()->startOfMonth()->startOfDay();
-        $akhir = $this->bacaTanggal($sampai) ?? now()->endOfMonth()->startOfDay();
+        $awal = $this->bacaTanggal($dari) ?? hariUsaha()->startOfMonth()->startOfDay();
+        $akhir = $this->bacaTanggal($sampai) ?? hariUsaha()->endOfMonth()->startOfDay();
 
         if ($awal->gt($akhir)) {
             [$awal, $akhir] = [$akhir, $awal];

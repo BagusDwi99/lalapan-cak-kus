@@ -71,7 +71,7 @@ class BiayaOperasionalController extends Controller
             // Nama bulanan yang dipilih lewat tautan pengingat (?nama=Sampah), jika memang belum dicatat.
             'namaDariTautan' => $belumDicatat->firstWhere('nama', $request->query('nama'))['nama'] ?? null,
             // Tanggal bawaan isian: hari ini untuk bulan berjalan, tanggal 1 untuk bulan yang sudah lewat.
-            'tanggalBawaan' => $bulanTerpilih->isSameMonth(now()) ? today() : $bulanTerpilih->copy(),
+            'tanggalBawaan' => $bulanTerpilih->isSameMonth(hariUsaha()) ? hariUsaha() : $bulanTerpilih->copy(),
             // Saran nama untuk kolom "Biaya bulanan baru" (nama biaya bulanan yang pernah dicatat).
             'daftarNamaBulanan' => BiayaOperasional::where('jenis', 'bulanan')->distinct()->orderBy('nama')->pluck('nama'),
             // Saran "Pernah dicatat" untuk bumbu: 6 nama berbeda yang paling baru (tidak peka huruf besar/kecil).
@@ -107,7 +107,7 @@ class BiayaOperasionalController extends Controller
             'biaya' => $biayaOperasional,
             'daftarNamaBulanan' => BiayaOperasional::where('jenis', 'bulanan')->distinct()->orderBy('nama')->pluck('nama'),
             // Tanggal sebelum bulan berjalan: laba bersih bulan itu di Laporan Laba Rugi ikut berubah.
-            'periodeLalu' => $biayaOperasional->tanggal->lt(now()->startOfMonth()),
+            'periodeLalu' => $biayaOperasional->tanggal->lt(hariUsaha()->startOfMonth()),
         ]);
     }
 
@@ -136,7 +136,7 @@ class BiayaOperasionalController extends Controller
     {
         $bulan = $this->angkaDalamRentang($request->query('bulan'), 1, 12);
         $tahun = $this->angkaDalamRentang($request->query('tahun'), 2000, 2100);
-        $bulanIni = now()->startOfMonth();
+        $bulanIni = hariUsaha()->startOfMonth();
         $terpilih = $bulan && $tahun ? Carbon::create($tahun, $bulan, 1) : $bulanIni->copy();
 
         return $terpilih->gt($bulanIni) ? $bulanIni->copy() : $terpilih;

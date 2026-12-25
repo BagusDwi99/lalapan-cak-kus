@@ -12,11 +12,11 @@
 @php
     $pilihanSemua = $pilihanSemua ?? false;
     $sampaiBulanIni = $sampaiBulanIni ?? false;
-    $bulanTerakhir = $sampaiBulanIni && (int) $tahunTerpilih === now()->year ? now()->month : 12;
+    $bulanTerakhir = $sampaiBulanIni && (int) $tahunTerpilih === hariUsaha()->year ? hariUsaha()->month : 12;
 
     // Tahun yang bisa dipilih: 3 tahun ke belakang sampai tahun depan (atau tahun berjalan).
     // Tahun yang sedang terpilih selalu ikut, walaupun di luar rentang itu.
-    $daftarTahun = range(now()->year - 3, now()->year + ($sampaiBulanIni ? 0 : 1));
+    $daftarTahun = range(hariUsaha()->year - 3, hariUsaha()->year + ($sampaiBulanIni ? 0 : 1));
     if ($tahunTerpilih && ! in_array((int) $tahunTerpilih, $daftarTahun)) {
         $daftarTahun[] = (int) $tahunTerpilih;
         sort($daftarTahun);

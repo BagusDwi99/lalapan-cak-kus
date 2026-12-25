@@ -10,7 +10,7 @@
     @php
         $namaBulan = BiayaOperasional::namaBulan($bulanTerpilih);
         $halaman = $bulanTerpilih->format('Y-m'); // dikirim ulang supaya setelah simpan kembali ke bulan ini
-        $hariIni = today()->toDateString();
+        $hariIni = hariUsaha()->toDateString();
         $tanggalAwal = $tanggalBawaan->toDateString();
 
         // Isian lama dan pesan galat hanya untuk jenis yang tadi dikirim dan gagal divalidasi.

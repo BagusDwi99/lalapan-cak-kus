@@ -23,13 +23,13 @@ class BarangMasukController extends Controller
     public function index(Request $request)
     {
         // 1. Filter. Nilai yang tidak sah dikembalikan ke bulan dan tahun berjalan.
-        $bulan = (int) $request->query('bulan', now()->month);
-        $tahun = (int) $request->query('tahun', now()->year);
+        $bulan = (int) $request->query('bulan', hariUsaha()->month);
+        $tahun = (int) $request->query('tahun', hariUsaha()->year);
         if ($bulan < 1 || $bulan > 12) {
-            $bulan = now()->month;
+            $bulan = hariUsaha()->month;
         }
         if ($tahun < 2000 || $tahun > 2100) {
-            $tahun = now()->year;
+            $tahun = hariUsaha()->year;
         }
         $bahanId = filter_var($request->query('bahan_baku_id'), FILTER_VALIDATE_INT) ?: null;
 
@@ -104,7 +104,7 @@ class BarangMasukController extends Controller
         return view('barang_masuk.create', [
             'daftarBahan' => $daftarBahan,
             'barisAwal' => $barisAwal,
-            'tanggalAwal' => old('tanggal', today()->toDateString()),
+            'tanggalAwal' => old('tanggal', hariUsaha()->toDateString()),
             'batasHarga' => ['atas' => BarangMasuk::BATAS_HARGA_ATAS, 'bawah' => BarangMasuk::BATAS_HARGA_BAWAH],
             'rekomendasi' => $rekomendasi,
             // Untuk tombol "Pakai sebagai isian": hanya bahan yang datanya cukup (punya angka saran).
