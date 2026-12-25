@@ -8,6 +8,7 @@ use App\Models\TutupBuku;
 use App\Models\User;
 use App\Services\TransaksiService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -24,12 +25,21 @@ class TransaksiHarianTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // Jam dikunci pukul 10.00 supaya "hari ini" sama kapan pun tes dijalankan
+        // (pukul 00.00 sampai 03.00 hari usaha masih kemarin; itu diuji di HariUsahaTest).
+        Carbon::setTestNow('2026-11-18 10:00:00');
 
         $this->owner = User::create(['name' => 'Owner Uji', 'email' => 'owner@uji.test', 'peran' => 'owner', 'password' => 'rahasia123']);
         $this->kasir = User::create(['name' => 'Kasir Uji', 'email' => 'kasir@uji.test', 'peran' => 'kasir', 'password' => 'rahasia123']);
         $beras = BahanBaku::create(['nama' => 'Beras', 'satuan' => 'kg', 'stok' => 10, 'stok_minimum' => 1, 'harga_rata_rata' => 13000]);
         $this->menu = Menu::create(['nama' => 'Nasi Putih', 'kategori' => 'tambahan', 'harga_jual' => 5000]);
         $this->menu->bahanBaku()->sync([$beras->id => ['jumlah' => 0.15]]);
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
     }
 
     private function catatTransaksi(string $tanggal): void

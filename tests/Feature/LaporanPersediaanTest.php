@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\LaporanService;
 use App\Services\TransaksiService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 // Menguji laporan persediaan: angka pemakaian berasal dari pemakaian_bahan (dicatat saat transaksi),
@@ -16,6 +17,20 @@ use Tests\TestCase;
 class LaporanPersediaanTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // Jam dikunci pukul 10.00 supaya "hari ini" sama kapan pun tes dijalankan
+        // (pukul 00.00 sampai 03.00 hari usaha masih kemarin; itu diuji di HariUsahaTest).
+        Carbon::setTestNow('2026-11-18 10:00:00');
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
+    }
 
     public function test_mengubah_resep_tidak_mengubah_pemakaian_di_laporan_persediaan(): void
     {
